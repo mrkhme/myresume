@@ -103,14 +103,16 @@ en acceptatiecriteria per onderdeel vast in OpenSpec.
 - [ ] Configuratie per aanroep kunnen overschrijven, bijvoorbeeld met
       `--template`, `--format` en `--port`. Zonder expliciete vlag blijft
       de geconfigureerde waarde gelden.
-- [ ] YAML en JSON inlezen en valideren met fouten die het veld aanwijzen.
-- [ ] Alle toegestane extra velden, ook buiten `custom`, bij lezen en schrijven behouden
-      en toegankelijk maken voor templates.
+- [x] YAML en JSON offline valideren tegen JSON Resume 1.11.0 met fouten per veld.
+      Werk bij een schemawijziging ook de bronvermelding en regressietests bij.
+- [x] Toegestane extra velden, ook buiten `custom`, behouden bij het inlezen.
+- [ ] Extra velden ook bij schrijven behouden en toegankelijk maken voor templates.
 - [x] Het bestaande master-CV eenmalig omzetten naar JSON Resume en valideren.
       Het origineel en de conversie blijven in de persoonlijke werkmap buiten
       deze repository. Gebruik uitsluitend fictieve gegevens voor tests.
-- [ ] Een zelfstandig CV-bestand kunnen gebruiken zonder toegang tot het master-CV.
-- [ ] Laat `myresume validate [bestand]` en `myresume build [bestand]` per
+- [x] Met `myresume validate [bestand]` de standaardbron of een los CV
+      zonder toegang tot het master-CV valideren.
+- [ ] Laat `myresume build [bestand]` per
       aanroep één CV verwerken. Test dat zonder bestand de standaardbron
       geldt en dat een expliciet bestand ook werkt als de standaardbron ontbreekt.
 - [ ] Met `myresume templates list` naam, versie en bron van templates tonen.
@@ -261,9 +263,7 @@ met de URL een online gepubliceerd CV kan lezen.
 
 ## Ontwerpvragen voor de volgende verkenning
 
-1. Welke JSON Resume-versie leggen we vast voor de CLI en hoe verwerken we
-   toekomstige schemawijzigingen?
-2. Hoe verwijzen templates naar afbeeldingen en fonts?
+1. Hoe verwijzen templates naar afbeeldingen en fonts?
 
 Houd het ophalen van bestanden, inlezen van CV-data, renderen en publiceren
 van elkaar gescheiden. Begin met lokale bestanden en voeg Git en externe

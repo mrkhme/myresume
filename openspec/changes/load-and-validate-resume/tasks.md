@@ -22,4 +22,4 @@
 ## 4. Integratie
 
 - [x] 4.1 Test de gebouwde executable zonder netwerk of setup met een geldige en een ongeldige invoer. Controleer dat ook een externe schemaverwijzing geen netwerkverzoek veroorzaakt en vergelijk de werkmap voor en na validatie.
-- [ ] 4.2 Controleer gofmt, go mod tidy -diff, go vet, go test en de drie CI-platforms. Werk alleen de geverifieerde roadmapregels bij.
+- [x] 4.2 Controleer gofmt, go mod tidy -diff, go vet, go test en de drie CI-platforms. Werk alleen de geverifieerde roadmapregels bij.
