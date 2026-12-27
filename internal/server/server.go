@@ -1,4 +1,4 @@
-// Package server publishes only explicitly configured resume snapshots.
+// Package server publishes resume snapshots on the effective publication routes.
 package server
 
 import (

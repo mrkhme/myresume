@@ -10,8 +10,8 @@ Een gebruiker kan één lokaal CV controleren op JSON Resume-compatibiliteit zon
 `myresume validate [bestand]` zonder `--all` MUST precies één bron controleren volgens de pad- en voorrangsregels van de werkmap. De opdracht MUST bij een expliciet CV geen standaard-CV vereisen.
 
 #### Scenario: Nieuwe werkmap
-- **WHEN** de gebruiker na `myresume init .` of `myresume init . --example` in een nieuwe map `myresume validate` uitvoert
-- **THEN** slaagt validatie van het aangemaakte masterbestand
+- **WHEN** de gebruiker na `myresume init .` in een nieuwe map met of zonder de gegenereerde `config.yaml` `myresume validate` uitvoert
+- **THEN** slaagt validatie van `resume.yaml`
 
 #### Scenario: Andere configuratie
 - **WHEN** `myresume validate -c cv/config.yaml` een configuratie met `resume.default` ingesteld op `resumes/dev.yaml` gebruikt

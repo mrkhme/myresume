@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -19,7 +20,7 @@ func buildCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "build [file]",
 		Short: "Build an HTML, PDF or Markdown CV offline",
-		Long:  "Build a YAML or JSON CV using output.formats. HTML templates support index.html and resume.pdf. Markdown templates such as modern-md also support resume.md. Run myresume setup before PDF export or use --format html for HTML only.",
+		Long:  "Build a YAML or JSON CV as resume.html and, when Chromium is installed, resume.pdf. Run myresume setup to install Chromium. Set output.formats or use --format to select files explicitly, for example --format html for HTML only. Markdown templates such as modern-md also support resume.md.",
 		Args:  cobra.MaximumNArgs(1),
 		RunE:  runBuild,
 	}
@@ -50,15 +51,53 @@ func loadBuild(cmd *cobra.Command, args []string) (config.Workspace, map[string]
 	if err != nil {
 		return config.Workspace{}, nil, err
 	}
-	source := w.Resume.Default
+	doc, err := loadDocument(w.Resume.Default)
+	return w, doc, err
+}
+
+func loadDocument(source string) (map[string]any, error) {
 	doc, err := resume.Load(source)
 	if err != nil {
-		return config.Workspace{}, nil, err
+		return nil, err
 	}
 	if err = resume.Validate(doc); err != nil {
-		return config.Workspace{}, nil, fmt.Errorf("%s: %w", source, err)
+		return nil, fmt.Errorf("%s: %w", source, err)
 	}
-	return w, doc, nil
+	return doc, nil
+}
+
+type output struct {
+	path string
+	data []byte
+}
+
+func prepareBuild(ctx context.Context, w config.Workspace, doc map[string]any) ([]output, []string, error) {
+	formats := w.Output.Formats
+	if formats == nil {
+		formats = []string{"html"}
+		if chromium.Available() {
+			formats = append(formats, "pdf")
+		}
+	}
+	page, err := render.PrepareBuild(w.Templates.Default, w.Templates.Directory, w.Resume.Default, doc, formats)
+	if err != nil {
+		return nil, nil, err
+	}
+	var files []output
+	if slices.Contains(formats, "md") {
+		files = append(files, output{filepath.Join(w.Output.Directory, "resume.md"), page.Markdown})
+	}
+	if slices.Contains(formats, "html") {
+		files = append(files, output{filepath.Join(w.Output.Directory, "resume.html"), page.HTML})
+	}
+	if slices.Contains(formats, "pdf") {
+		pdf, err := chromium.PDF(ctx, page.Print)
+		if err != nil {
+			return nil, nil, err
+		}
+		files = append(files, output{filepath.Join(w.Output.Directory, "resume.pdf"), pdf})
+	}
+	return files, page.Dependencies, nil
 }
 
 func runBuild(cmd *cobra.Command, args []string) error {
@@ -66,35 +105,15 @@ func runBuild(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	source := w.Resume.Default
-	file, _ := cmd.Flags().GetString("config")
-	wantPDF := slices.Contains(w.Output.Formats, "pdf")
-	page, err := render.PrepareBuild(w.Templates.Default, w.Templates.Directory, source, doc, w.Output.Formats)
+	files, dependencies, err := prepareBuild(cmd.Context(), w, doc)
 	if err != nil {
 		return err
 	}
-	type output struct {
-		path string
-		data []byte
-	}
-	var files []output
-	if slices.Contains(w.Output.Formats, "md") {
-		files = append(files, output{filepath.Join(w.Output.Directory, "resume.md"), page.Markdown})
-	}
-	if slices.Contains(w.Output.Formats, "html") {
-		files = append(files, output{filepath.Join(w.Output.Directory, "index.html"), page.HTML})
-	}
-	if wantPDF {
-		pdf, err := chromium.PDF(cmd.Context(), page.Print)
-		if err != nil {
-			return err
-		}
-		files = append(files, output{filepath.Join(w.Output.Directory, "resume.pdf"), pdf})
-	}
+	file, _ := cmd.Flags().GetString("config")
 	if file == "" {
 		file = "config.yaml"
 	}
-	inputs := append([]string{source, file}, page.Dependencies...)
+	inputs := append([]string{w.Resume.Default, file}, dependencies...)
 	for _, f := range files {
 		if err := checkOutput(f.path, inputs...); err != nil {
 			return err

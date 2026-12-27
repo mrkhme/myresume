@@ -21,13 +21,13 @@ func TestValidate(t *testing.T) {
 	write("cv/dev.yml", "basics: {}")
 	write("other.json", "{}")
 	write("bad.yaml", "work: [{startDate: 2024}]")
-	write("master-resume.yaml", "{}")
+	write("resume.yaml", "{}")
 	for _, tc := range []struct {
 		args []string
 		want string
 	}{
 		{[]string{"validate", "--help"}, "--config"},
-		{[]string{"validate"}, "master-resume.yaml"},
+		{[]string{"validate"}, "resume.yaml"},
 		{[]string{"validate", "-c", "cv/config.yaml"}, "dev.yml"},
 		{[]string{"--config", "cv/config.yaml", "validate"}, "dev.yml"},
 	} {
@@ -40,7 +40,7 @@ func TestValidate(t *testing.T) {
 	if code, out, stderr := invoke("validate", "-v"); code != 0 || !strings.Contains(out, "other.json") || !strings.Contains(stderr, "DEBUG") {
 		t.Fatal(code, out, stderr)
 	}
-	if err := os.Remove("master-resume.yaml"); err != nil {
+	if err := os.Remove("resume.yaml"); err != nil {
 		t.Fatal(err)
 	}
 	write("config.yaml", "invalid: [")
@@ -67,11 +67,11 @@ func TestValidateAll(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write("master-resume.yaml", "{}")
-	if code, out, stderr := invoke("validate", "--all"); code != 0 || !strings.Contains(out, "master-resume.yaml") || stderr != "" {
+	write("resume.yaml", "{}")
+	if code, out, stderr := invoke("validate", "--all"); code != 0 || !strings.Contains(out, "resume.yaml") || stderr != "" {
 		t.Fatal(code, out, stderr)
 	}
-	if code, _, _ := invoke("validate", "--all", "master-resume.yaml"); code == 0 {
+	if code, _, _ := invoke("validate", "--all", "resume.yaml"); code == 0 {
 		t.Fatal("unexpected success")
 	}
 	if err := os.MkdirAll("cv/resumes/sub", 0700); err != nil {

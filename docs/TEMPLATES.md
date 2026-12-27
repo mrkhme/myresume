@@ -176,7 +176,7 @@ voegt de waarde rechtstreeks in. Zo kun je een extra veld opnemen in
 ```
 
 Alleen `build` gebruikt Markdown-templates. Kies `md` voor `resume.md`,
-`html` voor `index.html` en `pdf` voor `resume.pdf`, afzonderlijk of samen.
+`html` voor `resume.html` en `pdf` voor `resume.pdf`, afzonderlijk of samen.
 Controleer de losse Markdown en gebruik vertrouwde templates. Andere lezers
 kunnen HTML uitvoeren of afbeeldingen laden. Myresume zet dezelfde CommonMark
 voor HTML en PDF om met vaste ingebouwde stijlen. Ruwe HTML blijft inactief,

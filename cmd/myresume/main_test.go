@@ -25,7 +25,7 @@ func TestExecutable(t *testing.T) {
 		}))
 		defer server.Close()
 		dir := t.TempDir()
-		path := filepath.Join(dir, "master-resume.yaml")
+		path := filepath.Join(dir, "resume.yaml")
 		for _, valid := range []bool{true, false} {
 			source := "$schema: " + server.URL + "\nbasics: {}\n"
 			if !valid {
@@ -87,7 +87,7 @@ func TestExecutable(t *testing.T) {
 	for _, target := range []string{".", "my cv"} {
 		t.Run("init "+target, func(t *testing.T) {
 			cwd, home := t.TempDir(), t.TempDir()
-			cmd := exec.Command(exe, "init", target, "--example")
+			cmd := exec.Command(exe, "init", target)
 			cmd.Dir = cwd
 			cmd.Env = append(os.Environ(), "HOME="+home, "USERPROFILE="+home)
 			var diag strings.Builder
@@ -96,8 +96,8 @@ func TestExecutable(t *testing.T) {
 			if err != nil || diag.Len() != 0 || !strings.Contains(string(out), target) {
 				t.Fatalf("init: %v %s %s", err, out, diag.String())
 			}
-			data, err := os.ReadFile(filepath.Join(cwd, target, "master-resume.yaml"))
-			if err != nil || !strings.Contains(string(data), "Alex Example") {
+			data, err := os.ReadFile(filepath.Join(cwd, target, "resume.yaml"))
+			if err != nil || !strings.Contains(string(data), "John Doe") {
 				t.Fatalf("CV: %s %v", data, err)
 			}
 			if files, err := os.ReadDir(home); err != nil || len(files) != 0 {

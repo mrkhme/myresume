@@ -138,7 +138,7 @@ func TestRoutes(t *testing.T) {
 			t.Errorf("GET %s: %d", tc.route, r.Code)
 		}
 	}
-	for _, route := range []string{"/", "/download", "/dev/", "/config.yaml", "/master-resume.yaml", "/dev/../config.yaml", "/Alex.yaml", "/templates/modern/index.html"} {
+	for _, route := range []string{"/", "/download", "/dev/", "/config.yaml", "/resume.yaml", "/dev/../config.yaml", "/Alex.yaml", "/templates/modern/index.html"} {
 		if r := request(s, "GET", route); r.Code != 404 {
 			t.Errorf("%s: %d", route, r.Code)
 		}
@@ -222,6 +222,51 @@ func TestRetryDownload(t *testing.T) {
 	ready = true
 	if request(s, "GET", "/dev/download").Code != 200 {
 		t.Error("cached failure")
+	}
+}
+
+func TestWatchDefaultPublication(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("MYRESUME_RESUME_DEFAULT", "")
+	t.Setenv("MYRESUME_TEMPLATES_DEFAULT", "")
+	t.Setenv("MYRESUME_TEMPLATES_DIRECTORY", "")
+	write(t, filepath.Join(dir, "resume.yaml"), "basics: {name: Anne}")
+	load := func() (config.Workspace, error) { return config.Load(dir, "", nil) }
+	w, err := load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(w, func(context.Context, []byte) ([]byte, error) {
+		return nil, errors.New("missing renderer")
+	}, log.New(io.Discard, "", 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if request(s, "GET", "/download").Code != 503 {
+		t.Fatal("expected unavailable download")
+	}
+	if r := request(s, "GET", "/"); r.Code != 200 || !strings.Contains(r.Body.String(), "Anne") {
+		t.Fatal("missing default CV")
+	}
+	write(t, filepath.Join(dir, "other.yaml"), "basics: {name: Jo}")
+	for _, step := range []struct {
+		data                  string
+		root, download, other int
+	}{
+		{"publications: []", 404, 404, 404},
+		{"publications: [{path: /other, resume: other.yaml}]", 404, 404, 200},
+		{"resume: {default: other.yaml}", 200, 503, 404},
+	} {
+		write(t, filepath.Join(dir, "config.yaml"), step.data)
+		if err := s.refresh(load); err != nil {
+			t.Fatal(err)
+		}
+		for path, want := range map[string]int{"/": step.root, "/download": step.download, "/other": step.other, "/resume.yaml": 404, "/config.yaml": 404} {
+			r := request(s, "GET", path)
+			if r.Code != want || (want == 200 && !strings.Contains(r.Body.String(), "Jo")) {
+				t.Errorf("%s %s: got %d, want %d with updated routes", step.data, path, r.Code, want)
+			}
+		}
 	}
 }
 

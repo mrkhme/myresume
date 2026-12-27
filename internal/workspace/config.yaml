@@ -1,0 +1,28 @@
+version: 1
+
+# Paths are relative to this file.
+resume:
+  default: resume.yaml
+
+templates:
+  default: modern
+  directory: templates
+
+output:
+  directory: .
+  # Build HTML and add PDF automatically when Chromium is installed via myresume setup.
+  # Uncomment the next line to require both formats on every build.
+  # formats: [html, pdf]
+
+# Listen on this computer only.
+server:
+  host: 127.0.0.1
+  port: 8080
+  cache: true
+
+# Update this route when changing the published CV or template.
+# Replace the entire list with publications: [] to disable all routes.
+publications:
+  - path: /
+    resume: resume.yaml
+    template: modern

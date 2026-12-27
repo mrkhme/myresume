@@ -106,7 +106,7 @@ Een Markdown-template MUST het volledige gevalideerde document met originele vel
 
 #### Scenario: Meegeleverd voorbeeld
 - **WHEN** iemand het voorbeeld met `--template modern-md --format md` bouwt
-- **THEN** bevat resume.md Alex Example als kop, Software Engineer, Example Studio en Developer zonder lege secties
+- **THEN** bevat resume.md John Doe als kop en zijn werkervaring en opleidingen zonder lege secties
 
 #### Scenario: Eigen bouwblok
 - **WHEN** een eigen index.md via een definitie uit components/work.md een extra veld bij een werkervaring opneemt

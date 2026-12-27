@@ -11,15 +11,15 @@ De gebruiker kiest welke lokale bestanden de build maakt en kan een CV offline a
 
 #### Scenario: HTML zonder installatie
 - **WHEN** iemand `build --format html --template modern` zonder Chromium uitvoert
-- **THEN** ontstaat index.html met modern en blijft een bestaande PDF gelijk
+- **THEN** ontstaat resume.html met modern en blijft een bestaande PDF gelijk
 
 #### Scenario: Standaardbuild
 - **WHEN** iemand na setup een geldig voorbeeld met standaardinstellingen bouwt
-- **THEN** ontstaan dist/index.html en dist/resume.pdf zonder netwerkverzoeken
+- **THEN** ontstaan resume.html en resume.pdf in de werkmap zonder netwerkverzoeken
 
 #### Scenario: Alleen PDF
 - **WHEN** de configuratie alleen pdf vraagt en er een print.html naast index.html staat
-- **THEN** ontstaat resume.pdf met de printweergave en blijft index.html in de uitvoermap ongemoeid
+- **THEN** ontstaat resume.pdf met de printweergave en blijft resume.html in de uitvoermap ongemoeid
 
 #### Scenario: Alleen Markdown via configuratie
 - **WHEN** iemand zonder Chromium met `templates.default: modern-md` en `output.formats: [md]` bouwt
@@ -30,10 +30,10 @@ De gebruiker kiest welke lokale bestanden de build maakt en kan een CV offline a
 - **THEN** meldt de CLI dat modern geen md ondersteunt en blijven alle bestanden ongewijzigd
 
 ### Requirement: Ontbrekende renderer
-Als de build PDF moet maken en Chromium ontbreekt, MUST de opdracht met een niet-nulcode en installatiehulp stoppen vóór het schrijven.
+Als expliciet PDF is gevraagd en de beheerde Chromium-installatie ontbreekt of beschadigd is, MUST de opdracht met een niet-nulcode en installatiehulp stoppen vóór het schrijven.
 
 #### Scenario: Eerste aanroep
-- **WHEN** iemand vóór installatie een standaardbuild probeert
+- **WHEN** iemand vóór installatie `build --format html,pdf` uitvoert of via `output.formats` PDF vraagt
 - **THEN** verwijst stderr naar `myresume setup` en blijven bestaande bestanden ongewijzigd
 
 ### Requirement: Eén verplaatsbare website
@@ -59,7 +59,7 @@ De gebruiker MUST een nieuwe doelmap opgeven, relatief aan de aanroepmap of abso
 - **THEN** blijft de doelmap afwezig en meldt stderr de oorzaak
 
 ### Requirement: Eén Markdown-document voor alle uitvoer
-Bij een Markdown-template MUST `build` dezelfde CommonMark-tekst gebruiken voor `resume.md`, zelfstandige `index.html` en `resume.pdf`. HTML en PDF MUST offline de ingebouwde opmaak gebruiken zonder eigen CSS uit de templatemap. Alleen PDF vereist Chromium. Conversiefouten MUST vóór het schrijven van de gevraagde bestanden worden gemeld.
+Bij een Markdown-template MUST `build` dezelfde CommonMark-tekst gebruiken voor `resume.md`, zelfstandige `resume.html` en `resume.pdf`. HTML en PDF MUST offline de ingebouwde opmaak gebruiken zonder eigen CSS uit de templatemap. Alleen PDF vereist Chromium. Conversiefouten MUST vóór het schrijven van de gevraagde bestanden worden gemeld.
 
 #### Scenario: Drie formaten
 - **WHEN** iemand na setup `build cv.yaml --template modern-md --format md,html,pdf` uitvoert
@@ -67,7 +67,7 @@ Bij een Markdown-template MUST `build` dezelfde CommonMark-tekst gebruiken voor 
 
 #### Scenario: Alleen HTML uit JSON
 - **WHEN** iemand zonder Chromium `build cv.json --template modern-md --format html` uitvoert
-- **THEN** ontstaat alleen index.html met ingebouwde opmaak
+- **THEN** ontstaat alleen resume.html met ingebouwde opmaak
 
 #### Scenario: PDF zonder tussenbestanden
 - **WHEN** iemand na setup `build --template modern-md --format pdf` uitvoert
@@ -76,3 +76,14 @@ Bij een Markdown-template MUST `build` dezelfde CommonMark-tekst gebruiken voor 
 #### Scenario: Ontbrekende browser
 - **WHEN** iemand zonder Chromium md en pdf samen vraagt
 - **THEN** verwijst de fout naar `myresume setup` en blijft ook een bestaande resume.md intact
+
+### Requirement: Automatische uitvoerformaten
+Zonder expliciete formaten via CLI, omgeving of configuratie MUST de build offline HTML genereren en aanvullend PDF als de beheerde Chromium-installatie intact is. Een expliciete selectie MUST de automatische keuze volledig vervangen. Een renderfout na succesvolle detectie MUST de build laten mislukken.
+
+#### Scenario: Installatie na initialisatie
+- **WHEN** iemand zonder Chromium een geldig cv bouwt en na `setup` dezelfde build herhaalt
+- **THEN** ontstaat eerst alleen HTML en daarna ook PDF zonder configuratiewijziging
+
+#### Scenario: Alleen HTML
+- **WHEN** Chromium aanwezig is en de effectieve formaatkeuze alleen HTML bevat
+- **THEN** blijft een bestaande PDF ongewijzigd en ontstaat geen nieuwe PDF

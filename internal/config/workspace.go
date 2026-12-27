@@ -20,7 +20,7 @@ type Workspace struct {
 	Templates struct{ Default, Directory string }
 	Output    struct {
 		Directory string
-		Formats   []string
+		Formats   []string // nil selects formats automatically at build time.
 	}
 	Server struct {
 		Host  string
@@ -35,18 +35,31 @@ type Publication struct {
 	ExpiresAt              time.Time // Exclusive UTC boundary. Zero means no expiry.
 }
 
-func defaults() Workspace {
+func rawDefaults() Workspace {
 	var w Workspace
 	w.Version = 1
-	w.Resume.Default = "master-resume.yaml"
+	w.Resume.Default = "resume.yaml"
 	w.Templates.Default = "modern"
 	w.Templates.Directory = "templates"
-	w.Output.Directory = "dist"
-	w.Output.Formats = []string{"html", "pdf"}
+	w.Output.Directory = "."
 	w.Server.Host = "127.0.0.1"
 	w.Server.Port = 8080
 	w.Server.Cache = true
 	return w
+}
+
+// Defaults resolves the built-in settings without reading files or the environment.
+func Defaults(dir string) Workspace {
+	w := rawDefaults()
+	w.resolvePaths(dir)
+	w.defaultPublication()
+	return w
+}
+
+func (w *Workspace) defaultPublication() {
+	if w.Publications == nil {
+		w.Publications = []Publication{{Path: "/", Resume: w.Resume.Default, Template: w.Templates.Default}}
+	}
 }
 
 func resolve(dir, name string) string {
@@ -68,7 +81,7 @@ func Load(cwd, file string, overrides map[string]string) (Workspace, error) {
 	if err != nil && (explicit || !errors.Is(err, os.ErrNotExist)) {
 		return Workspace{}, err
 	}
-	w := defaults()
+	w := rawDefaults()
 	if err == nil {
 		if err := w.decode(data); err != nil {
 			return Workspace{}, fmt.Errorf("%s: %w", file, err)
@@ -77,6 +90,7 @@ func Load(cwd, file string, overrides map[string]string) (Workspace, error) {
 	if err := w.resolveOptions(cwd, filepath.Dir(file), overrides); err != nil {
 		return Workspace{}, err
 	}
+	w.defaultPublication()
 	return w, nil
 }
 
@@ -94,10 +108,14 @@ func (w *Workspace) options() map[string]any {
 	}
 }
 
-func (w *Workspace) resolveOptions(cwd, base string, overrides map[string]string) error {
+func (w *Workspace) resolvePaths(base string) {
 	w.Resume.Default = resolve(base, w.Resume.Default)
 	w.Templates.Directory = resolve(base, w.Templates.Directory)
 	w.Output.Directory = resolve(base, w.Output.Directory)
+}
+
+func (w *Workspace) resolveOptions(cwd, base string, overrides map[string]string) error {
+	w.resolvePaths(base)
 	v := viper.New()
 	v.SetEnvPrefix("MYRESUME")
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
@@ -199,6 +217,8 @@ func (w *Workspace) decodePublications(value any) error {
 	if !ok {
 		return errors.New("publications: expected a list")
 	}
+	// An explicit empty list disables the default publication.
+	w.Publications = make([]Publication, 0, len(items))
 	for i, item := range items {
 		prefix := fmt.Sprintf("publications[%d]", i)
 		fields, ok := item.(map[string]any)

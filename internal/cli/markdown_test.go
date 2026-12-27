@@ -24,9 +24,9 @@ func occupiedPort(t *testing.T) string {
 
 func TestRejectMarkdownCV(t *testing.T) {
 	buildFixture(t)
-	buildFile(t, "master-resume.yaml", "basics: {name: Example}")
+	buildFile(t, "resume.yaml", "basics: {name: Example}")
 	buildFile(t, "resumes/cv.md", "**private**")
-	buildFile(t, "dist/index.html", "previous")
+	buildFile(t, "resume.html", "previous")
 	buildFile(t, "config.yaml", "server: {host: 127.0.0.1}\npublications: [{path: /dev, resume: resumes/cv.md}]")
 	for _, args := range [][]string{
 		{"validate", "resumes/cv.md"},
@@ -43,7 +43,7 @@ func TestRejectMarkdownCV(t *testing.T) {
 	if code, _, diag := invoke("validate", "--all"); code == 0 || !strings.Contains(diag, "cv.md") {
 		t.Fatal(code, diag)
 	}
-	checkPage(t, "dist/index.html", "previous")
+	checkPage(t, "resume.html", "previous")
 	if _, err := os.Stat("web"); !os.IsNotExist(err) {
 		t.Fatal(err)
 	}
@@ -51,11 +51,11 @@ func TestRejectMarkdownCV(t *testing.T) {
 
 func TestRejectLegacyMarkdownTemplate(t *testing.T) {
 	buildFixture(t)
-	buildFile(t, "master-resume.yaml", "basics: {summary: '**Go**'}")
-	buildFile(t, "dist/index.html", "previous")
+	buildFile(t, "resume.yaml", "basics: {summary: '**Go**'}")
+	buildFile(t, "resume.html", "previous")
 	buildFile(t, "templates/own/index.html", `{{if markdownSource}}{{markdown .basics.summary}}{{end}}`)
 	if code, _, diag := invoke("build", "--template", "own", "--format", "html"); code == 0 || !strings.Contains(diag, "template") {
 		t.Fatal(code, diag)
 	}
-	checkPage(t, "dist/index.html", "previous")
+	checkPage(t, "resume.html", "previous")
 }

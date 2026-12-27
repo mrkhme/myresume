@@ -9,10 +9,47 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
 )
+
+func TestAvailable(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	r, dir, err := installation()
+	if err != nil {
+		t.Skip(err)
+	}
+	if Available() {
+		t.Fatal("missing renderer considered available")
+	}
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(executable(dir), []byte("fixture"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	key := runtime.GOOS + "/" + runtime.GOARCH
+	t.Cleanup(func() { releases[key] = r })
+	fixture := r
+	fixture.filesHash, err = digest(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	releases[key] = fixture
+	if !Available() {
+		t.Fatal("intact renderer unavailable")
+	}
+	if err := os.WriteFile(executable(dir), []byte("damaged"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if Available() {
+		t.Fatal("damaged renderer considered available")
+	}
+}
 
 func TestInstall(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "renderer")

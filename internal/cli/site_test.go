@@ -10,7 +10,7 @@ import (
 func TestSite(t *testing.T) {
 	buildFixture(t)
 	buildFile(t, "config.yaml", "output: {formats: [pdf]}\n")
-	buildFile(t, "master-resume.yaml", "basics: {name: Example}")
+	buildFile(t, "resume.yaml", "basics: {name: Example}")
 	buildFile(t, "cv.yaml", "basics: {image: photo.png, summary: '**Go**'}")
 	buildFile(t, "templates/own/index.html", `<link href="{{style "cv.css"}}"><img src="{{image .basics.image}}">{{markdown .basics.summary}}`)
 	buildFile(t, "templates/own/print.html", "{{")

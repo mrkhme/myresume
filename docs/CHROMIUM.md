@@ -21,7 +21,9 @@ systeempakketten installeert de CLI niet.
 
 ## Offline export
 
-Alleen `setup` downloadt de renderer. PDF-export controleert de installatie
+Alleen `myresume setup` en `myresume init <map> --setup` kunnen de renderer downloaden.
+Zonder vaste formaten kiest `build` HTML en voegt bij een intacte installatie
+PDF toe. Expliciete PDF-export controleert de installatie
 en geeft bij ontbrekende of beschadigde bestanden een hersteladvies. HTML en
 validatie werken zonder deze installatie.
 

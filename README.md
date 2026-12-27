@@ -84,28 +84,32 @@ aparte persoonlijke map buiten de broncode van de applicatie.
 ```sh
 myresume init ./my-cv
 myresume init .
-myresume init ./demo --example
+myresume init ./demo --setup
 ```
 
-De eerste opdracht maakt een werkmap met `config.yaml` en
-`master-resume.yaml`. Open het masterbestand en vul je gegevens in.
-De tweede opdracht vult de huidige map aan. De derde maakt een voorbeeld
-met fictieve gegevens. Ook met `--example` blijven bestaande bestanden
-ongewijzigd. Je kunt `init` herhalen om ontbrekende mappen terug te zetten.
+Open `resume.html` om het voorbeeld van John Doe te bekijken. Vul daarna
+je gegevens in `resume.yaml` in en vernieuw de uitvoer met `myresume build`.
+Bij herhaling vult `init` alleen ontbrekende onderdelen aan. Alleen als
+`config.yaml` en `resume.yaml` beide nieuw zijn, maakt de CLI de ontbrekende
+voorbeeldbestanden. Bestaande bestanden blijven intact.
+
+Met `--setup` installeer of controleer je eerst Chromium voor je gebruikersaccount
+en krijg je ook `resume.pdf`. Mislukt de installatie, dan worden er geen
+startbestanden gemaakt.
 
 De werkmap bevat ook `resumes/`, `templates/`, `assets/images/`,
-`assets/logos/` en `dist/`. Initialisatie werkt offline, maakt geen
+en `assets/logos/`. Standaard werkt `init` offline, maakt geen
 Git-repository aan en publiceert niets. Werk je in een bestaande Git-repository,
 controleer dan zelf de `.gitignore` voordat je persoonlijke gegevens toevoegt.
 
 ## Een CV controleren
 
-Vanuit de werkmap controleer je standaard `master-resume.yaml`.
+Vanuit de werkmap controleer je standaard `resume.yaml`.
 Met een bestandspad kun je ook een los CV controleren.
 
 ```sh
 myresume validate
-myresume validate master-resume.yaml
+myresume validate resume.yaml
 myresume validate developer.json
 myresume validate -c andere-map/config.yaml
 myresume validate --all
@@ -135,22 +139,24 @@ en geven exitcode 1. Het CV blijft ongewijzigd.
 ## Een CV genereren
 
 ```sh
-myresume init demo --example
+myresume init demo
 cd demo
 myresume build --format html
 ```
 
-Open `dist/index.html` in je browser. HTML werkt zonder installatie van een
+Open `resume.html` in je browser. HTML werkt zonder installatie van een
 renderer. Voer voor PDF eenmalig `myresume setup` uit met internettoegang.
 
 ```sh
 myresume setup
 myresume build
 myresume template list
-myresume build master-resume.yaml --format pdf --template modern
+myresume build resume.yaml --format pdf --template modern
 ```
 
-Standaard schrijft `build` zowel `dist/index.html` als `dist/resume.pdf`.
+Standaard schrijft `build` in de werkmap `resume.html` en voegt `resume.pdf`
+toe als de beheerde Chromium-installatie intact is. Leg voor vaste uitvoer
+bijvoorbeeld `formats: [html, pdf]` vast onder `output` in `config.yaml`.
 Elke build vervangt de gekozen bestanden. Een expliciete bron vervangt alleen
 het standaard-CV. De opdracht leest nog steeds de werkmapconfiguratie.
 Kies per aanroep `--format html`, `--format pdf` of `--format html,pdf`.
@@ -167,12 +173,12 @@ hulpfuncties gebruikt. Zie [statische export](docs/SITE.md).
 
 ### Markdown exporteren
 
-Kies een Markdown-template voor een bewerkbare `dist/resume.md`. De eerste
+Kies een Markdown-template voor een bewerkbare `resume.md`. De eerste
 twee voorbeelden werken zonder Chromium. Gebruik voor het tweede een eigen
 JSON-bestand. Voor PDF is eerst `myresume setup` nodig.
 
 ```sh
-myresume build master-resume.yaml --template modern-md --format md
+myresume build resume.yaml --template modern-md --format md
 myresume build cv.json --template modern-md --format md,html
 myresume build --template modern-md --format md,html,pdf
 ```
@@ -196,31 +202,41 @@ met `myresume validate --all` en [werk oude templates bij](docs/TEMPLATES.md).
 
 ## Configuratie
 
-Een nieuwe `config.yaml` bevat alleen `version: 1`. De configuratielezer
-vult de overige waarden aan. Dit zijn de standaardinstellingen.
+Met alleen `resume.yaml` werken `validate`, `build` en `serve`. De standaardwaarden
+gelden ook met alleen `version: 1` in `config.yaml`. Een expliciet gekozen
+configuratiebestand (`-c`) moet bestaan. Ongeldige configuratie geeft een fout.
+
+Zonder `publications` toont `myresume serve` de standaardbron met de gekozen
+template op [de homepage](http://127.0.0.1:8080/). De startconfiguratie
+hieronder legt die route expliciet vast. Pas de publicatie ook aan als je een
+andere bron of template wilt tonen. Gebruik `publications: []` om alle routes
+uit te schakelen.
 
 ```yaml
 version: 1
 resume:
-  default: master-resume.yaml
+  default: resume.yaml
 templates:
   default: modern
   directory: templates
 output:
-  directory: dist
-  formats: [html, pdf]
+  directory: .
+  # formats: [html, pdf]
 server:
   host: 127.0.0.1
   port: 8080
   cache: true
-publications: []
+publications:
+  - path: /
+    resume: resume.yaml
+    template: modern
 ```
 
 ## Twee CV's lokaal publiceren
 
 Maak twee zelfstandige kopieën van het voorbeeld in `resumes/dev.yaml` en
 `resumes/public.yaml`. Pas per bestand de gegevens aan die je wilt delen.
-Vervang `publications: []` in de configuratie door het volgende blok.
+Vervang de hele lijst `publications` in de configuratie door het volgende blok.
 
 ```yaml
 publications:

@@ -43,18 +43,48 @@ func TestDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if w.Version != 1 || w.Resume.Default != filepath.Join(dir, "master-resume.yaml") || w.Templates.Default != "modern" || w.Templates.Directory != filepath.Join(dir, "templates") || w.Output.Directory != filepath.Join(dir, "dist") || !reflect.DeepEqual(w.Output.Formats, []string{"html", "pdf"}) || w.Server.Port != 8080 || w.Server.Host != "127.0.0.1" || !w.Server.Cache || len(w.Publications) != 0 {
+	cv := filepath.Join(dir, "resume.yaml")
+	if w.Version != 1 || w.Resume.Default != cv || w.Templates.Default != "modern" ||
+		w.Templates.Directory != filepath.Join(dir, "templates") || w.Output.Directory != dir ||
+		w.Output.Formats != nil || w.Server.Port != 8080 || w.Server.Host != "127.0.0.1" || !w.Server.Cache ||
+		!reflect.DeepEqual(w.Publications, []Publication{{Path: "/", Resume: cv, Template: "modern"}}) {
 		t.Fatalf("defaults: %+v", w)
 	}
 	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
 		t.Fatal("load wrote files")
 	}
-	if err := workspace.Init(dir, false); err != nil {
+	if !reflect.DeepEqual(w, Defaults(dir)) {
+		t.Fatal("built-in settings differ from missing configuration")
+	}
+	if err := workspace.Init(dir, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	got, err := Load(dir, "", nil)
 	if err != nil || !reflect.DeepEqual(w, got) {
 		t.Fatalf("generated config: %+v %v", got, err)
+	}
+	writeConfig(t, dir, "version: 1")
+	if got, err := Load(dir, "", nil); err != nil || !reflect.DeepEqual(w, got) {
+		t.Fatalf("minimal config: %+v %v", got, err)
+	}
+}
+
+func TestDefaultPublication(t *testing.T) {
+	cleanEnv(t)
+	cwd, dir := t.TempDir(), t.TempDir()
+	path := writeConfig(t, dir, "resume: {default: cv.yaml}\ntemplates: {default: custom}")
+	w, err := Load(cwd, path, nil)
+	if err != nil || w.Output.Directory != dir || !reflect.DeepEqual(w.Publications, []Publication{
+		{Path: "/", Resume: filepath.Join(dir, "cv.yaml"), Template: "custom"},
+	}) {
+		t.Fatalf("config: %+v %v", w, err)
+	}
+	t.Setenv("MYRESUME_RESUME_DEFAULT", "other.yaml")
+	w, err = Load(cwd, path, map[string]string{"templates.default": "modern-md"})
+	if err != nil || !reflect.DeepEqual(w.Publications, []Publication{
+		{Path: "/", Resume: filepath.Join(cwd, "other.yaml"), Template: "modern-md"},
+	}) {
+		t.Fatalf("overrides: %+v %v", w, err)
 	}
 }
 
@@ -170,7 +200,7 @@ publications:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if w.Resume.Default != filepath.Join(cwd, "other.yaml") || w.Templates.Directory != filepath.Join(cwd, "shared") || w.Output.Directory != out || w.Server.Port != 7777 || len(w.Output.Formats) != 2 {
+	if w.Resume.Default != filepath.Join(cwd, "other.yaml") || w.Publications[0].Resume != filepath.Join(dir, "resumes/dev.yaml") || w.Templates.Directory != filepath.Join(cwd, "shared") || w.Output.Directory != out || w.Server.Port != 7777 || len(w.Output.Formats) != 2 {
 		t.Fatalf("%+v", w)
 	}
 }

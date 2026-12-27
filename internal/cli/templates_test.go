@@ -14,7 +14,7 @@ import (
 
 func TestTemplateInitOutput(t *testing.T) {
 	buildFixture(t)
-	const source = "master-resume.yaml"
+	const source = "resume.yaml"
 	buildFile(t, source, `basics: {name: Alex, summary: "**Designer**"}
 work: [{name: Studio, position: Lead}]
 education: [{institution: Academy}]
@@ -43,7 +43,7 @@ skills: [{name: Typography}]
 				t.Fatal(args, diag)
 			}
 		}
-		built := read("dist/index.html")
+		built := read("resume.html")
 		page := read(name + "/index.html")
 		style := read(name + "/assets/1.css")
 		for _, value := range []string{"Alex", "**Designer**", "Studio", "Academy", "Typography"} {

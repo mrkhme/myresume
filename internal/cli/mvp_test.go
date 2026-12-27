@@ -26,7 +26,7 @@ func TestMVP(t *testing.T) {
 		t.Setenv("MYRESUME_"+key, "")
 	}
 	buildFile(t, "config.yaml", "publications:\n  - {path: /dev, resume: dev.yaml}\n  - {path: /public, resume: public.yaml, template: local}\n")
-	buildFile(t, "master-resume.yaml", "basics: {name: Private}")
+	buildFile(t, "resume.yaml", "basics: {name: Private}")
 	buildFile(t, "templates/local/index.html", "<h1>{{.basics.name}}</h1>")
 	buildFile(t, "templates/local/print.html", "<title>Paper {{.basics.name}}</title><p>{{.basics.name}}</p>")
 	for _, name := range []string{"dev", "public"} {
@@ -38,8 +38,8 @@ func TestMVP(t *testing.T) {
 		if code, _, diag := invoke(args...); code != 0 {
 			t.Fatal(diag)
 		}
-		checkPage(t, "dist/index.html", "Example-"+name)
-		checkPage(t, "dist/resume.pdf", "%PDF-")
+		checkPage(t, "resume.html", "Example-"+name)
+		checkPage(t, "resume.pdf", "%PDF-")
 	}
 	w, err := config.Load(dir, "", nil)
 	if err != nil {
@@ -64,8 +64,8 @@ func TestMVP(t *testing.T) {
 		}
 		return data
 	}
-	buildFile(t, "master-resume.yaml", "basics: {name: PrivateChanged}")
-	for _, path := range []string{"/", "/download", "/master-resume.yaml", "/config.yaml", "/dev.yaml", "/dist/index.html"} {
+	buildFile(t, "resume.yaml", "basics: {name: PrivateChanged}")
+	for _, path := range []string{"/", "/download", "/resume.yaml", "/config.yaml", "/dev.yaml", "/resume.html"} {
 		get(path, http.StatusNotFound)
 	}
 	for _, name := range []string{"dev", "public"} {
@@ -99,20 +99,20 @@ func TestMarkdownPDF(t *testing.T) {
 	buildFile(t, "cv.yaml", "basics: {name: Example, summary: '**Go**'}")
 	for _, formats := range []string{"md,html,pdf", "pdf"} {
 		if formats == "pdf" {
-			buildFile(t, "dist/resume.md", "previous Markdown")
-			buildFile(t, "dist/index.html", "previous HTML")
-			buildFile(t, "dist/resume.pdf", "previous PDF")
+			buildFile(t, "resume.md", "previous Markdown")
+			buildFile(t, "resume.html", "previous HTML")
+			buildFile(t, "resume.pdf", "previous PDF")
 		}
 		if code, _, diag := invoke("build", "cv.yaml", "--template", "modern-md", "--format", formats); code != 0 {
 			t.Fatal(diag)
 		}
-		checkPage(t, "dist/resume.pdf", "%PDF-")
+		checkPage(t, "resume.pdf", "%PDF-")
 		if formats == "pdf" {
-			checkPage(t, "dist/resume.md", "previous Markdown")
-			checkPage(t, "dist/index.html", "previous HTML")
+			checkPage(t, "resume.md", "previous Markdown")
+			checkPage(t, "resume.html", "previous HTML")
 		} else {
-			checkPage(t, "dist/resume.md", "**Go**")
-			checkPage(t, "dist/index.html", "<strong>Go</strong>")
+			checkPage(t, "resume.md", "**Go**")
+			checkPage(t, "resume.html", "<strong>Go</strong>")
 		}
 	}
 }

@@ -13,7 +13,7 @@ kunnen draaien zonder externe diensten.
   Elke werkmap kan later aan een eigen Git-repository worden gekoppeld.
 - De gebruikersmap `~/.myresume/` bevat `bin/` voor de renderer, `cache/`
   en gedeelde `templates/`. De persoonlijke werkmap bevat `config.yaml`,
-  `master-resume.yaml`, `resumes/`, `templates/`, `assets/` en `dist/`.
+  `resume.yaml`, `resumes/`, `templates/` en `assets/`.
 
 - Go met Cobra voor de CLI en Viper voor de applicatieconfiguratie.
 - De gebruiker installeert en start één executable per platform. De CLI
@@ -30,7 +30,7 @@ kunnen draaien zonder externe diensten.
   paden zijn ook toegestaan.
 - Alle CV-bestanden zijn gelijkwaardig. `resume.default` in `config.yaml`
   bepaalt welk bestand een opdracht zonder expliciet bronbestand gebruikt,
-  bijvoorbeeld `master-resume.yaml`. Elk CV kan ook als bron dienen voor
+  standaard `resume.yaml`. Elk CV kan ook als bron dienen voor
   toekomstige AI-functies.
 - Bij gelijke templatenamen wint de eerste overeenkomst in deze volgorde:
   `./templates/` in de werkmap, `~/.myresume/templates/` en ten slotte
@@ -62,10 +62,11 @@ kunnen draaien zonder externe diensten.
 
 Een los CV kan zonder configuratiebestand worden gegenereerd. Het
 configuratieschema heeft standaard versie 1. De standaardbron is
-`master-resume.yaml`, het template `modern` en de lokale templatemap
-`templates/`. De build schrijft `dist/index.html` en `dist/resume.pdf` na `myresume setup`.
-Gebruik zonder renderer `myresume build --format html`. De server
-luistert op `127.0.0.1:8080` met caching aan. Standaard is niets gepubliceerd.
+`resume.yaml`, het template `modern` en de lokale templatemap
+`templates/`. De build schrijft standaard `resume.html` in de werkmap en
+bij een intacte Chromium-installatie ook `resume.pdf`. De server luistert
+op `127.0.0.1:8080` met caching aan. Zonder `publications` staat het
+standaard-CV op `/`. Met `publications: []` zijn alle routes uitgeschakeld.
 
 Voor publicatie volstaan `path` en `resume`. Een eigen `template` is optioneel.
 Publicaties krijgen geen apart naamveld. De CLI selecteert CV's op bestand.
@@ -98,7 +99,7 @@ Volg bij het specificeren en implementeren de [afspraken voor agents](../AGENTS.
 
 | Onderdeel | Wat kan parallel? | Wat moet vooraf vaststaan? |
 |---|---|---|
-| HTML-build en Chromium-installatie | Twee agents kunnen de voorstellen en later de implementaties onafhankelijk uitwerken. | HTML werkt zonder Chromium. Alleen `setup` mag Chromium downloaden. |
+| HTML-build en Chromium-installatie | Twee agents kunnen de voorstellen en later de implementaties onafhankelijk uitwerken. | HTML werkt zonder Chromium. Alleen `setup` en `init <map> --setup` mogen Chromium downloaden. |
 | HTML-build | Eén agent verzorgt de CLI en opslag, een andere de renderer en het template. | Spreek af welke CV-gegevens de renderer ontvangt en hoe die HTML en fouten teruggeeft. |
 | Templateoverzicht en PDF-export | De voorstellen kunnen tegelijk worden geschreven. | Deel de zoekvolgorde voor templates. Voor PDF zijn ook de printweergave en de locatie van Chromium nodig. |
 | CLI-vlaggen | Werk elke vlag uit met de opdracht die de waarde gebruikt. | Koppel `--template` aan templatekeuze, `--format` aan formaatkeuze en `--port` aan de server. |
@@ -137,7 +138,9 @@ Volg bij het specificeren en implementeren de [afspraken voor agents](../AGENTS.
 - [x] Zonder renderer blijven validatie en HTML werken. Laat PDF-export de
       beheerder naar `myresume setup` verwijzen. Servergedrag bij
       ontbrekende renderer: log de instructie en geef voor PDF HTTP 503 terug.
-- [x] Test in een schoon gebruikersprofiel dat alleen setup afhankelijkheden downloadt
+- [x] Met `init` een voorbeeld van John Doe en toegelichte configuratie aanmaken.
+      Maak de voorbeeldbuild alleen bij twee nieuwe YAML-bestanden.
+- [x] Test in een schoon gebruikersprofiel dat alleen expliciete installatie afhankelijkheden downloadt
       en dat PDF-export daarna met lokale bestanden offline werkt.
 - [x] Met `--watch` wijzigingen in CV's, templates, stylesheets, afbeeldingen
       en `config.yaml` detecteren. Vernieuw alleen de getroffen publicaties

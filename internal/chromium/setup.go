@@ -98,6 +98,12 @@ func (r release) valid(dir string) bool {
 	return err == nil && sum == r.filesHash
 }
 
+// Available verifies the managed installation locally without downloading it.
+func Available() bool {
+	r, dir, err := installation()
+	return err == nil && r.valid(dir)
+}
+
 func Setup(ctx context.Context) error {
 	r, dir, err := installation()
 	if err != nil {

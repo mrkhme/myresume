@@ -14,10 +14,10 @@ import (
 func TestModernMarkdownExample(t *testing.T) {
 	isolate(t)
 	dir := t.TempDir()
-	if err := workspace.Init(dir, true); err != nil {
+	if err := workspace.Init(dir, nil, nil); err != nil {
 		t.Fatal(err)
 	}
-	source := filepath.Join(dir, "master-resume.yaml")
+	source := filepath.Join(dir, "resume.yaml")
 	doc, err := resume.Load(source)
 	if err != nil {
 		t.Fatal(err)
@@ -29,15 +29,15 @@ func TestModernMarkdownExample(t *testing.T) {
 		t.Fatal(err)
 	}
 	md := string(s.Markdown)
-	if !strings.HasPrefix(md, "# Alex Example") || s.HTML != nil || s.Print != nil {
+	if !strings.HasPrefix(md, "# John Doe") || s.HTML != nil || s.Print != nil {
 		t.Fatalf("unexpected Markdown-only build: %+v", s)
 	}
-	for _, field := range []string{"Software Engineer", "Example Studio", "Developer"} {
+	for _, field := range []string{"Software Engineer", "Example Studio", "Example University", "Sample College"} {
 		if !strings.Contains(md, field) {
 			t.Errorf("missing %s in %q", field, md)
 		}
 	}
-	for _, field := range []string{"private", "Profile", "Education", "Skills", "<no value>"} {
+	for _, field := range []string{"private", "Awards", "Skills", "<no value>"} {
 		if strings.Contains(md, field) {
 			t.Errorf("unexpected %s in %q", field, md)
 		}

@@ -2,6 +2,7 @@
 package workspace
 
 import (
+	_ "embed"
 	"errors"
 	"fmt"
 	"os"
@@ -9,39 +10,51 @@ import (
 	"strings"
 )
 
-const exampleCV = `basics:
-  name: Alex Example
-  label: Software Engineer
-work:
-  - name: Example Studio
-    position: Developer
-    startDate: "2024-01"
-`
+//go:embed config.yaml
+var exampleConfig []byte
 
-// Init fills in missing entries only. Existing configuration is never interpreted.
-func Init(target string, example bool) error {
+//go:embed resume.yaml
+var exampleCV []byte
+
+// Init fills in missing entries only. Optional setup runs after preflight,
+// and preview runs only if this invocation created both YAML files.
+func Init(target string, setup func() error, preview func() (map[string][]byte, error)) error {
 	if strings.TrimSpace(target) == "" {
 		return errors.New("workspace path is required")
 	}
 	target = filepath.Clean(target)
-	cv := "basics: {}\n"
-	if example {
-		cv = exampleCV
-	}
-	dirs := []string{".", "resumes", "templates", "assets", "assets/images", "assets/logos", "dist"}
-	files := []struct{ name, content string }{
-		{"config.yaml", "version: 1\n"},
-		{"master-resume.yaml", cv},
+	dirs := []string{".", "resumes", "templates", "assets", "assets/images", "assets/logos"}
+	files := []struct {
+		name string
+		data []byte
+	}{
+		{"config.yaml", exampleConfig},
+		{"resume.yaml", exampleCV},
 	}
 
 	// Check parents before children so even a dangling assets link is rejected.
 	for _, name := range dirs {
-		if err := check(filepath.Join(target, name), true); err != nil {
+		if _, err := check(filepath.Join(target, name), true); err != nil {
 			return err
 		}
 	}
+	fresh := preview != nil
 	for _, file := range files {
-		if err := check(filepath.Join(target, file.name), false); err != nil {
+		exists, err := check(filepath.Join(target, file.name), false)
+		if err != nil {
+			return err
+		}
+		fresh = fresh && !exists
+	}
+	if fresh {
+		for _, name := range []string{"resume.html", "resume.pdf"} {
+			if _, err := check(filepath.Join(target, name), false); err != nil {
+				return err
+			}
+		}
+	}
+	if setup != nil {
+		if err := setup(); err != nil {
 			return err
 		}
 	}
@@ -59,40 +72,58 @@ func Init(target string, example bool) error {
 		}
 	}
 	for _, file := range files {
-		f, err := root.OpenFile(file.name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
-		if errors.Is(err, os.ErrExist) {
-			if err := check(filepath.Join(target, file.name), false); err != nil {
+		created, err := create(root, file.name, file.data)
+		if err != nil {
+			return err
+		}
+		fresh = fresh && created
+	}
+	if fresh {
+		outputs, err := preview()
+		if err != nil {
+			return err
+		}
+		for name, data := range outputs {
+			if _, err := create(root, name, data); err != nil {
 				return err
 			}
-			continue
-		}
-		if err != nil {
-			return fmt.Errorf("%s: %w", target, err)
-		}
-		_, writeErr := f.WriteString(file.content)
-		if err := errors.Join(writeErr, f.Close()); err != nil {
-			return fmt.Errorf("%s: %w", target, err)
 		}
 	}
 	return nil
 }
 
-func check(path string, dir bool) error {
-	info, err := os.Lstat(path)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil
+func create(root *os.Root, name string, data []byte) (bool, error) {
+	f, err := root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if errors.Is(err, os.ErrExist) {
+		_, err := check(filepath.Join(root.Name(), name), false)
+		return false, err
 	}
 	if err != nil {
-		return err
+		return false, fmt.Errorf("%s: %w", root.Name(), err)
+	}
+	_, writeErr := f.Write(data)
+	if err := errors.Join(writeErr, f.Close()); err != nil {
+		return false, fmt.Errorf("%s: %w", root.Name(), err)
+	}
+	return true, nil
+}
+
+func check(path string, dir bool) (bool, error) {
+	info, err := os.Lstat(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
 	}
 	if info.Mode()&os.ModeSymlink != 0 {
-		return fmt.Errorf("%s: refusing symbolic link", path)
+		return false, fmt.Errorf("%s: refusing symbolic link", path)
 	}
 	if dir && !info.IsDir() {
-		return fmt.Errorf("%s: expected a directory", path)
+		return false, fmt.Errorf("%s: expected a directory", path)
 	}
 	if !dir && !info.Mode().IsRegular() {
-		return fmt.Errorf("%s: expected a regular file", path)
+		return false, fmt.Errorf("%s: expected a regular file", path)
 	}
-	return nil
+	return true, nil
 }

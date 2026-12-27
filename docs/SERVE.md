@@ -1,6 +1,8 @@
 # CV's lokaal publiceren
 
-Maak twee zelfstandige CV's, bijvoorbeeld `resumes/dev.yaml` en `resumes/advies.yaml`. Voeg in `config.yaml` de gewenste publicaties toe.
+Start `myresume serve` in een map met `resume.yaml` en open [het CV](http://127.0.0.1:8080/). Zonder `publications` volgt de homepage de effectieve standaardbron en template. De door `init` gemaakte configuratie kiest expliciet `resume.yaml` en `modern`. Gebruik `publications: []` om alle routes uit te schakelen.
+
+Een eigen lijst vervangt de standaardroute. Maak twee zelfstandige CV's, bijvoorbeeld `resumes/dev.yaml` en `resumes/advies.yaml`. Stel in `config.yaml` de gewenste publicaties in.
 
 ```yaml
 server:
@@ -19,7 +21,7 @@ Start in de werkmap met `myresume serve`. Open [de eerste pagina](http://127.0.0
 
 ## Routes en toegang
 
-- Alleen de geconfigureerde paden en hun downloads accepteren GET en HEAD. De werkmap zelf is geen webmap. Zonder publicaties geeft iedere route 404.
+- Alleen de publicatiepaden en hun downloads accepteren GET en HEAD. De werkmap zelf is geen webmap. Met `publications: []` geeft iedere route 404.
 - Kies een uniek pad dat met `/` begint. Vermijd een afsluitende slash, dubbele slashes, puntsegmenten, backslashes, procentcodering, query's en fragmenten. De homepage `/` mag een eigen publicatie krijgen.
 - Voeg `/download` toe voor een PDF-bijlage, bijvoorbeeld `/developer/download` of `/download` voor de homepage. Houd dit pad vrij. Een conflict verhindert het starten.
 - Het standaardadres is lokaal. De server biedt geen authenticatie of TLS. Ook een UUID is geen toegangsbewijs. Met een ander luisteradres kunnen anderen mogelijk alle gepubliceerde gegevens lezen. Gebruik alleen vertrouwde templates en controleer per CV wat zichtbaar wordt.

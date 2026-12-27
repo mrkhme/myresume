@@ -10,12 +10,12 @@ Met één lokale opdracht kan een gebruiker een gevalideerd CV offline omzetten 
 `myresume build [bestand]` MUST de werkmapconfiguratie laden en precies één YAML- of JSON-bron offline valideren tegen JSON Resume 1.11.0. Een expliciet pad vervangt alleen de bron. Zonder argument geldt `resume.default`.
 
 #### Scenario: Los bestand
-- **WHEN** iemand zonder configuratie of masterbestand `myresume build ander.json --format html` uitvoert met een geldig CV
-- **THEN** ontstaat `dist/index.html` met het opgegeven CV
+- **WHEN** iemand zonder configuratie of standaardbron `myresume build ander.json --format html` uitvoert met een geldig CV
+- **THEN** ontstaat `resume.html` met het opgegeven CV
 
 #### Scenario: Andere werkmap
 - **WHEN** iemand `build -c cv/config.yaml ander.yaml --format html` uitvoert met uitvoermap `web` en een ontbrekende standaardbron
-- **THEN** gebruikt de CLI `ander.yaml` uit de aanroepmap en schrijft naar `cv/web/index.html` met het geconfigureerde template
+- **THEN** gebruikt de CLI `ander.yaml` uit de aanroepmap en schrijft naar `cv/web/resume.html` met het geconfigureerde template
 
 #### Scenario: Ongeldige argumenten
 - **WHEN** iemand een leeg pad of meerdere bestanden opgeeft
@@ -26,7 +26,7 @@ Met één lokale opdracht kan een gebruiker een gevalideerd CV offline omzetten 
 - **THEN** faalt de build zonder de standaardbron te gebruiken of de pagina te wijzigen
 
 ### Requirement: HTML-uitvoer
-Als HTML is gekozen MUST de opdracht `index.html` in `output.directory` genereren, de map zo nodig aanmaken en bij succes met code 0 eindigen.
+Als HTML is gekozen MUST de opdracht `resume.html` in `output.directory` genereren, de map zo nodig aanmaken en bij succes met code 0 eindigen.
 
 #### Scenario: HTML zonder renderer
 - **WHEN** iemand zonder Chromium of netwerk `build --format html` uitvoert op een geldig CV
@@ -47,8 +47,8 @@ Voor de gekozen naam uit `templates.default` of `--template` MUST de eerste map 
 Templates MUST het volledige gevalideerde document met originele veldnamen kunnen gebruiken. In HTML-templates MUST CV-tekst standaard veilig als tekst verschijnen. Daar geeft alleen expliciet gebruik van `markdown` een veld Markdown-opmaak. De functie `markdownSource` MUST ontbreken. Het ingebouwde `modern` MUST zelfstandig offline leesbaar zijn, ontbrekende secties weglaten en extra velden alleen tonen als het template ze expliciet gebruikt.
 
 #### Scenario: Voorbeeld bekijken
-- **WHEN** iemand in een schone omgeving na `init . --example` `build --format html` uitvoert
-- **THEN** toont de pagina Alex Example, Software Engineer, Example Studio en Developer zonder lege secties of externe stijlbestanden
+- **WHEN** iemand in een schone omgeving na `init .` `build --format html` uitvoert
+- **THEN** toont de pagina John Doe, zijn werkervaring en opleidingen zonder lege secties of externe stijlbestanden
 
 #### Scenario: Eigen velden
 - **WHEN** een eigen template tekst uit `custom` en een extra veld bij een werkervaring opneemt

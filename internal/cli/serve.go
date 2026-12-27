@@ -20,11 +20,12 @@ import (
 
 func serveCommand() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "serve",
-		Short: "Serve configured CVs and PDF downloads",
-		Long:  "Serve only configured publications. Append /download for a PDF. Restart to pick up changes unless --watch is set. Host and port changes always require a restart.",
-		Args:  cobra.NoArgs,
-		RunE:  runServe,
+		Use:     "serve",
+		Short:   "Serve CVs and PDF downloads",
+		Long:    "Serve the default CV (resume.yaml) at http://127.0.0.1:8080/ unless publications are configured. Use publications: [] to disable all routes. Append /download for a PDF. Restart to pick up changes unless --watch is set. Host and port changes always require a restart.",
+		Example: "  myresume serve\n  myresume serve --watch --port 8081",
+		Args:    cobra.NoArgs,
+		RunE:    runServe,
 	}
 	cmd.Flags().Int("port", 0, "Override the configured HTTP port (1-65535)")
 	cmd.Flags().Bool("watch", false, "Reload changed publications every second")

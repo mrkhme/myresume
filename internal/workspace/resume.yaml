@@ -1,0 +1,43 @@
+basics:
+  name: John Doe
+  label: Software Engineer
+  email: john.doe@example.com
+  summary: I build tools that help public libraries share books across branches.
+
+work:
+  - name: Example Studio
+    position: Software Engineer
+    startDate: "2022-03"
+    summary: I maintain the lending service for a network of libraries.
+    highlights:
+      - Added a waiting list that alerts readers when a book becomes available.
+      - Reduced nightly catalog imports from two hours to fifteen minutes.
+  - name: Sample Labs
+    position: Web Developer
+    startDate: "2019-09"
+    endDate: "2022-02"
+    summary: I built accessible search pages for local archives.
+
+education:
+  - institution: Example University
+    area: Computer Science
+    studyType: Bachelor
+    startDate: "2016-09"
+    endDate: "2019-06"
+  - institution: Sample College
+    area: Web Development
+    studyType: Certificate
+    startDate: "2015-09"
+    endDate: "2016-06"
+
+skills:
+  - name: Backend development
+    keywords: [Go, PostgreSQL]
+  - name: Web accessibility
+    keywords: [HTML, CSS, WCAG]
+
+languages:
+  - language: English
+    fluency: Native
+  - language: Dutch
+    fluency: Professional

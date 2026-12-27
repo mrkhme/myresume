@@ -8,21 +8,19 @@ import (
 	"github.com/mrkhme/myresume/internal/workspace"
 )
 
-func TestStarterCVs(t *testing.T) {
-	for _, example := range []bool{false, true} {
-		dir := t.TempDir()
-		if err := workspace.Init(dir, example); err != nil {
-			t.Fatal(err)
-		}
-		doc, err := Load(filepath.Join(dir, "master-resume.yaml"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		doc["extension"] = []any{true, nil}
-		doc["custom"] = map[string]any{"nested": 42}
-		if err := Validate(doc); err != nil {
-			t.Fatal(err)
-		}
+func TestStarterCV(t *testing.T) {
+	dir := t.TempDir()
+	if err := workspace.Init(dir, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	doc, err := Load(filepath.Join(dir, "resume.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc["extension"] = []any{true, nil}
+	doc["custom"] = map[string]any{"nested": 42}
+	if err := Validate(doc); err != nil {
+		t.Fatal(err)
 	}
 }
 
