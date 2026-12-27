@@ -4,8 +4,8 @@
 
 Met myresume ga je vanuit één CV-bestand verschillende CV's maken en
 publiceren. Je kunt nu een persoonlijke werkmap inrichten met `myresume init`
-en de versie controleren met `myresume version`. CV's inlezen, PDF's
-genereren en een website serveren staan op de [roadmap](ROADMAP.md).
+en je CV controleren met `myresume validate`. PDF's genereren en een
+website serveren staan op de [roadmap](ROADMAP.md).
 
 ## Eerste installatie zonder Go
 
@@ -99,6 +99,33 @@ De werkmap bevat ook `resumes/`, `templates/`, `assets/images/`,
 `assets/logos/` en `dist/`. Initialisatie werkt offline, maakt geen
 Git-repository aan en publiceert niets. Werk je in een bestaande Git-repository,
 controleer dan zelf de `.gitignore` voordat je persoonlijke gegevens toevoegt.
+
+## Een CV controleren
+
+Vanuit de werkmap controleer je standaard `master-resume.yaml`.
+Met een bestandspad kun je ook een los CV controleren.
+
+```sh
+myresume validate
+myresume validate master-resume.yaml
+myresume validate developer.json
+myresume validate -c andere-map/config.yaml
+```
+
+Zonder bestandsargument kiest `--config` (`-c`) de werkmapconfiguratie.
+Daarin wijst `resume.default` naar het CV, relatief aan het configuratiebestand.
+Een expliciet bestandspad is relatief aan de huidige map en slaat de
+werkmapconfiguratie over.
+
+De controle gebruikt altijd het ingebouwde JSON Resume-schema 1.11.0
+en werkt offline, zonder setup. Gebruik één object per bestand
+(`.yaml`, `.yml` of `.json`) met unieke sleutels. Extra velden zijn
+toegestaan waar het schema dat toelaat. In YAML mag je
+`startDate: 2020-03-04` gebruiken. Zet een los jaartal tussen
+aanhalingstekens, zoals `endDate: "2024"`, anders leest YAML een getal.
+
+Met `--quiet` vervalt de succesmelding. Fouten verschijnen op stderr
+en geven exitcode 1. Het CV blijft ongewijzigd.
 
 ## Configuratie
 

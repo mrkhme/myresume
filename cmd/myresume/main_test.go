@@ -1,6 +1,8 @@
 package main
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -17,6 +19,37 @@ func TestExecutable(t *testing.T) {
 	if output, err := exec.Command("go", "build", "-o", exe, ".").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, output)
 	}
+	t.Run("offline validation", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+			t.Error("attempted to load external schema")
+		}))
+		defer server.Close()
+		dir := t.TempDir()
+		path := filepath.Join(dir, "master-resume.yaml")
+		for _, valid := range []bool{true, false} {
+			source := "$schema: " + server.URL + "\nbasics: {}\n"
+			if !valid {
+				source += "skills: [{level: 23}]\n"
+			}
+			if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+				t.Fatal(err)
+			}
+			cmd := exec.Command(exe, "validate")
+			cmd.Dir = dir
+			cmd.Env = append(cmd.Environ(), "MYRESUME_RESUME_DEFAULT=")
+			output, err := cmd.CombinedOutput()
+			if (err == nil) != valid || !valid && !strings.Contains(string(output), "skills[0].level") {
+				t.Fatalf("%v: %s", err, output)
+			}
+			data, err := os.ReadFile(path)
+			if err != nil || string(data) != source {
+				t.Fatal("CV changed", err)
+			}
+			if entries, err := os.ReadDir(dir); err != nil || len(entries) != 1 {
+				t.Fatal(entries, err)
+			}
+		}
+	})
 	dir := t.TempDir()
 	for _, tc := range []struct {
 		arg  string

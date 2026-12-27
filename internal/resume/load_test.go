@@ -1,0 +1,77 @@
+package resume
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+func writeCV(t *testing.T, name, text string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), name)
+	if err := os.WriteFile(path, []byte(text), 0600); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestReadErrors(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "folder.yaml")
+	if err := os.Mkdir(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{dir, filepath.Join(dir, "missing.yml"), writeCV(t, "empty.json", " \n"), writeCV(t, "cv.md", "{}")} {
+		if _, err := Load(path); err == nil || !strings.Contains(err.Error(), path) {
+			t.Errorf("%s: %v", path, err)
+		}
+	}
+}
+
+func TestInvalidDocuments(t *testing.T) {
+	for _, tc := range []struct{ ext, data, want string }{
+		{"json", `{"a":{"secret":1,"secr\u0065t":2}}`, "duplicate"},
+		{"json", "{} {}", "byte"},
+		{"json", `{"name":"secret",}`, "byte"},
+		{"json", "null", "object"},
+		{"yaml", "a: {secret: 1, secret: 2}", "duplicate"},
+		{"yml", "a: [secret,\n b: [", "line"},
+		{"yaml", "a: 1\n---\nb: 2", "one YAML"},
+		{"yaml", "a: {2: secret}", "text key"},
+		{"yaml", "a: .inf", "line"},
+		{"yaml", "[]", "object"},
+	} {
+		_, err := Load(writeCV(t, "cv."+tc.ext, tc.data))
+		if err == nil || !strings.Contains(err.Error(), tc.want) || strings.Contains(err.Error(), "secret") {
+			t.Errorf("%s want %q, got %v", tc.ext, tc.want, err)
+		}
+	}
+}
+
+func TestEquivalentDocuments(t *testing.T) {
+	const y = `work:
+  - startDate: 2020-03-04
+    endDate: "2024"
+    projects: [one, two]
+custom:
+  nested: [true, null, 9007199254740993123, 0.1234567890123456789]
+`
+	const j = `{"work":[{"startDate":"2020-03-04","endDate":"2024","projects":["one","two"]}],"custom":{"nested":[true,null,9007199254740993123,0.1234567890123456789]}}`
+	want := map[string]any{"work": []any{map[string]any{"startDate": "2020-03-04", "endDate": "2024", "projects": []any{"one", "two"}}}, "custom": map[string]any{"nested": []any{true, nil, json.Number("9007199254740993123"), json.Number("0.1234567890123456789")}}}
+	for name, source := range map[string]string{"cv.yaml": y, "cv.yml": y, "cv.json": j} {
+		got, err := Load(writeCV(t, name, source))
+		if err != nil || !reflect.DeepEqual(got, want) {
+			t.Fatalf("%s: %#v %v", name, got, err)
+		}
+		b, err := json.Marshal(got)
+		if err != nil {
+			t.Fatal(err)
+		}
+		again, err := readJSON(b)
+		if err != nil || !reflect.DeepEqual(again, want) {
+			t.Fatalf("round trip: %#v %v", again, err)
+		}
+	}
+}

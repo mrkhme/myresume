@@ -18,7 +18,7 @@ Een gebruiker kan één lokaal CV controleren op JSON Resume-compatibiliteit zon
 - **THEN** controleert de CLI `cv/resumes/dev.yaml` ten opzichte van de aanroepmap
 
 #### Scenario: Expliciet CV
-- **WHEN** de gebruiker `myresume validate ander.json` uitvoert terwijl de standaardbron ontbreekt
+- **WHEN** de gebruiker `myresume validate ander.json` uitvoert terwijl de standaardbron ontbreekt of de werkmapconfiguratie ongeldig is
 - **THEN** valideert de CLI alleen `ander.json` uit de aanroepmap
 
 #### Scenario: Te veel bronnen

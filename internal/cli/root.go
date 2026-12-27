@@ -21,6 +21,7 @@ func Run(args []string, stdout, stderr io.Writer, build BuildInfo) int {
 	}
 	root.CompletionOptions.DisableDefaultCmd = true
 	flags := root.PersistentFlags()
+	flags.StringP("config", "c", "", "Path to workspace configuration (default config.yaml)")
 	flags.BoolP("verbose", "v", false, "Show debug diagnostics on stderr")
 	flags.BoolP("quiet", "q", false, "Suppress diagnostics except errors")
 	// All output is plain text, including when redirected.
@@ -34,7 +35,7 @@ func Run(args []string, stdout, stderr io.Writer, build BuildInfo) int {
 		logger.Debug("Running command", "command", cmd.CommandPath())
 		return nil
 	}
-	root.AddCommand(initCommand(), versionCommand(build))
+	root.AddCommand(initCommand(), validateCommand(), versionCommand(build))
 	root.SetArgs(append([]string{}, args...))
 	root.SetOut(stdout)
 	root.SetErr(stderr)
