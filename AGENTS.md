@@ -6,6 +6,10 @@
 - Prefer RTK for supported commands to reduce token usage.
 - Use unfiltered output when exact results are required for correctness, security or debugging.
 - Follow OpenSpec for behavioral changes.
+- After implementing each OpenSpec change and running the relevant checks,
+  rebuild the dev binary from the repository root with `go build -o bin/ ./cmd/myresume`.
+  Before reporting completion, run `./bin/myresume version` (on Windows,
+  `./bin/myresume.exe version`) and verify that it reports `dev`.
 - Do not use competing planning workflows.
 - Follow [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) where relevant.
 - Never sacrifice correctness or security to save tokens.
