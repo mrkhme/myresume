@@ -18,12 +18,12 @@ import (
 func buildCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "build [file]",
-		Short: "Build an HTML or PDF CV offline",
-		Long:  "Build index.html and/or resume.pdf using output.formats. Run myresume setup before PDF export or use --format html for HTML only.",
+		Short: "Build an HTML, PDF or Markdown CV offline",
+		Long:  "Build a YAML or JSON CV using output.formats. HTML templates support index.html and resume.pdf. Markdown templates such as modern-md also support resume.md. Run myresume setup before PDF export or use --format html for HTML only.",
 		Args:  cobra.MaximumNArgs(1),
 		RunE:  runBuild,
 	}
-	cmd.Flags().String("format", "", "Output formats (html, pdf or html,pdf)")
+	cmd.Flags().String("format", "", "Comma-separated output formats (md, html, pdf)")
 	cmd.Flags().String("template", "", "Template name")
 	return cmd
 }
@@ -69,11 +69,7 @@ func runBuild(cmd *cobra.Command, args []string) error {
 	source := w.Resume.Default
 	file, _ := cmd.Flags().GetString("config")
 	wantPDF := slices.Contains(w.Output.Formats, "pdf")
-	prepare := render.PrepareHTML
-	if wantPDF {
-		prepare = render.Prepare
-	}
-	page, err := prepare(w.Templates.Default, w.Templates.Directory, source, doc)
+	page, err := render.PrepareBuild(w.Templates.Default, w.Templates.Directory, source, doc, w.Output.Formats)
 	if err != nil {
 		return err
 	}
@@ -82,6 +78,9 @@ func runBuild(cmd *cobra.Command, args []string) error {
 		data []byte
 	}
 	var files []output
+	if slices.Contains(w.Output.Formats, "md") {
+		files = append(files, output{filepath.Join(w.Output.Directory, "resume.md"), page.Markdown})
+	}
 	if slices.Contains(w.Output.Formats, "html") {
 		files = append(files, output{filepath.Join(w.Output.Directory, "index.html"), page.HTML})
 	}

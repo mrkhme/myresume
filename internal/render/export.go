@@ -67,3 +67,36 @@ func (s *Snapshot) executeMarkdown(name string, data []byte, doc map[string]any)
 	}
 	return out.Bytes(), nil
 }
+
+func markdownPage(data []byte) ([]byte, error) {
+	var page bytes.Buffer
+	page.WriteString(`<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CV</title>
+<style>
+body { max-width: 46rem; margin: 3rem auto; padding: 0 5%; color: #233834; font: 16px/1.55 "Segoe UI", sans-serif; overflow-wrap: anywhere }
+h1 { font: 2.8rem/1.1 Georgia, serif; margin-bottom: .4em }
+h2 { color: #286959; border-top: 1px solid #d5e0dc; padding-top: .75em; margin-top: 1.5em }
+h3, p, ul { margin: .5em 0 }
+a { color: #286959 }
+pre { white-space: pre-wrap }
+@page { size: A4; margin: 15mm }
+@media print {
+ body { margin: 0; padding: 0; max-width: none; font-size: 10pt }
+ h1, h2, h3 { break-after: avoid }
+ li { break-inside: avoid }
+}
+</style>
+</head>
+<body>
+<main>
+`)
+	if err := markdownParser.Convert(data, &page); err != nil {
+		return nil, err
+	}
+	page.WriteString("</main>\n</body>\n</html>\n")
+	return page.Bytes(), nil
+}

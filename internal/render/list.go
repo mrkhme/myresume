@@ -14,6 +14,7 @@ type Info struct{ Name, Type, Version, Source string }
 
 var builtins = []Info{
 	{"modern", "html", "1.0.0", "builtin"},
+	{"modern-md", "md", "1.0.0", "builtin"},
 }
 
 // Inspect both entry points before selecting a template, even when the first exists.
@@ -63,6 +64,9 @@ func (s *Snapshot) lookup(name, directory string) ([]byte, error) {
 	for _, b := range builtins {
 		if b.Name == name {
 			s.Type = b.Type
+			if b.Type == "md" {
+				return starterIndex("md", nil)
+			}
 			return modern, nil
 		}
 	}

@@ -3,7 +3,7 @@
 [![CI](https://github.com/mrkhme/myresume/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mrkhme/myresume/actions/workflows/ci.yml)
 
 Met myresume beheer je CV's in YAML of JSON. Controleer een CV, maak
-HTML en PDF of publiceer meerdere versies tegelijk op een lokale server.
+Markdown, HTML en PDF of publiceer meerdere versies tegelijk op een lokale server.
 
 ## Eerste installatie zonder Go
 
@@ -165,7 +165,21 @@ Met `myresume site --output website` exporteer je één CV naar een nieuwe
 map met `index.html` en de lokale bestanden die het template via de
 hulpfuncties gebruikt. Zie [statische export](docs/SITE.md).
 
-### Migratie naar YAML
+### Markdown exporteren
+
+Kies een Markdown-template voor een bewerkbare `dist/resume.md`. De eerste
+twee voorbeelden werken zonder Chromium. Gebruik voor het tweede een eigen
+JSON-bestand. Voor PDF is eerst `myresume setup` nodig.
+
+```sh
+myresume build master-resume.yaml --template modern-md --format md
+myresume build cv.json --template modern-md --format md,html
+myresume build --template modern-md --format md,html,pdf
+```
+
+Je kunt ook `templates.default: modern-md` en `output.formats: [md]` instellen
+via de geneste sleutels in de configuratie hieronder. Met een HTML-template
+zoals `modern` geeft `md` een fout. Gebruik voor `site` en `serve` HTML-templates.
 
 Gebruik je nog een `.md` als CV-bron? Bewaar het origineel, neem de YAML-kop
 zonder scheidingsregels over in `cv.yaml` en zet de tekst onder `summary`.

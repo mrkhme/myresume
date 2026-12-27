@@ -87,3 +87,32 @@ func TestMVP(t *testing.T) {
 		}
 	}
 }
+
+func TestMarkdownPDF(t *testing.T) {
+	if os.Getenv("MYRESUME_TEST_PDF") != "1" {
+		t.Skip("requires myresume setup")
+	}
+	t.Chdir(t.TempDir())
+	for _, key := range []string{"OUTPUT_DIRECTORY", "TEMPLATES_DIRECTORY"} {
+		t.Setenv("MYRESUME_"+key, "")
+	}
+	buildFile(t, "cv.yaml", "basics: {name: Example, summary: '**Go**'}")
+	for _, formats := range []string{"md,html,pdf", "pdf"} {
+		if formats == "pdf" {
+			buildFile(t, "dist/resume.md", "previous Markdown")
+			buildFile(t, "dist/index.html", "previous HTML")
+			buildFile(t, "dist/resume.pdf", "previous PDF")
+		}
+		if code, _, diag := invoke("build", "cv.yaml", "--template", "modern-md", "--format", formats); code != 0 {
+			t.Fatal(diag)
+		}
+		checkPage(t, "dist/resume.pdf", "%PDF-")
+		if formats == "pdf" {
+			checkPage(t, "dist/resume.md", "previous Markdown")
+			checkPage(t, "dist/index.html", "previous HTML")
+		} else {
+			checkPage(t, "dist/resume.md", "**Go**")
+			checkPage(t, "dist/index.html", "<strong>Go</strong>")
+		}
+	}
+}

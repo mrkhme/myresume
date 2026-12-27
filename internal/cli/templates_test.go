@@ -136,7 +136,7 @@ func TestTemplateList(t *testing.T) {
 			t.Fatalf("got %d %q %q", code, out, diag)
 		}
 	}
-	check("modern html 1.0.0 builtin")
+	check("modern html 1.0.0 builtin modern-md md 1.0.0 builtin")
 	for _, dir := range []string{filepath.Join(home, ".myresume", "templates", "modern"), filepath.Join(home, ".myresume", "templates", "brief"), filepath.Join(cwd, "templates", "modern")} {
 		if err := os.MkdirAll(dir, 0700); err != nil {
 			t.Fatal(err)
@@ -148,11 +148,11 @@ func TestTemplateList(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(cwd, "templates", "modern", "VERSION"), []byte("2.0\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	check("brief html - user modern html 2.0 workspace")
+	check("brief html - user modern html 2.0 workspace modern-md md 1.0.0 builtin")
 	buildFile(t, "templates/brief/index.md", "{{")
 	buildFile(t, "templates/old-md/index.html", "{{")
 	buildFile(t, "templates/ignore/VERSION", "3")
-	check("brief md - workspace modern html 2.0 workspace old-md html - workspace")
+	check("brief md - workspace modern html 2.0 workspace modern-md md 1.0.0 builtin old-md html - workspace")
 	buildFile(t, "templates/brief/index.html", "duplicate")
 	if code, out, diag := invoke("template", "list"); code == 0 || out != "" || !strings.Contains(diag, "brief") ||
 		!strings.Contains(diag, "index.html") || !strings.Contains(diag, "index.md") {

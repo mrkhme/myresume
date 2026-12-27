@@ -1,4 +1,4 @@
-// Package render turns a validated CV into an HTML document.
+// Package render turns a validated CV into HTML or Markdown.
 package render
 
 import (
@@ -9,6 +9,7 @@ import (
 	"html/template"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -18,25 +19,31 @@ var modern []byte
 
 // Snapshot holds ready-to-use pages and paths for changes that affect them.
 type Snapshot struct {
-	Type           string
-	HTML, Print    []byte
-	TemplatePath   string
-	ComponentPaths []string
-	Dependencies   []string
-	Assets         map[string][]byte // populated only for static sites
+	HTML, Print, Markdown []byte
+	Type                  string
+	TemplatePath          string
+	ComponentPaths        []string
+	Dependencies          []string
+	Assets                map[string][]byte // populated only for static sites
 }
 
 // PrepareHTML renders only the screen template.
 func PrepareHTML(name, directory, sourcePath string, doc map[string]any) (Snapshot, error) {
-	return Snapshot{}.prepareHTML(name, directory, sourcePath, doc)
+	return Snapshot{}.prepare(name, directory, sourcePath, doc, nil)
 }
 
 // PrepareSite collects local files separately, with URLs relative to index.html.
 func PrepareSite(name, directory, sourcePath string, doc map[string]any) (Snapshot, error) {
-	return Snapshot{Assets: make(map[string][]byte)}.prepareHTML(name, directory, sourcePath, doc)
+	return Snapshot{Assets: make(map[string][]byte)}.prepare(name, directory, sourcePath, doc, nil)
 }
 
-func (s Snapshot) prepareHTML(name, directory, sourcePath string, doc map[string]any) (Snapshot, error) {
+// PrepareBuild renders the requested formats from a single template selection.
+func PrepareBuild(name, directory, sourcePath string, doc map[string]any, formats []string) (Snapshot, error) {
+	return Snapshot{}.prepare(name, directory, sourcePath, doc, formats)
+}
+
+// A nil format list selects the HTML-only path used by publications.
+func (s Snapshot) prepare(name, directory, sourcePath string, doc map[string]any, formats []string) (Snapshot, error) {
 	if sourcePath != "" {
 		s.Dependencies = append(s.Dependencies, sourcePath)
 	}
@@ -44,24 +51,42 @@ func (s Snapshot) prepareHTML(name, directory, sourcePath string, doc map[string
 	if err != nil {
 		return Snapshot{}, err
 	}
-	if s.Type != "html" {
+	if s.Type == "md" && formats == nil {
 		return Snapshot{}, fmt.Errorf("template %q: expected an HTML template", name)
+	}
+	if s.Type == "html" && slices.Contains(formats, "md") {
+		return Snapshot{}, fmt.Errorf("HTML template %q does not support md output", name)
 	}
 	s.ComponentPaths, err = ComponentFiles(s.TemplatePath)
 	if err != nil {
 		return Snapshot{}, err
 	}
 	s.Dependencies = append(s.Dependencies, s.ComponentPaths...)
+	if s.Type == "md" {
+		s.Markdown, err = s.executeMarkdown(name+"/index.md", data, doc)
+		if err == nil && (slices.Contains(formats, "html") || slices.Contains(formats, "pdf")) {
+			s.HTML, err = markdownPage(s.Markdown)
+			s.Print = s.HTML
+		}
+		return s, err
+	}
 	s.HTML, err = s.execute(name+"/index.html", data, sourcePath, doc)
-	return s, err
+	if err != nil || !slices.Contains(formats, "pdf") {
+		return s, err
+	}
+	return s.preparePrint(name, sourcePath, doc)
 }
 
-// Prepare renders the screen and print versions of a validated CV.
+// Prepare renders the screen and print versions of an HTML publication.
 func Prepare(name, directory, sourcePath string, doc map[string]any) (Snapshot, error) {
 	s, err := PrepareHTML(name, directory, sourcePath, doc)
 	if err != nil {
 		return Snapshot{}, err
 	}
+	return s.preparePrint(name, sourcePath, doc)
+}
+
+func (s Snapshot) preparePrint(name, sourcePath string, doc map[string]any) (Snapshot, error) {
 	s.Print = s.HTML
 	if s.TemplatePath != "" {
 		path := filepath.Join(filepath.Dir(s.TemplatePath), "print.html")

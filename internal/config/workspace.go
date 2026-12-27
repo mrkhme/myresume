@@ -263,8 +263,8 @@ func assign(path string, dest, value any) error {
 		formats := make([]string, len(list))
 		for i, item := range list {
 			s, ok := item.(string)
-			if !ok || (s != "html" && s != "pdf") {
-				return fmt.Errorf("%s[%d]: expected html or pdf", path, i)
+			if !ok || (s != "html" && s != "pdf" && s != "md") {
+				return fmt.Errorf("%s[%d]: expected html, pdf or md", path, i)
 			}
 			formats[i] = s
 		}

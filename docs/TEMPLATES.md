@@ -153,8 +153,32 @@ met bijvoorbeeld `myresume build --template zakelijk --format html`.
 myresume template init compact --type md
 myresume template init kort --type md --flat
 myresume template list
+myresume build --template compact --format md,html
 ```
 
 In `templates/compact/` staan `index.md` en in `components/` de bestanden
 `header.md`, `summary.md`, `work.md`, `education.md` en `skills.md`.
-In `templates/kort/` staat alleen `index.md`.
+In `templates/kort/` staat alleen `index.md`. Beide geven dezelfde weergave
+als `modern-md`, met naam, functie en e-mail uit `basics`, profiel,
+werkervaring, opleiding en vaardigheden. De samenvattingen in `basics` en
+`work` ondersteunen Markdown. Lege secties en onbekende velden vallen weg.
+
+Go `text/template` krijgt het volledige gevalideerde document. Schrijf UTF-8
+en gebruik `literal` voor tekst die geen Markdown-opmaak mag krijgen en
+`profile` voor Markdown met HTML-tags als tekst. Een gewone veldverwijzing
+voegt de waarde rechtstreeks in. Zo kun je een extra veld opnemen in
+`components/work.md` en het blok aanroepen met `{{template "work" .}}`.
+
+```md
+{{define "work"}}{{range .work}}
+{{with .team}}- {{literal .}}{{end}}
+{{end}}{{end}}
+```
+
+Alleen `build` gebruikt Markdown-templates. Kies `md` voor `resume.md`,
+`html` voor `index.html` en `pdf` voor `resume.pdf`, afzonderlijk of samen.
+Controleer de losse Markdown en gebruik vertrouwde templates. Andere lezers
+kunnen HTML uitvoeren of afbeeldingen laden. Myresume zet dezelfde CommonMark
+voor HTML en PDF om met vaste ingebouwde stijlen. Ruwe HTML blijft inactief,
+alleen absolute HTTPS-links werken en afbeeldingen worden niet geladen.
+Eigen CSS en `print.html` worden genegeerd. Alleen PDF vereist Chromium.

@@ -77,24 +77,17 @@ func TestMarkdownStarter(t *testing.T) {
 		"skills":    []any{map[string]any{"name": "Typography"}, map[string]any{"name": "Design"}},
 	}
 	const want = "# Alex\n\n## Profile\n\n**Designer**\n\n## Experience\n\n### Lead\n\nStudio\n\n## Education\n\n### Academy\n\n## Skills\n\n- Typography\n- Design\n"
-	for _, name := range []string{"blocks", "flat"} {
-		if err := Init(dir, name, "md", name == "flat"); err != nil {
-			t.Fatal(err)
+	for _, name := range []string{"blocks", "flat", "modern-md"} {
+		if name != "modern-md" {
+			if err := Init(dir, name, "md", name == "flat"); err != nil {
+				t.Fatal(err)
+			}
 		}
 		check := func(cv map[string]any, expected string) {
 			t.Helper()
-			var s Snapshot
-			data, err := s.lookup(name, dir)
-			if err != nil {
-				t.Fatal(err)
-			}
-			s.ComponentPaths, err = ComponentFiles(s.TemplatePath)
-			if err != nil {
-				t.Fatal(err)
-			}
-			md, err := s.executeMarkdown(name, data, cv)
-			if err != nil || strings.ReplaceAll(string(md), "\r\n", "\n") != expected {
-				t.Fatalf("%s: %q, %v", name, md, err)
+			s, err := PrepareBuild(name, dir, "", cv, []string{"md"})
+			if err != nil || strings.ReplaceAll(string(s.Markdown), "\r\n", "\n") != expected {
+				t.Fatalf("%s: %q, %v", name, s.Markdown, err)
 			}
 		}
 		check(doc, want)
