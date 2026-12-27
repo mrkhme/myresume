@@ -225,7 +225,13 @@ met de URL een online gepubliceerd CV kan lezen.
       In HTML-templates blijft expliciete Markdown-opmaak van tekstvelden beschikbaar.
 - [ ] Meerdere ingebouwde templates aanbieden en templates via de CLI beheren.
 - [ ] Templates uit een externe Git-repository selecteren en een versie vastzetten.
-- [ ] De lokale preview in de browser automatisch verversen na wijzigingen.
+- [ ] Neem de templatenaam op in de uitvoerbestanden zodat exports herkenbaar zijn.
+      Vervang `resume.html`, `resume.pdf` en `resume.md` door
+      `resume-<templatenaam>.<extensie>`, bijvoorbeeld `resume-modern.html`,
+      `resume-modern.pdf` en `resume-modern-md.md`.
+- [ ] Voeg live reload toe aan `myresume serve --watch`. Ververs de geopende
+      pagina in de browser automatisch zodra de server een wijziging in het
+      CV, de template of bijbehorende bestanden succesvol heeft verwerkt.
 - [x] Met [site](SITE.md) één CV als statische website exporteren, inclusief
       lokale bestanden uit de templatefuncties `image`, `asset` en `style`.
 - [ ] Meertalige templates en opmaak ondersteunen.
