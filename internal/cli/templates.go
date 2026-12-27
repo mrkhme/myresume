@@ -21,7 +21,7 @@ func templateDirectory(cmd *cobra.Command) (string, error) {
 	return w.Templates.Directory, err
 }
 
-func templateCommand() *cobra.Command {
+func templateCommand(f *feedback) *cobra.Command {
 	cmd := &cobra.Command{Use: "template", Short: "List and create CV templates", Args: cobra.NoArgs}
 	cmd.AddCommand(&cobra.Command{
 		Use: "list", Short: "List effective templates, types, versions and sources", Args: cobra.NoArgs,
@@ -62,6 +62,9 @@ func templateCommand() *cobra.Command {
 				return err
 			}
 			_, err = fmt.Fprintln(cmd.OutOrStdout(), "Created template:", filepath.Join(dir, args[0]))
+			if err == nil {
+				f.tip(fmt.Sprintf("Try myresume build --template %q", args[0]))
+			}
 			return err
 		},
 	}

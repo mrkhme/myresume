@@ -56,9 +56,10 @@ func TestDefaults(t *testing.T) {
 	if !reflect.DeepEqual(w, Defaults(dir)) {
 		t.Fatal("built-in settings differ from missing configuration")
 	}
-	if err := workspace.Init(dir, nil, nil); err != nil {
+	if _, err := workspace.Init(dir, nil, nil); err != nil {
 		t.Fatal(err)
 	}
+	w.ConfigFile = filepath.Join(dir, "config.yaml")
 	got, err := Load(dir, "", nil)
 	if err != nil || !reflect.DeepEqual(w, got) {
 		t.Fatalf("generated config: %+v %v", got, err)

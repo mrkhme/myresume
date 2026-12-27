@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/mrkhme/myresume/internal/chromium"
+	"github.com/mrkhme/myresume/internal/workspace"
 )
 
 func TestInitArguments(t *testing.T) {
@@ -39,8 +40,14 @@ func TestInitFixedPreview(t *testing.T) {
 	t.Setenv("MYRESUME_OUTPUT_FORMATS", "pdf")
 	t.Setenv("MYRESUME_RESUME_DEFAULT", "missing.yaml")
 	t.Setenv("MYRESUME_TEMPLATES_DEFAULT", "missing")
-	if code, _, diag := invoke("init", "my cv/demo"); code != 0 {
-		t.Fatal(diag)
+	code, out, diag := invoke("init", "my cv/demo")
+	if code != 0 || out != "Workspace ready: my cv/demo\n" || strings.Contains(diag, "resume.pdf") {
+		t.Fatal(code, out, diag)
+	}
+	for _, want := range []string{"Your first CV is ready!", "Created", "resume.html", "my cv/demo", "Edit", "resume.yaml", "myresume build", "myresume serve --watch"} {
+		if !strings.Contains(diag, want) {
+			t.Errorf("missing %q in %q", want, diag)
+		}
 	}
 	for _, value := range []string{"John Doe", "Example Studio", "Example University"} {
 		checkPage(t, "my cv/demo/resume.html", value)
@@ -49,6 +56,36 @@ func TestInitFixedPreview(t *testing.T) {
 		if _, err := os.Stat(p); !errors.Is(err, os.ErrNotExist) {
 			t.Fatalf("%s: %v", p, err)
 		}
+	}
+}
+
+func TestInitKeptPreview(t *testing.T) {
+	buildFixture(t)
+	if err := os.Mkdir("demo", 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"resume.html", "resume.pdf"} {
+		if err := os.WriteFile("demo/"+name, []byte("private"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	code, out, diag := invoke("init", "demo")
+	if code != 0 || out != "Workspace ready: demo\n" || strings.Contains(diag, "first CV") || strings.Contains(diag, "private") ||
+		!strings.Contains(strings.Join(strings.Fields(diag), " "), "Created config.yaml, resume.yaml Kept resume.html, resume.pdf") {
+		t.Fatal(code, out, diag)
+	}
+	if code, out, diag := invoke("init", "-q", "demo"); code != 0 || out != "Workspace ready: demo\n" || diag != "" {
+		t.Fatal(code, out, diag)
+	}
+}
+
+func TestInitPDFReport(t *testing.T) {
+	var diag strings.Builder
+	f := feedback{out: &diag}
+	f.showInit("demo", workspace.Result{"resume.html": false, "resume.pdf": true})
+	report := strings.Join(strings.Fields(diag.String()), " ")
+	if !strings.Contains(report, "Your first CV is ready! Created resume.pdf Kept resume.html") {
+		t.Fatal(report)
 	}
 }
 

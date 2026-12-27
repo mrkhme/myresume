@@ -87,7 +87,20 @@ myresume init .
 myresume init ./demo --setup
 ```
 
-Open `resume.html` om het voorbeeld van John Doe te bekijken. Vul daarna
+Bij een nieuwe werkmap zonder Chromium toont `myresume init my-cv`
+welke bestanden klaarstaan. Bestaande bestanden staan apart onder `Kept`.
+
+```text
+Your first CV is ready!
+  Created       config.yaml, resume.html, resume.yaml
+  Work from     my-cv
+  Edit          resume.yaml
+  Rebuild       myresume build
+  Live preview  myresume serve --watch
+```
+
+Ga met `cd my-cv` naar de nieuwe map. Open `resume.html` om het voorbeeld
+van John Doe te bekijken. Vul daarna
 je gegevens in `resume.yaml` in en vernieuw de uitvoer met `myresume build`.
 Bij herhaling vult `init` alleen ontbrekende onderdelen aan. Alleen als
 `config.yaml` en `resume.yaml` beide nieuw zijn, maakt de CLI de ontbrekende
@@ -101,6 +114,20 @@ De werkmap bevat ook `resumes/`, `templates/`, `assets/images/`,
 en `assets/logos/`. Standaard werkt `init` offline, maakt geen
 Git-repository aan en publiceert niets. Werk je in een bestaande Git-repository,
 controleer dan zelf de `.gitignore` voordat je persoonlijke gegevens toevoegt.
+
+## Meldingen en tips
+
+`init`, `build` en `serve` tonen hun overzicht op stderr. Zo kun je de
+gewone uitvoer op stdout apart verwerken. Met `--quiet` (`-q`) zie je
+op stderr alleen fouten. Met `--verbose` (`-v`) zie je ook technische
+gegevens zoals templatebestanden, rendertijd en de gebruikte Chromium-versie.
+Controleer lokale paden voordat je een log deelt.
+
+Alleen als stdout en stderr beide naar een terminal gaan, kan na succes
+één tip verschijnen. Bijvoorbeeld na `validate`, `template init` of `setup`
+krijg je een passende buildopdracht. Bij automatische uitvoer zonder PDF
+krijgt installatieadvies voorrang. Gelijkwaardige tips kunnen wisselen.
+Bij fouten, hulp, versie-informatie en `--quiet` verschijnen geen tips.
 
 ## Een CV controleren
 
@@ -157,6 +184,12 @@ myresume build resume.yaml --format pdf --template modern
 Standaard schrijft `build` in de werkmap `resume.html` en voegt `resume.pdf`
 toe als de beheerde Chromium-installatie intact is. Leg voor vaste uitvoer
 bijvoorbeeld `formats: [html, pdf]` vast onder `output` in `config.yaml`.
+Na afloop toont `build` het gebruikte configuratiebestand of de afwezigheid
+daarvan, de CV-bron, de template en de herkomst ervan, de formaten en de
+uitvoermap. `automatic` duidt op automatische formaatkeuze. Onder `Written`
+staan alleen bestanden van deze build. Met `-v` zie je ook of een eerdere
+`resume.pdf` is blijven staan. Een geslaagde `build -q` geeft geen uitvoer.
+
 Elke build vervangt de gekozen bestanden. Een expliciete bron vervangt alleen
 het standaard-CV. De opdracht leest nog steeds de werkmapconfiguratie.
 Kies per aanroep `--format html`, `--format pdf` of `--format html,pdf`.
@@ -257,6 +290,18 @@ de PDF. De server leest wijzigingen na een herstart of tijdens het draaien
 met `myresume serve --watch`. Met `--port 9000` kies je tijdelijk een andere
 poort. Iedereen die de server kan bereiken kan de publicaties bekijken.
 Zie [servergedrag en caching](docs/SERVE.md).
+
+Na het starten zie je het luisteradres, de configuratie, het aantal
+publicaties en per pad de template en geldigheid. Ook zie je of de PDF-cache
+en bewaking aanstaan. Met Chromium maakt de server een PDF bij de eerste
+aanvraag. Voeg `/download` toe aan het publicatiepad. Voor `/` wordt dat
+`/download` en voor `/developer` wordt dat `/developer/download`. Zonder
+Chromium blijft HTML beschikbaar. UUID's worden in meldingen afgeschermd.
+
+Met `--watch` meldt de server toevoegingen, wijzigingen, verwijderingen,
+gewiste PDF-cache, uitval en herstel zodra de situatie verandert.
+Een nieuw luisteradres geldt na een herstart. Voeg `-v` toe voor details
+over de bewaking, rendertijd en het gebruik van de PDF-cache.
 
 De lezer kiest per instelling eerst een expliciete CLI-waarde, daarna
 een omgevingsvariabele zoals `MYRESUME_TEMPLATES_DEFAULT`, de publicatie,

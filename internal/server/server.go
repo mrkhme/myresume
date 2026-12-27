@@ -5,8 +5,10 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"log/slog"
 	"net/http"
 	"path"
+	"regexp"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -24,23 +26,44 @@ type publication struct {
 	cache     bool
 	snapshot  render.Snapshot
 	files     map[string]fingerprint
+	elapsed   time.Duration
 	mu        sync.Mutex
-	pdf       []byte
+	pdf       atomic.Pointer[[]byte]
 }
 
 type route struct {
 	expiresAt time.Time
 	page      *publication
 	download  bool
+	failure   string
 }
 type routes map[string]route
 
+var uuid = regexp.MustCompile(`(?i)[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}`)
+
+// Redact masks private publication identifiers, including in nested paths.
+func Redact(text string) string { return uuid.ReplaceAllString(text, "[private]") }
+
+func Expired(end, now time.Time) bool { return !end.IsZero() && !now.Before(end) }
+
+func DownloadPath(route string) string { return path.Join(route, "download") }
+
 // Server swaps complete route tables so that a request sees one version.
 type Server struct {
-	now     func() time.Time
-	current atomic.Pointer[routes]
-	pdf     func(context.Context, []byte) ([]byte, error)
-	logger  *log.Logger
+	now       func() time.Time
+	current   atomic.Pointer[routes]
+	pdf       func(context.Context, []byte) ([]byte, error)
+	logger    *log.Logger
+	Level     slog.Level
+	host      string
+	port      int
+	lastError string
+}
+
+func (s *Server) logf(level slog.Level, format string, args ...any) {
+	if level >= s.Level && s.logger != nil {
+		s.logger.Print(Redact(fmt.Sprintf(format, args...)))
+	}
 }
 
 func New(w config.Workspace, pdf func(context.Context, []byte) ([]byte, error), logger *log.Logger) (*Server, error) {
@@ -56,41 +79,47 @@ func (s *Server) update(w config.Workspace, watching bool) error {
 	old := s.current.Load()
 	for _, p := range w.Publications {
 		if !strings.HasPrefix(p.Path, "/") || path.Clean(p.Path) != p.Path || strings.ContainsAny(p.Path, "\\?#%") || strings.ContainsFunc(p.Path, unicode.IsControl) {
-			return fmt.Errorf("invalid publication path %q", p.Path)
+			return fmt.Errorf("invalid publication path %q", Redact(p.Path))
 		}
-		download := path.Join(p.Path, "download")
+		download := DownloadPath(p.Path)
 		for _, key := range []string{p.Path, download} {
 			if _, exists := next[key]; exists {
-				return fmt.Errorf("conflicting publication path %q", key)
+				return fmt.Errorf("conflicting publication path %q", Redact(key))
 			}
 		}
 		var previous route
-		var known bool
 		if old != nil {
-			previous, known = (*old)[p.Path]
+			previous = (*old)[p.Path]
 		}
 		page := previous.page
+		var failure string
 		if page == nil || page.source != p || page.directory != w.Templates.Directory || page.cache != w.Server.Cache || page.changed() {
 			var err error
 			page, err = prepare(p, w.Templates.Directory, w.Server.Cache)
 			if err != nil {
 				if !watching {
-					return fmt.Errorf("publication %q: %w", p.Path, err)
+					return fmt.Errorf("publication %q: %s", Redact(p.Path), Redact(err.Error()))
 				}
 				// Retry on the next poll without interrupting unrelated routes.
-				if !known || previous.page != nil {
-					s.logger.Printf("Publication %q unavailable: %v", p.Path, err)
-				}
+				failure = err.Error()
 			}
 		}
-		next[p.Path] = route{page: page, expiresAt: p.ExpiresAt}
+		next[p.Path] = route{page: page, expiresAt: p.ExpiresAt, failure: failure}
 		next[download] = route{page: page, download: true, expiresAt: p.ExpiresAt}
 	}
 	s.current.Store(&next)
+	if watching {
+		s.changes(old, next)
+		if w.Server.Host != s.host || w.Server.Port != s.port {
+			s.logf(slog.LevelInfo, "Listen address changed. Restart myresume serve to apply it.")
+		}
+	}
+	s.host, s.port = w.Server.Host, w.Server.Port
 	return nil
 }
 
 func prepare(p config.Publication, directory string, cache bool) (*publication, error) {
+	start := time.Now()
 	doc, err := resume.Load(p.Resume)
 	if err != nil {
 		return nil, err
@@ -103,6 +132,7 @@ func prepare(p config.Publication, directory string, cache bool) (*publication, 
 		return nil, err
 	}
 	page := &publication{source: p, directory: directory, cache: cache, snapshot: snapshot, files: make(map[string]fingerprint)}
+	page.elapsed = time.Since(start)
 	for _, name := range snapshot.Dependencies {
 		page.files[name] = identify(name)
 	}
@@ -118,7 +148,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	match, ok := (*current)[r.URL.Path]
-	if !ok || (!match.expiresAt.IsZero() && !s.now().Before(match.expiresAt)) {
+	if !ok || Expired(match.expiresAt, s.now()) {
 		http.NotFound(w, r)
 		return
 	}
@@ -137,7 +167,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		content, err = s.download(r.Context(), match.page)
 		if err != nil {
 			if r.Context().Err() == nil {
-				s.logger.Printf("PDF unavailable: %v", err)
+				s.logf(slog.LevelError, "PDF unavailable: %v", err)
 			}
 			http.Error(w, "PDF unavailable", http.StatusServiceUnavailable)
 			return
@@ -156,15 +186,22 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (s *Server) download(ctx context.Context, p *publication) ([]byte, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if p.pdf != nil {
-		return p.pdf, nil
+	if pdf := p.pdf.Load(); pdf != nil {
+		s.logf(slog.LevelDebug, "PDF cache hit")
+		return *pdf, nil
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	start := time.Now()
 	data, err := s.pdf(ctx, p.snapshot.Print)
-	if err == nil && p.cache {
-		p.pdf = data
+	if err == nil {
+		status := "disabled"
+		if p.cache {
+			p.pdf.Store(&data)
+			status = "miss, stored"
+		}
+		s.logf(slog.LevelDebug, "PDF rendered in %s (cache %s)", time.Since(start), status)
 	}
 	return data, err
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"log"
+	"log/slog"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -303,6 +304,65 @@ func TestWatch(t *testing.T) {
 	}
 	if err := s.refresh(load); err != nil || request(s, "GET", "/new").Code != 200 {
 		t.Fatal("failed to restore valid configuration")
+	}
+}
+
+func TestWatchFeedback(t *testing.T) {
+	for _, level := range []slog.Level{slog.LevelDebug, slog.LevelError} {
+		w := workspace(t)
+		var calls atomic.Int32
+		s := start(t, w, &calls)
+		var logs strings.Builder
+		s.logger = log.New(&logs, "", 0)
+		s.Level = level
+		s.LogDetails()
+		if calls.Load() != 0 {
+			t.Fatal("startup rendered a PDF")
+		}
+		private := w.Publications[1].Path
+		for range 2 {
+			request(s, "GET", private+"/download")
+		}
+		reload := func() {
+			t.Helper()
+			for range 2 {
+				if err := s.refresh(func() (config.Workspace, error) { return w, nil }); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		cv := w.Publications[1].Resume
+		write(t, cv, "basics: {name: Secret}")
+		w.Server.Port++
+		reload()
+		write(t, cv, "basics: {name: [Secret]}")
+		reload()
+		write(t, cv, "basics: {name: Secret}")
+		reload()
+		w.Publications[1].Path = "/other"
+		reload()
+		for range 2 {
+			s.refresh(func() (config.Workspace, error) { return w, errors.New("bad config") })
+		}
+		reload()
+		out := logs.String()
+		if strings.Contains(out, private) || strings.Contains(out, "Secret") || strings.Contains(out, `Publication "/dev"`) {
+			t.Fatal(out)
+		}
+		for _, want := range []string{`Publication "/[private]" unavailable`, "Publications unavailable"} {
+			if strings.Count(out, want) != 1 {
+				t.Fatalf("want one %q in %s", want, out)
+			}
+		}
+		for _, want := range []string{"cache hit", "cache miss", "PDF cache cleared", "updated", "Restart", `"/[private]" restored`, "removed", "added", "Publications restored"} {
+			count := 1
+			if level == slog.LevelError {
+				count = 0
+			}
+			if strings.Count(out, want) != count {
+				t.Fatalf("want %d %q in %s", count, want, out)
+			}
+		}
 	}
 }
 

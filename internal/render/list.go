@@ -49,7 +49,7 @@ func (s *Snapshot) lookup(name, directory string) ([]byte, error) {
 	if !validName(name) {
 		return nil, fmt.Errorf("invalid template name %q", name)
 	}
-	for _, root := range roots(directory) {
+	for i, root := range roots(directory) {
 		dir := filepath.Join(root, name)
 		s.Dependencies = append(s.Dependencies, filepath.Join(dir, "index.html"), filepath.Join(dir, "index.md"))
 		kind, path, err := entryPoint(dir)
@@ -58,11 +58,14 @@ func (s *Snapshot) lookup(name, directory string) ([]byte, error) {
 		}
 		if path != "" {
 			s.Type, s.TemplatePath = kind, path
+			s.TemplateSource = localSource(i)
+			s.LocalFiles = append(s.LocalFiles, path)
 			return os.ReadFile(path)
 		}
 	}
 	if b, ok := builtin(name); ok {
 		s.Type = b.Type
+		s.TemplateSource = b.Source
 		return templateIndex(b.Name, b.Type, true, nil)
 	}
 	return nil, fmt.Errorf("template %q not found", name)
@@ -77,15 +80,18 @@ func builtin(name string) (Info, bool) {
 	return Info{}, false
 }
 
+func localSource(i int) string {
+	if i == 0 {
+		return "workspace"
+	}
+	return "user"
+}
+
 // List returns effective templates in name order without executing them.
 func List(directory string) ([]Info, error) {
 	var list []Info
 	seen := map[string]bool{}
 	for i, root := range roots(directory) {
-		source := "workspace"
-		if i > 0 {
-			source = "user"
-		}
 		entries, err := os.ReadDir(root)
 		if errors.Is(err, os.ErrNotExist) {
 			continue
@@ -118,7 +124,7 @@ func List(directory string) ([]Info, error) {
 				version = v
 			}
 			seen[name] = true
-			list = append(list, Info{name, kind, version, source})
+			list = append(list, Info{name, kind, version, localSource(i)})
 		}
 	}
 	for _, b := range builtins {

@@ -18,6 +18,9 @@ type Snapshot struct {
 	HTML, Print, Markdown []byte
 	Type                  string
 	TemplatePath          string
+	TemplateSource        string
+	LocalFiles            []string // Selected template files, excluding CV images and lookup probes.
+	EmbeddedFiles         int
 	ComponentPaths        []string
 	Dependencies          []string
 	Assets                map[string][]byte // populated only for static sites
@@ -58,6 +61,7 @@ func (s Snapshot) prepare(name, directory, sourcePath string, doc map[string]any
 		return Snapshot{}, err
 	}
 	s.Dependencies = append(s.Dependencies, s.ComponentPaths...)
+	s.LocalFiles = append(s.LocalFiles, s.ComponentPaths...)
 	if s.Type == "md" {
 		s.Markdown, err = s.executeMarkdown(name+"/index.md", data, doc)
 		if err == nil && (slices.Contains(formats, "html") || slices.Contains(formats, "pdf")) {
@@ -94,6 +98,7 @@ func (s Snapshot) preparePrint(name, sourcePath string, doc map[string]any) (Sna
 		if err != nil {
 			return Snapshot{}, err
 		}
+		s.LocalFiles = append(s.LocalFiles, path)
 		s.Print, err = s.execute(name+"/print.html", data, sourcePath, doc)
 		if err != nil {
 			return Snapshot{}, err

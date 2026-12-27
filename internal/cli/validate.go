@@ -14,13 +14,22 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func validateCommand() *cobra.Command {
+func validateCommand(f *feedback) *cobra.Command {
 	var all bool
 	cmd := &cobra.Command{
 		Use:   "validate [file | --all]",
 		Short: "Validate YAML or JSON against JSON Resume " + resume.SchemaVersion,
 		Long:  "Validate a YAML or JSON CV against embedded JSON Resume " + resume.SchemaVersion + ". Without a file, use resume.default from the optional config.yaml (default: resume.yaml). An explicit file bypasses workspace configuration. Use --all to check the full workspace.",
 		Args:  cobra.MaximumNArgs(1),
+		PostRun: func(cmd *cobra.Command, args []string) {
+			next := "myresume build"
+			if len(args) == 1 {
+				next += fmt.Sprintf(" -- %q", args[0])
+			} else if file, _ := cmd.Flags().GetString("config"); file != "" {
+				next += fmt.Sprintf(" -c %q", file)
+			}
+			f.tip("Build your CV with " + next)
+		},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var path string
 			if len(args) == 1 {

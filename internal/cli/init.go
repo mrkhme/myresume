@@ -3,7 +3,9 @@ package cli
 import (
 	"context"
 	"fmt"
+	"maps"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/mrkhme/myresume/internal/chromium"
@@ -12,7 +14,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func initCommand() *cobra.Command {
+func initCommand(f *feedback) *cobra.Command {
 	var setup bool
 	cmd := &cobra.Command{
 		Use:     "init <directory>",
@@ -33,15 +35,48 @@ func initCommand() *cobra.Command {
 			preview := func() (map[string][]byte, error) {
 				return initialPreview(cmd.Context(), args[0])
 			}
-			if err := workspace.Init(args[0], install, preview); err != nil {
+			result, err := workspace.Init(args[0], install, preview)
+			if err != nil {
 				return err
 			}
-			_, err := fmt.Fprintf(cmd.OutOrStdout(), "Workspace ready: %s\n", args[0])
-			return err
+			if _, err := fmt.Fprintf(cmd.OutOrStdout(), "Workspace ready: %s\n", args[0]); err != nil {
+				return err
+			}
+			f.showInit(args[0], result)
+			return nil
 		},
 	}
 	cmd.Flags().BoolVar(&setup, "setup", false, "Install or verify Chromium before creating the workspace")
 	return cmd
+}
+
+func (f *feedback) showInit(target string, result workspace.Result) {
+	var created, kept []string
+	for _, name := range slices.Sorted(maps.Keys(result)) {
+		if result[name] {
+			created = append(created, name)
+		} else {
+			kept = append(kept, name)
+		}
+	}
+	title := "Your workspace is ready!"
+	var rows [][2]string
+	if len(created) > 0 {
+		rows = append(rows, [2]string{"Created", strings.Join(created, ", ")})
+	}
+	if len(kept) > 0 {
+		rows = append(rows, [2]string{"Kept", strings.Join(kept, ", ")})
+	}
+	if result["resume.html"] || result["resume.pdf"] {
+		title = "Your first CV is ready!"
+		rows = append(rows,
+			[2]string{"Work from", target},
+			[2]string{"Edit", "resume.yaml"},
+			[2]string{"Rebuild", "myresume build"},
+			[2]string{"Live preview", "myresume serve --watch"},
+		)
+	}
+	f.block(title, rows...)
 }
 
 func initialPreview(ctx context.Context, target string) (map[string][]byte, error) {

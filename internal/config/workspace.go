@@ -15,10 +15,11 @@ import (
 
 // Workspace contains effective settings. File paths are resolved, HTTP paths are not.
 type Workspace struct {
-	Version   int
-	Resume    struct{ Default string }
-	Templates struct{ Default, Directory string }
-	Output    struct {
+	ConfigFile string // Empty when no configuration file was read.
+	Version    int
+	Resume     struct{ Default string }
+	Templates  struct{ Default, Directory string }
+	Output     struct {
 		Directory string
 		Formats   []string // nil selects formats automatically at build time.
 	}
@@ -83,6 +84,7 @@ func Load(cwd, file string, overrides map[string]string) (Workspace, error) {
 	}
 	w := rawDefaults()
 	if err == nil {
+		w.ConfigFile = file
 		if err := w.decode(data); err != nil {
 			return Workspace{}, fmt.Errorf("%s: %w", file, err)
 		}

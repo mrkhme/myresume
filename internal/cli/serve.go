@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -18,21 +19,29 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func serveCommand() *cobra.Command {
+func serveCommand(f *feedback) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "serve",
 		Short:   "Serve CVs and PDF downloads",
 		Long:    "Serve the default CV (resume.yaml) at http://127.0.0.1:8080/ unless publications are configured. Use publications: [] to disable all routes. Append /download for a PDF. Restart to pick up changes unless --watch is set. Host and port changes always require a restart.",
 		Example: "  myresume serve\n  myresume serve --watch --port 8081",
 		Args:    cobra.NoArgs,
-		RunE:    runServe,
+		RunE:    func(cmd *cobra.Command, _ []string) error { return runServe(cmd, f) },
 	}
 	cmd.Flags().Int("port", 0, "Override the configured HTTP port (1-65535)")
 	cmd.Flags().Bool("watch", false, "Reload changed publications every second")
 	return cmd
 }
 
-func runServe(cmd *cobra.Command, _ []string) error {
+// net/http's internal diagnostics may include request data.
+type httpErrors struct{ logger *log.Logger }
+
+func (e httpErrors) Write(data []byte) (int, error) {
+	e.logger.Print("HTTP server error (request details withheld)")
+	return len(data), nil
+}
+
+func runServe(cmd *cobra.Command, f *feedback) error {
 	cwd, err := os.Getwd()
 	if err != nil {
 		return err
@@ -62,16 +71,19 @@ func runServe(cmd *cobra.Command, _ []string) error {
 	defer stop()
 	srv := &http.Server{
 		Handler:           handler,
-		ErrorLog:          logger,
+		ErrorLog:          log.New(httpErrors{logger}, "", 0),
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       time.Minute,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 	}
-	if watch, _ := cmd.Flags().GetBool("watch"); watch {
-		go handler.Watch(ctx, load)
+	watch, _ := cmd.Flags().GetBool("watch")
+	handler.Level = f.level
+	if f.level < slog.LevelError {
+		f.serveStatus(w, address, watch, chromium.Available())
+		handler.LogDetails()
 	}
-	if quiet, _ := cmd.Flags().GetBool("quiet"); !quiet {
-		fmt.Fprintf(cmd.ErrOrStderr(), "Serving on http://%s\n", address)
+	if watch {
+		go handler.Watch(ctx, load)
 	}
 	go func() {
 		<-ctx.Done()
@@ -81,4 +93,64 @@ func runServe(cmd *cobra.Command, _ []string) error {
 		return err
 	}
 	return nil
+}
+
+func (f *feedback) serveStatus(w config.Workspace, address string, watch, pdf bool) {
+	listen := "http://" + address
+	if ip := net.ParseIP(w.Server.Host); ip != nil && ip.IsUnspecified() {
+		listen += " (all interfaces)"
+	}
+	rows := [][2]string{
+		{"Address", listen},
+		{"Configuration", configLabel(w)},
+		{"Publications", strconv.Itoa(len(w.Publications))},
+		{"PDF cache", strconv.FormatBool(w.Server.Cache)},
+		{"Watch", strconv.FormatBool(watch)},
+	}
+	now := time.Now()
+	active := 0
+	hasOpenEnd := false
+	for _, p := range w.Publications {
+		status := "active, no expiry"
+		if !p.ExpiresAt.IsZero() {
+			status = "active through " + p.ExpiresAt.AddDate(0, 0, -1).Format(time.DateOnly) + " UTC"
+		} else {
+			hasOpenEnd = true
+		}
+		if server.Expired(p.ExpiresAt, now) {
+			status = "expired"
+		} else {
+			active++
+			if pdf {
+				status += ", PDF " + server.DownloadPath(p.Path)
+			}
+		}
+		rows = append(rows, [2]string{p.Path, p.Template + " (" + status + ")"})
+	}
+	downloads := "Available on demand. Append /download to the CV URL."
+	if active == 0 {
+		downloads = "No active publications."
+	} else if !pdf {
+		downloads = "Unavailable. HTML is available. Run myresume setup for PDF."
+	}
+	rows = append(rows, [2]string{"PDF downloads", downloads})
+	if f.level == slog.LevelDebug {
+		rows = append(rows, [2]string{"Chromium", fmt.Sprintf("%s (installed: %t)", chromium.Version, pdf)})
+		if watch {
+			rows = append(rows, [2]string{"Polling", "Configuration and local files every second"})
+		}
+	}
+	f.block("Your server is ready!", rows...)
+	if !watch {
+		f.tip("Run myresume serve --watch to reload changes automatically.")
+	} else {
+		var tips []string
+		if len(w.Publications) < 2 {
+			tips = append(tips, "Use publications in your configuration to serve multiple CVs.")
+		}
+		if hasOpenEnd {
+			tips = append(tips, "Set expires on a publication to limit how long it stays online.")
+		}
+		f.tip(tips...)
+	}
 }

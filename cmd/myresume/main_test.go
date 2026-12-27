@@ -93,7 +93,8 @@ func TestExecutable(t *testing.T) {
 			var diag strings.Builder
 			cmd.Stderr = &diag
 			out, err := cmd.Output()
-			if err != nil || diag.Len() != 0 || !strings.Contains(string(out), target) {
+			if err != nil || string(out) != "Workspace ready: "+target+"\n" ||
+				!strings.Contains(diag.String(), "Your first CV is ready!") || strings.Contains(diag.String(), "Tip:") {
 				t.Fatalf("init: %v %s %s", err, out, diag.String())
 			}
 			data, err := os.ReadFile(filepath.Join(cwd, target, "resume.yaml"))

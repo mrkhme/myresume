@@ -114,7 +114,7 @@ func TestAutomaticPDFIntegration(t *testing.T) {
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
 	buildFile(t, "resume.yaml", "basics: {name: Example}")
-	if code, _, diag := invoke("build"); code != 0 {
+	if code, _, diag := invoke("build", "-v"); code != 0 || !strings.Contains(diag, "html, pdf (automatic)") || !strings.Contains(diag, "Chromium") {
 		t.Fatal(diag)
 	}
 	checkPage(t, "resume.html", "Example")

@@ -10,7 +10,7 @@ import (
 
 func TestStarterCV(t *testing.T) {
 	dir := t.TempDir()
-	if err := workspace.Init(dir, nil, nil); err != nil {
+	if _, err := workspace.Init(dir, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	doc, err := Load(filepath.Join(dir, "resume.yaml"))

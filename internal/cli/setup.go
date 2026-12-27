@@ -5,7 +5,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func setupCommand() *cobra.Command {
+func setupCommand(f *feedback) *cobra.Command {
 	return &cobra.Command{
 		Use:   "setup",
 		Short: "Install or verify the pinned Chromium PDF renderer",
@@ -17,6 +17,7 @@ func setupCommand() *cobra.Command {
 			}
 			if quiet, _ := cmd.Flags().GetBool("quiet"); !quiet {
 				cmd.Printf("Chromium %s ready\n", chromium.Version)
+				f.tip("Build a PDF with myresume build --format pdf.")
 			}
 			return nil
 		},

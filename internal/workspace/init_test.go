@@ -43,8 +43,12 @@ func preview() (map[string][]byte, error) {
 
 func TestInit(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "my cv", "personal")
-	if err := Init(dir, nil, preview); err != nil {
+	result, err := Init(dir, nil, preview)
+	if err != nil {
 		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(result, Result{"config.yaml": true, "resume.yaml": true, "resume.html": true, "resume.pdf": true}) {
+		t.Fatalf("created: %v", result)
 	}
 	got := tree(t, dir)
 	want := map[string]string{
@@ -94,7 +98,7 @@ func TestConflicts(t *testing.T) {
 			}
 			before := tree(t, dir)
 			setup := func() error { t.Fatal("setup before preflight"); return nil }
-			if err := Init(target, setup, preview); err == nil || !strings.Contains(err.Error(), name) {
+			if _, err := Init(target, setup, preview); err == nil || !strings.Contains(err.Error(), name) {
 				t.Fatalf("expected conflict at %s: %v", name, err)
 			}
 			if !reflect.DeepEqual(before, tree(t, dir)) || len(tree(t, other)) != 1 {
@@ -106,7 +110,7 @@ func TestConflicts(t *testing.T) {
 
 func TestRepeat(t *testing.T) {
 	dir := t.TempDir()
-	if err := Init(dir, nil, preview); err != nil {
+	if _, err := Init(dir, nil, preview); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"config.yaml", "resume.yaml", "resume.html", "resume.pdf", ".gitignore", "resumes/custom.yaml"} {
@@ -118,8 +122,12 @@ func TestRepeat(t *testing.T) {
 	if err := os.Remove(filepath.Join(dir, "templates")); err != nil {
 		t.Fatal(err)
 	}
-	if err := Init(dir, nil, unexpectedPreview); err != nil {
+	result, err := Init(dir, nil, unexpectedPreview)
+	if err != nil {
 		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(result, Result{"config.yaml": false, "resume.yaml": false, "resume.html": false, "resume.pdf": false}) {
+		t.Fatalf("kept: %v", result)
 	}
 	if !reflect.DeepEqual(tree(t, dir), want) {
 		t.Fatal("unexpected change")
@@ -136,7 +144,7 @@ func TestPartialWorkspace(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte("custom"), 0600); err != nil {
 			t.Fatal(err)
 		}
-		if err := Init(dir, nil, unexpectedPreview); err != nil {
+		if _, err := Init(dir, nil, unexpectedPreview); err != nil {
 			t.Fatal(err)
 		}
 		got := tree(t, dir)
@@ -149,11 +157,19 @@ func TestPartialWorkspace(t *testing.T) {
 func TestPreviewAddsOnlyMissingOutputs(t *testing.T) {
 	for _, name := range []string{"resume.html", "resume.pdf"} {
 		dir := t.TempDir()
-		if err := os.WriteFile(filepath.Join(dir, name), []byte("custom"), 0600); err != nil {
+		// Another writer can create an output after preflight.
+		latePreview := func() (map[string][]byte, error) {
+			if err := os.WriteFile(filepath.Join(dir, name), []byte("custom"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			return preview()
+		}
+		result, err := Init(dir, nil, latePreview)
+		if err != nil {
 			t.Fatal(err)
 		}
-		if err := Init(dir, nil, preview); err != nil {
-			t.Fatal(err)
+		if created, ok := result[name]; !ok || created || result["resume.html"] == result["resume.pdf"] {
+			t.Fatalf("expected to keep %s: %v", name, result)
 		}
 		got := tree(t, dir)
 		if got[name] != "custom" || got["resume.html"] == "" || got["resume.pdf"] == "" {
@@ -165,13 +181,13 @@ func TestPreviewAddsOnlyMissingOutputs(t *testing.T) {
 func TestInitFailureOrder(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "new")
 	failure := errors.New("download failed")
-	if err := Init(dir, func() error { return failure }, preview); !errors.Is(err, failure) {
+	if _, err := Init(dir, func() error { return failure }, preview); !errors.Is(err, failure) {
 		t.Fatalf("setup error: %v", err)
 	}
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {
 		t.Fatalf("expected no workspace after failed setup: %v", err)
 	}
-	if err := Init(dir, nil, unexpectedPreview); err == nil {
+	if _, err := Init(dir, nil, unexpectedPreview); err == nil {
 		t.Fatal("expected preview error")
 	}
 	got := tree(t, dir)

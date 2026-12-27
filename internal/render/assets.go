@@ -50,6 +50,8 @@ func (s *Snapshot) embedFile(origin, name string, css bool) (template.URL, error
 		return "", errors.New("expected a raster image")
 	}
 	s.Dependencies = append(s.Dependencies, path)
+	// Any helper can receive a filename from a private CV field.
+	s.EmbeddedFiles++
 	if s.Assets != nil {
 		rel := "assets/" + strconv.Itoa(len(s.Assets)+1) + assetExtensions[kind]
 		s.Assets[rel] = data

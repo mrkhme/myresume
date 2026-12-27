@@ -1,10 +1,15 @@
 package cli
 
 import (
+	"log/slog"
 	"net"
 	"os"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/mrkhme/myresume/internal/chromium"
+	"github.com/mrkhme/myresume/internal/config"
 )
 
 func TestServe(t *testing.T) {
@@ -41,5 +46,44 @@ func TestServe(t *testing.T) {
 	code, out, diag := invoke("serve", "--help")
 	if code != 0 || !strings.Contains(out, "--port") || !strings.Contains(out, "--watch") || diag != "" {
 		t.Errorf("%d %q %q", code, out, diag)
+	}
+}
+
+func TestServeStatus(t *testing.T) {
+	const private = "/0dbeaf2e-8e22-498d-ac22-d6b0464c5c37"
+	w := config.Defaults(t.TempDir())
+	w.Server.Host = "0.0.0.0"
+	w.Publications = append(w.Publications,
+		config.Publication{Path: "/developer", Template: "local", ExpiresAt: time.Now().Add(48 * time.Hour)},
+		config.Publication{Path: private, Template: "modern"},
+		config.Publication{Path: "/old", Template: "modern", ExpiresAt: time.Now().Add(-time.Hour)},
+	)
+	var out strings.Builder
+	f := feedback{out: &out, level: slog.LevelDebug}
+	f.serveStatus(w, "0.0.0.0:8080", true, true)
+	for _, want := range []string{"all interfaces", "No file", "modern", "local", "active through", "expired", "Append /download", "on demand", "PDF /download", "/developer/download", "[private]", "PDF cache", "Watch", "every second", chromium.Version} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("missing %s: %s", want, out.String())
+		}
+	}
+	for _, secret := range []string{private, "/old/download", "//download", "Tip:"} {
+		if strings.Contains(out.String(), secret) {
+			t.Errorf("unexpected %s: %s", secret, out.String())
+		}
+	}
+	out.Reset()
+	f.level = slog.LevelInfo
+	f.interactive = true
+	f.serveStatus(w, "0.0.0.0:8080", false, false)
+	if !strings.Contains(out.String(), "myresume setup") || !strings.Contains(out.String(), "HTML") || strings.Contains(out.String(), "/download") || strings.Count(out.String(), "Tip:") != 1 {
+		t.Fatal(out.String())
+	}
+	for _, publications := range [][]config.Publication{nil, w.Publications[3:]} {
+		out.Reset()
+		w.Publications = publications
+		f.serveStatus(w, "0.0.0.0:8080", true, true)
+		if !strings.Contains(out.String(), "No active publications") || strings.Contains(out.String(), "/download") {
+			t.Fatal(out.String())
+		}
 	}
 }

@@ -16,11 +16,14 @@ var exampleConfig []byte
 //go:embed resume.yaml
 var exampleCV []byte
 
+// Result records each workspace file as created (true) or kept (false).
+type Result map[string]bool
+
 // Init fills in missing entries only. Optional setup runs after preflight,
 // and preview runs only if this invocation created both YAML files.
-func Init(target string, setup func() error, preview func() (map[string][]byte, error)) error {
+func Init(target string, setup func() error, preview func() (map[string][]byte, error)) (Result, error) {
 	if strings.TrimSpace(target) == "" {
-		return errors.New("workspace path is required")
+		return nil, errors.New("workspace path is required")
 	}
 	target = filepath.Clean(target)
 	dirs := []string{".", "resumes", "templates", "assets", "assets/images", "assets/logos"}
@@ -35,61 +38,67 @@ func Init(target string, setup func() error, preview func() (map[string][]byte, 
 	// Check parents before children so even a dangling assets link is rejected.
 	for _, name := range dirs {
 		if _, err := check(filepath.Join(target, name), true); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	fresh := preview != nil
 	for _, file := range files {
 		exists, err := check(filepath.Join(target, file.name), false)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		fresh = fresh && !exists
 	}
-	if fresh {
-		for _, name := range []string{"resume.html", "resume.pdf"} {
-			if _, err := check(filepath.Join(target, name), false); err != nil {
-				return err
-			}
+	result := Result{}
+	for _, name := range []string{"resume.html", "resume.pdf"} {
+		exists, err := check(filepath.Join(target, name), false)
+		if fresh && err != nil {
+			return nil, err
+		}
+		if exists {
+			result[name] = false
 		}
 	}
 	if setup != nil {
 		if err := setup(); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	if err := os.MkdirAll(target, 0700); err != nil {
-		return err
+		return nil, err
 	}
 	root, err := os.OpenRoot(target)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer root.Close()
 	for _, dir := range dirs[1:] {
 		if err := root.MkdirAll(dir, 0700); err != nil {
-			return fmt.Errorf("%s: %w", target, err)
+			return nil, fmt.Errorf("%s: %w", target, err)
 		}
 	}
 	for _, file := range files {
 		created, err := create(root, file.name, file.data)
 		if err != nil {
-			return err
+			return nil, err
 		}
+		result[file.name] = created
 		fresh = fresh && created
 	}
 	if fresh {
 		outputs, err := preview()
 		if err != nil {
-			return err
+			return nil, err
 		}
 		for name, data := range outputs {
-			if _, err := create(root, name, data); err != nil {
-				return err
+			created, err := create(root, name, data)
+			if err != nil {
+				return nil, err
 			}
+			result[name] = created
 		}
 	}
-	return nil
+	return result, nil
 }
 
 func create(root *os.Root, name string, data []byte) (bool, error) {

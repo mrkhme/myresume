@@ -14,7 +14,7 @@ import (
 func TestModernMarkdownExample(t *testing.T) {
 	isolate(t)
 	dir := t.TempDir()
-	if err := workspace.Init(dir, nil, nil); err != nil {
+	if _, err := workspace.Init(dir, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	source := filepath.Join(dir, "resume.yaml")
