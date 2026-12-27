@@ -251,6 +251,11 @@ met de URL een online gepubliceerd CV kan lezen.
 - [ ] `myresume validate --all` overwegen om meerdere CV's te valideren.
 - [ ] `myresume build --all` overwegen om alle publicaties te genereren.
 
+- [ ] Een eenvoudige beheerinterface voor `myresume serve` verkennen waarmee
+      je bestaande CLI-functies via de browser kunt gebruiken. Begin met een
+      overzicht van de CV's waarin je per publicatie de beschikbaarheid kunt
+      in- of uitschakelen en een template kunt kiezen.
+
 - [ ] Onderzoeken of een externe Git-repository de ingebouwde templates als
       standaardbron kan vervangen. Behoud de voorrang van lokale templates
       en zorg dat geïnstalleerde templates offline bruikbaar blijven.
