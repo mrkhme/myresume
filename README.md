@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/mrkhme/myresume/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mrkhme/myresume/actions/workflows/ci.yml)
 
-Met myresume beheer je CV's in YAML of JSON. Controleer een CV, maak
+Met myresume beheer je CV's in YAML, JSON of [Markdown](docs/TEMPLATES.md). Controleer een CV, maak
 HTML en PDF of publiceer meerdere versies tegelijk op een lokale server.
 
 ## Eerste installatie zonder Go

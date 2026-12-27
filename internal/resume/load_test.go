@@ -23,7 +23,7 @@ func TestReadErrors(t *testing.T) {
 	if err := os.Mkdir(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{dir, filepath.Join(dir, "missing.yml"), writeCV(t, "empty.json", " \n"), writeCV(t, "cv.md", "{}")} {
+	for _, path := range []string{dir, filepath.Join(dir, "missing.yml"), writeCV(t, "empty.json", " \n"), writeCV(t, "cv.txt", "{}")} {
 		if _, err := Load(path); err == nil || !strings.Contains(err.Error(), path) {
 			t.Errorf("%s: %v", path, err)
 		}
@@ -72,6 +72,23 @@ custom:
 		again, err := Load(writeCV(t, "roundtrip.json", string(b)))
 		if err != nil || !reflect.DeepEqual(again, want) {
 			t.Fatalf("round trip: %#v %v", again, err)
+		}
+	}
+}
+
+func TestMarkdown(t *testing.T) {
+	for _, header := range []string{"", "---\r\nbasics: {name: Example}\r\ncustom: {team: Test}\r\n---\r\n"} {
+		doc, err := Load(writeCV(t, "cv.MD", header+"**Go**\n"))
+		if err != nil || Validate(doc) != nil || doc["basics"].(map[string]any)["summary"] != "**Go**\n" {
+			t.Fatal(doc, err)
+		}
+		if header != "" && (doc["basics"].(map[string]any)["name"] != "Example" || doc["custom"].(map[string]any)["team"] != "Test") {
+			t.Fatal(doc)
+		}
+	}
+	for _, raw := range []string{"---\nsecret", "---\nbasics: secret\n---\nbody", "---\nbasics: {summary: secret}\n---\nbody", "---\na: secret\na: secret\n---\nbody", "---\n{}\n---\n ", "\xff"} {
+		if _, err := Load(writeCV(t, "cv.md", raw)); err == nil || strings.Contains(err.Error(), "secret") {
+			t.Errorf("unexpected error %v", err)
 		}
 	}
 }

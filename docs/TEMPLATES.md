@@ -66,3 +66,37 @@ Absolute lokale paden werken ook. De helpers halen geen netwerkbronnen op.
 Controleer vóór publicatie ook het CV en de gebruikte bestanden. Een lokaal
 afbeeldingspad kan naar een foto buiten de werkmap wijzen. Gebruik voor de
 stylesheet een vaste bestandsnaam uit het vertrouwde template.
+
+## Markdown
+
+Gebruik een UTF-8-bestand zoals `cv.md`. Alleen de hoofdtekst is verplicht.
+Een eerste regel met precies `---` begint een optionele YAML-kop met gewone
+JSON Resume-velden. Sluit deze af met een tweede regel `---`.
+
+```markdown
+---
+basics:
+  name: Alex Example
+---
+Ik ontwikkel **websites** en schrijf *documentatie*.
+```
+
+Controleer met `myresume validate cv.md` en bouw met
+`myresume build cv.md --format html`. Gebruik voor publicatie `resume: cv.md`.
+De hoofdtekst komt als gewone string in `basics.summary`. Laat dit veld daarom
+weg uit de kop. Andere lezers kunnen de tekst letterlijk weergeven. Het
+JSON Resume-schema beveelt een kort profiel met opmaak binnen de regel aan.
+
+Het ingebouwde template maakt automatisch alleen de hoofdtekst van een
+Markdown-bestand op. In eigen web- en afdruktemplates kun je voor elk
+tekstveld uit YAML, JSON en Markdown deze functie gebruiken.
+
+```html
+{{with .basics.summary}}<div>{{markdown .}}</div>{{end}}
+```
+
+Gebruik `{{if markdownSource}}` om te testen of het bronbestand de extensie
+`.md` heeft. De functie `markdown` ondersteunt onder meer koppen, lijsten,
+nadruk, code en absolute HTTPS-links. HTML uit de tekst blijft inactief.
+Voor afbeeldingen gebruik je de bestaande templatefuncties. Gewone
+veldverwijzingen zoals `{{.basics.summary}}` tonen de tekst letterlijk.

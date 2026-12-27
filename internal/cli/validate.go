@@ -18,7 +18,7 @@ func validateCommand() *cobra.Command {
 	var all bool
 	cmd := &cobra.Command{
 		Use:   "validate [file | --all]",
-		Short: "Validate a YAML or JSON CV against JSON Resume " + resume.SchemaVersion,
+		Short: "Validate YAML, JSON or Markdown against JSON Resume " + resume.SchemaVersion,
 		Long:  "Validate a CV against embedded JSON Resume " + resume.SchemaVersion + ". Without a file, use resume.default from the workspace. An explicit file bypasses workspace configuration. Use --all to check the full workspace.",
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

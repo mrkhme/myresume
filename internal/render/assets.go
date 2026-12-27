@@ -13,9 +13,11 @@ import (
 
 func (s *Snapshot) helpers(source string) template.FuncMap {
 	return template.FuncMap{
-		"image": func(name string) (template.URL, error) { return s.embedFile(source, name, false) },
-		"asset": func(name string) (template.URL, error) { return s.embedFile(s.TemplatePath, name, false) },
-		"style": func(name string) (template.URL, error) { return s.embedFile(s.TemplatePath, name, true) },
+		"markdown":       markdown,
+		"markdownSource": func() bool { return strings.EqualFold(filepath.Ext(source), ".md") },
+		"image":          func(name string) (template.URL, error) { return s.embedFile(source, name, false) },
+		"asset":          func(name string) (template.URL, error) { return s.embedFile(s.TemplatePath, name, false) },
+		"style":          func(name string) (template.URL, error) { return s.embedFile(s.TemplatePath, name, true) },
 	}
 }
 

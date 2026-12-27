@@ -7,7 +7,7 @@ Met één lokale opdracht kan een gebruiker een gevalideerd CV offline omzetten 
 ## Requirements
 
 ### Requirement: Eén CV bouwen
-`myresume build [bestand]` MUST de werkmapconfiguratie laden en precies één YAML- of JSON-bron offline valideren tegen JSON Resume 1.11.0. Een expliciet pad vervangt alleen de bron. Zonder argument geldt `resume.default`.
+`myresume build [bestand]` MUST de werkmapconfiguratie laden en precies één YAML-, JSON- of Markdown-bron offline valideren tegen JSON Resume 1.11.0. Een expliciet pad vervangt alleen de bron. Zonder argument geldt `resume.default`.
 
 #### Scenario: Los bestand
 - **WHEN** iemand zonder configuratie of masterbestand `myresume build ander.json --format html` uitvoert met een geldig CV
@@ -20,6 +20,10 @@ Met één lokale opdracht kan een gebruiker een gevalideerd CV offline omzetten 
 #### Scenario: Ongeldige argumenten
 - **WHEN** iemand een leeg pad of meerdere bestanden opgeeft
 - **THEN** stopt de opdracht met een fout vóór het schrijven
+
+#### Scenario: Zelfstandig profiel
+- **WHEN** iemand zonder configuratie een geldig Markdown-bestand bouwt met `build cv.md --format html`
+- **THEN** verschijnt de hoofdtekst met Markdown-opmaak in de profielsectie van het ingebouwde template
 
 ### Requirement: HTML-uitvoer
 Als HTML is gekozen MUST de opdracht `index.html` in `output.directory` genereren, de map zo nodig aanmaken en bij succes met code 0 eindigen.
@@ -36,7 +40,7 @@ Voor `templates.default` MUST de eerste beschikbare `<naam>/index.html` winnen i
 - **THEN** gebruikt de build de werkmapversie en na verwijdering daarvan de gebruikersversie
 
 ### Requirement: CV weergeven
-Templates MUST het volledige gevalideerde document met originele veldnamen kunnen gebruiken. CV-tekst MUST veilig als tekst verschijnen. Het ingebouwde `modern` MUST zelfstandig offline leesbaar zijn, ontbrekende secties weglaten en extra velden alleen tonen als het template ze expliciet gebruikt.
+Templates MUST het volledige gevalideerde document met originele veldnamen kunnen gebruiken. CV-tekst MUST standaard veilig als tekst verschijnen. Alleen expliciet gekozen Markdown en de hoofdtekst van een `.md`-bestand in het ingebouwde template krijgen Markdown-opmaak. Het ingebouwde `modern` MUST zelfstandig offline leesbaar zijn, ontbrekende secties weglaten en extra velden alleen tonen als het template ze expliciet gebruikt.
 
 #### Scenario: Voorbeeld bekijken
 - **WHEN** iemand in een schone omgeving na `init . --example` `build --format html` uitvoert

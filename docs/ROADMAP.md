@@ -214,7 +214,7 @@ met de URL een online gepubliceerd CV kan lezen.
       nog open en mag geen eigen Word-template vereisen.
 - [ ] Templatebouwers HTML-componenten laten hergebruiken in de webversie
       en de printversie.
-- [ ] Markdown als zelfstandig invoerformaat en binnen tekstvelden ondersteunen.
+- [x] [Markdown](TEMPLATES.md#markdown) als zelfstandig invoerformaat en binnen tekstvelden ondersteunen.
 - [ ] Meerdere ingebouwde templates aanbieden en templates via de CLI beheren.
 - [ ] Templates uit een externe Git-repository selecteren en een versie vastzetten.
 - [ ] De lokale preview in de browser automatisch verversen na wijzigingen.
