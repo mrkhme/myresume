@@ -127,6 +127,31 @@ aanhalingstekens, zoals `endDate: "2024"`, anders leest YAML een getal.
 Met `--quiet` vervalt de succesmelding. Fouten verschijnen op stderr
 en geven exitcode 1. Het CV blijft ongewijzigd.
 
+## Een CV genereren
+
+```sh
+myresume init demo --example
+cd demo
+myresume build --format html
+```
+
+Open `dist/index.html` in je browser. HTML werkt zonder installatie van een
+renderer. Voer voor PDF eenmalig `myresume setup` uit met internettoegang.
+
+```sh
+myresume setup
+myresume build
+myresume templates list
+myresume build master-resume.yaml --format pdf --template modern
+```
+
+Standaard schrijft `build` zowel `dist/index.html` als `dist/resume.pdf`.
+Elke build vervangt de gekozen bestanden. Een expliciete bron vervangt alleen
+het standaard-CV. De opdracht leest nog steeds de werkmapconfiguratie.
+Kies per aanroep `--format html`, `--format pdf` of `--format html,pdf`.
+Als PDF gevraagd is en Chromium ontbreekt, stopt de build vóór het schrijven.
+Zie [Chromium](docs/CHROMIUM.md) en [templates](docs/TEMPLATES.md).
+
 ## Configuratie
 
 Een nieuwe `config.yaml` bevat alleen `version: 1`. De configuratielezer

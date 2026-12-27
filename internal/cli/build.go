@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
+	"github.com/mrkhme/myresume/internal/chromium"
 	"github.com/mrkhme/myresume/internal/config"
 	"github.com/mrkhme/myresume/internal/render"
 	"github.com/mrkhme/myresume/internal/resume"
@@ -14,13 +16,16 @@ import (
 )
 
 func buildCommand() *cobra.Command {
-	return &cobra.Command{
+	cmd := &cobra.Command{
 		Use:   "build [file]",
-		Short: "Build an HTML CV offline",
-		Long:  "Build HTML only, ignoring output.formats. Replace index.html in the output directory.",
+		Short: "Build an HTML or PDF CV offline",
+		Long:  "Build index.html and/or resume.pdf using output.formats. Run myresume setup before PDF export or use --format html for HTML only.",
 		Args:  cobra.MaximumNArgs(1),
 		RunE:  runBuild,
 	}
+	cmd.Flags().String("format", "", "Output formats (html, pdf or html,pdf)")
+	cmd.Flags().String("template", "", "Template name")
+	return cmd
 }
 
 func runBuild(cmd *cobra.Command, args []string) error {
@@ -30,6 +35,11 @@ func runBuild(cmd *cobra.Command, args []string) error {
 	}
 	file, _ := cmd.Flags().GetString("config")
 	overrides := map[string]string{}
+	for flag, key := range map[string]string{"template": "templates.default", "format": "output.formats"} {
+		if cmd.Flags().Changed(flag) {
+			overrides[key], _ = cmd.Flags().GetString(flag)
+		}
+	}
 	if len(args) == 1 {
 		if strings.TrimSpace(args[0]) == "" {
 			return errors.New("expected a file path")
@@ -48,25 +58,53 @@ func runBuild(cmd *cobra.Command, args []string) error {
 	if err = resume.Validate(doc); err != nil {
 		return fmt.Errorf("%s: %w", source, err)
 	}
-	page, err := render.PrepareHTML(w.Templates.Default, w.Templates.Directory, source, doc)
+	wantPDF := slices.Contains(w.Output.Formats, "pdf")
+	prepare := render.PrepareHTML
+	if wantPDF {
+		prepare = render.Prepare
+	}
+	page, err := prepare(w.Templates.Default, w.Templates.Directory, source, doc)
 	if err != nil {
 		return err
 	}
-	target := filepath.Join(w.Output.Directory, "index.html")
+	type output struct {
+		path string
+		data []byte
+	}
+	var files []output
+	if slices.Contains(w.Output.Formats, "html") {
+		files = append(files, output{filepath.Join(w.Output.Directory, "index.html"), page.HTML})
+	}
+	if wantPDF {
+		pdf, err := chromium.PDF(cmd.Context(), page.Print)
+		if err != nil {
+			return err
+		}
+		files = append(files, output{filepath.Join(w.Output.Directory, "resume.pdf"), pdf})
+	}
 	if file == "" {
 		file = "config.yaml"
 	}
-	if err = writeOutput(target, page.HTML, append([]string{file}, page.Dependencies...)...); err != nil {
-		return err
+	inputs := append([]string{source, file}, page.Dependencies...)
+	for _, f := range files {
+		if err := checkOutput(f.path, inputs...); err != nil {
+			return err
+		}
+	}
+	for _, f := range files {
+		if err := writeOutput(f.path, f.data); err != nil {
+			return err
+		}
 	}
 	if quiet, _ := cmd.Flags().GetBool("quiet"); !quiet {
-		cmd.Println(target)
+		for _, f := range files {
+			cmd.Println(f.path)
+		}
 	}
 	return nil
 }
 
-// Stage beside the destination so a failed write cannot truncate a previous build.
-func writeOutput(target string, data []byte, inputs ...string) error {
+func checkOutput(target string, inputs ...string) error {
 	info, err := os.Stat(target)
 	if err == nil {
 		if !info.Mode().IsRegular() {
@@ -87,6 +125,11 @@ func writeOutput(target string, data []byte, inputs ...string) error {
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
+	return nil
+}
+
+// Stage beside the destination so a failed write cannot truncate a previous build.
+func writeOutput(target string, data []byte) error {
 	dir := filepath.Dir(target)
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return err

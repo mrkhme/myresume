@@ -44,14 +44,14 @@ func TestBuild(t *testing.T) {
 	if code, _, diag := invoke("init", ".", "--example"); code != 0 {
 		t.Fatal(diag)
 	}
-	if code, out, diag := invoke("build"); code != 0 || !strings.Contains(out, "index.html") {
+	if code, out, diag := invoke("build", "--format", "html"); code != 0 || !strings.Contains(out, "index.html") {
 		t.Fatal(code, out, diag)
 	}
 	checkPage(t, "dist/index.html", "Alex Example")
 	buildFile(t, "cv/config.yaml", "resume:\n  default: missing.yml\noutput:\n  directory: web\n  formats: [pdf]\ntemplates:\n  default: own\n")
 	buildFile(t, "cv/templates/own/index.html", "<p>{{.basics.name}}</p>")
 	buildFile(t, "other.json", "{\"basics\":{\"name\":\"Fiction & Co\"}}")
-	args := []string{"build", "-c", "cv/config.yaml", "other.json"}
+	args := []string{"build", "-c", "cv/config.yaml", "other.json", "--format", "html"}
 	if code, _, diag := invoke(args...); code != 0 {
 		t.Fatal(diag)
 	}
@@ -67,6 +67,29 @@ func TestBuild(t *testing.T) {
 	checkPage(t, "dist/index.html", "Alex Example")
 }
 
+func TestBuildFormats(t *testing.T) {
+	buildFixture(t)
+	buildFile(t, "master-resume.yaml", "basics: {name: Example}")
+	buildFile(t, "dist/index.html", "previous")
+	for _, args := range [][]string{{"build"}, {"build", "--format", "pdf"}} {
+		if code, out, diag := invoke(args...); code == 0 || out != "" || !strings.Contains(diag, "myresume setup") {
+			t.Fatal(code, out, diag)
+		}
+		checkPage(t, "dist/index.html", "previous")
+	}
+	t.Setenv("MYRESUME_OUTPUT_FORMATS", "html")
+	t.Setenv("MYRESUME_TEMPLATES_DEFAULT", "missing")
+	if code, out, diag := invoke("build", "--template", "modern"); code != 0 {
+		t.Fatal(out, diag)
+	}
+	checkPage(t, "dist/index.html", "Example")
+	for _, args := range [][]string{{"build"}, {"build", "--format", "png", "--template", "modern"}, {"build", "--template", "../invalid"}} {
+		if code, out, diag := invoke(args...); code == 0 || out != "" || diag == "" {
+			t.Fatal(code, out, diag)
+		}
+	}
+}
+
 func TestWriteOutput(t *testing.T) {
 	buildFixture(t)
 	const path = "web/index.html"
@@ -77,7 +100,7 @@ func TestWriteOutput(t *testing.T) {
 		checkPage(t, path, s)
 	}
 	buildFile(t, "web/other", "untouched")
-	if err := writeOutput(path, []byte("bad"), "./web/index.html"); err == nil {
+	if err := checkOutput(path, "./web/index.html"); err == nil {
 		t.Fatal("overwrote input")
 	}
 	checkPage(t, path, "new")
