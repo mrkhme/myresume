@@ -5,7 +5,7 @@
 Met myresume ga je vanuit één CV-bestand verschillende CV's maken en
 publiceren. Je kunt nu een persoonlijke werkmap inrichten met `myresume init`
 en je CV controleren met `myresume validate`. PDF's genereren en een
-website serveren staan op de [roadmap](ROADMAP.md).
+website serveren staan op de [roadmap](docs/ROADMAP.md).
 
 ## Eerste installatie zonder Go
 
@@ -189,5 +189,5 @@ Herhaal voor een update dezelfde installatiemethode. Sluit op Windows eerst
 een eventueel draaiende kopie. Er is nog geen officiële release, WinGet- of
 APT-pakket. De CLI downloadt zelf geen updates.
 
-De [ontwikkelhandleiding](DEVELOPMENT.md) beschrijft hoe je met de GitHub CLI
+De [ontwikkelhandleiding](docs/DEVELOPMENT.md) beschrijft hoe je met de GitHub CLI
 een geslaagde build selecteert, de tests draait en zelf een binary bouwt.

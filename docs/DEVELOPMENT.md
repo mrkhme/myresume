@@ -123,7 +123,7 @@ naar structs en test dat extra velden een retourconversie overleven.
 Selecteer de relevante bestanden in **Source Control** en kies **Generate
 Commit Message** met GitHub Copilot. Controleer de Nederlandse tekst en
 het type vóór het committen. De instructies staan in
-[`.github/commit-instructions.md`](.github/commit-instructions.md).
+[`.github/commit-instructions.md`](../.github/commit-instructions.md).
 Bij squash-merges moet ook het uiteindelijke bericht dit formaat volgen.
 
 Gebruik [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
@@ -132,7 +132,7 @@ feature de minorversie en een incompatibele wijziging de majorversie.
 Beschouw CLI-gedrag, configuratie, templatevelden en HTTP-routes als
 publieke afspraken. De voorgestelde startversie is `v0.1.0`.
 
-De [Release Please-configuratie](release-please-config.json) is voorbereiding.
+De [Release Please-configuratie](../release-please-config.json) is voorbereiding.
 CI levert tijdelijke testbuilds zonder tags of releases. Bij de latere
 releaseautomatisering hoort een release-PR met gecontroleerde changelog.
 Gebruik de resulterende tag als bron voor alle distributies.
