@@ -45,8 +45,9 @@ time { float: right; color: #4a665e; font-size: .87rem; margin: .15rem 0 0 1rem 
  h1 { font-size: 32pt }
  section { display: block; padding: 1rem 0; margin: 0 }
  h2 { margin: 0 0 .5rem }
- h2, h3 { break-after: avoid }
- article { break-inside: avoid }
+ h2, h3, .sub { break-after: avoid }
+ article:not(:has(> p, > ul)), li { break-inside: avoid }
+ p, li { orphans: 3; widows: 3 }
 }
 </style>
 </head>
