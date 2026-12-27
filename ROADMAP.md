@@ -157,9 +157,14 @@ met de URL een online gepubliceerd CV kan lezen.
       tabeltests voor CLI-argumenten, configuratie, paden en schemavalidatie.
 - [ ] HTML vergelijken met verwachte bestanden. Test routes en cache met
       httptest, PDF met Chromium en de volledige CLI in tijdelijke werkmappen.
-- [ ] GitHub Actions op Windows, Linux en macOS inrichten voor gofmt, go vet,
+- [x] GitHub Actions op Windows, Linux en macOS inrichten voor gofmt, go vet,
       modulecontrole, tests en builds. Draai racecontrole op Linux en toets
       dependencies met govulncheck. Controleer foutcodes en offline gedrag.
+- [ ] Vóór de eerste release in een eigen change `implement-self-update` een
+      expliciet `myresume update` uitwerken. Bepaal of een apart ontwikkelkanaal
+      gewenst is. Houd stabiele updates gescheiden van testbuilds, controleer
+      de herkomst en herstel de vorige versie bij fouten. Laat WinGet en APT
+      hun eigen installaties beheren.
 - [ ] Release Please een release-PR met changelog laten voorstellen op basis
       van Conventional Commits. Test de eerste versie en een vervolgversie.
 - [ ] GoReleaser de getagde CLI met versie, commit, bouwdatum en checksums
@@ -177,7 +182,6 @@ met de URL een online gepubliceerd CV kan lezen.
 
 ### Installatiebeheer na de MVP
 
-- [ ] Met `myresume update` de CLI op expliciet verzoek bijwerken.
 - [ ] Met `myresume uninstall` de applicatie en door haar geïnstalleerde
       componenten verwijderen. Behoud persoonlijke werkmappen en eigen templates.
 - [ ] Laat bij installaties via WinGet en APT het bijwerken en verwijderen

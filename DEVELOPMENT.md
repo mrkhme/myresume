@@ -39,6 +39,64 @@ schrijft naar `bin/`. De standaardtest voert `go test ./...` uit. Voor de
 racecontrole is een geschikte C-compiler nodig. Gebruik die controle in
 ieder geval op Linux. Voer na bronwijzigingen ook `go vet ./...` uit.
 
+## Een testbuild ophalen
+
+Open [CI op GitHub](https://github.com/mrkhme/myresume/actions/workflows/ci.yml)
+en kies een geslaagde **push** op **main**. Controleer de commit en download
+onder **Artifacts** de build voor je systeem. Log in bij GitHub voor de
+download. Pak de zip uit in een lege map. De Unix-versies bevatten nog
+een tar.gz om het uitvoerrecht te behouden.
+
+De workflow test op Windows, Linux (met racecontrole) en macOS. De vijf
+downloads worden op Linux gebouwd voor Windows amd64, Linux amd64 en arm64
+en macOS (darwin) amd64 en arm64. Een succesvolle crossbuild bewijst op
+zichzelf geen werking op die architectuur. Artifacts verlopen na 14 dagen.
+
+Met een ingelogde GitHub CLI kun je de laatste geslaagde push als volgt
+ophalen. `gh run download` pakt de buitenste zip uit. Stop bij een verlopen
+download of een afwijkende checksum. De checksum controleert het bestand.
+Controleer ook de herkomst van de run en vergelijk de volledige commit
+in `version` met de geselecteerde SHA.
+
+### Windows amd64 (PowerShell)
+
+```powershell
+$repo = 'mrkhme/myresume'
+$run = gh run list -R $repo -w ci.yml -b main -e push -s success -L 1 --json databaseId,headSha | ConvertFrom-Json
+if (!$run.databaseId) { throw 'Geen geslaagde push gevonden' }
+$dir = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid()))
+gh run download $run.databaseId -R $repo -n myresume-windows-amd64 -D $dir.FullName
+if ($LASTEXITCODE) { throw 'Download mislukt' }
+$exe = Join-Path $dir.FullName 'myresume.exe'
+$expected = (Get-Content (Join-Path $dir.FullName 'SHA256SUMS') -Raw).Split(' ')[0]
+if ((Get-FileHash $exe -Algorithm SHA256).Hash -ne $expected) { throw 'Checksum wijkt af' }
+$run.headSha
+& $exe version
+& $exe --help
+```
+
+### Linux amd64 (Bash)
+
+```bash
+set -euo pipefail
+repo=mrkhme/myresume
+read -r id sha < <(gh run list -R "$repo" -w ci.yml -b main -e push -s success -L 1 \
+  --json databaseId,headSha --jq '.[0] | select(. != null) | [.databaseId,.headSha] | @tsv')
+test -n "$id" && test -n "$sha" || exit 1
+dir=$(mktemp -d)
+gh run download "$id" -R "$repo" -n myresume-linux-amd64 -D "$dir"
+cd "$dir"
+tar -xzf myresume-linux-amd64.tar.gz
+sha256sum -c SHA256SUMS
+echo "$sha"
+./myresume version
+./myresume --help
+```
+
+Gebruik voor Linux arm64 `myresume-linux-arm64` in beide bestandsnamen.
+Voor macOS kies je `myresume-darwin-amd64` of `myresume-darwin-arm64`
+en controleer je de checksum met `shasum -a 256 -c SHA256SUMS`.
+
 ## Projectopzet
 
 Volg de [Go-richtlijnen](https://go.dev/doc/modules/layout). Houd
@@ -75,9 +133,10 @@ Beschouw CLI-gedrag, configuratie, templatevelden en HTTP-routes als
 publieke afspraken. De voorgestelde startversie is `v0.1.0`.
 
 De [Release Please-configuratie](release-please-config.json) is voorbereiding.
-Er draait nog geen publicatieworkflow. Bij de start van CI hoort een
-release-PR met een gecontroleerde changelog. Gebruik de resulterende
-tag als bron voor alle distributies. Start GoReleaser vanuit dezelfde
+CI levert tijdelijke testbuilds zonder tags of releases. Bij de latere
+releaseautomatisering hoort een release-PR met gecontroleerde changelog.
+Gebruik de resulterende tag als bron voor alle distributies.
+Start GoReleaser vanuit dezelfde
 workflow na het aanmaken van de release, zodat publicatie niet afhankelijk
 is van een tweede workflow die op een automatisch aangemaakte tag triggert.
 Zie de [roadmap](ROADMAP.md) voor de distributiekanalen en controles.
