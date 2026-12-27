@@ -90,6 +90,18 @@ betekent dat het onderdeel nog niet is opgeleverd. Werk deze lijst bij zodra
 een keuze verandert of een functie is geverifieerd. Leg concrete wijzigingen
 en acceptatiecriteria per onderdeel vast in OpenSpec.
 
+### Parallel werken aan de MVP
+
+De checklist houdt de voortgang bij. Afhankelijkheden bepalen wat tegelijk kan.
+Volg bij het specificeren en implementeren de [afspraken voor agents](../AGENTS.md#parallel-agents).
+
+| Onderdeel | Wat kan parallel? | Wat moet vooraf vaststaan? |
+|---|---|---|
+| HTML-build en Chromium-installatie | Twee agents kunnen de voorstellen en later de implementaties onafhankelijk uitwerken. | HTML werkt zonder Chromium. Alleen `setup` mag Chromium downloaden. |
+| HTML-build | Eén agent verzorgt de CLI en opslag, een andere de renderer en het template. | Spreek af welke CV-gegevens de renderer ontvangt en hoe die HTML en fouten teruggeeft. |
+| Templateoverzicht en PDF-export | De voorstellen kunnen tegelijk worden geschreven. | Deel de zoekvolgorde voor templates. Voor PDF zijn ook de printweergave en de locatie van Chromium nodig. |
+| CLI-vlaggen | Werk elke vlag uit met de opdracht die de waarde gebruikt. | Koppel `--template` aan templatekeuze, `--format` aan formaatkeuze en `--port` aan de server. |
+
 ### 1. MVP — lokaal genereren en serveren
 
 - [x] Met `myresume version` de geïnstalleerde versie van de CLI tonen.
