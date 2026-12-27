@@ -202,6 +202,8 @@ met de URL een online gepubliceerd CV kan lezen.
       Start als gewone gebruiker, koppel CV-data alleen-lezen en test
       HTML en PDF zonder externe downloads. Controleer voor publicatie
       of herdistributie van de gekozen browserbuild is toegestaan.
+      De [runtimebuild en testworkflow](RUNTIME.md) zijn voorbereid.
+      De containerproef, distributiebeoordeling en publicatie staan nog open.
 
 ### Installatiebeheer na de MVP
 
