@@ -115,6 +115,23 @@ en `assets/logos/`. Standaard werkt `init` offline, maakt geen
 Git-repository aan en publiceert niets. Werk je in een bestaande Git-repository,
 controleer dan zelf de `.gitignore` voordat je persoonlijke gegevens toevoegt.
 
+## De werkmap controleren
+
+Voer `myresume doctor` uit in de werkmap of gebruik bijvoorbeeld
+`myresume doctor -c demo/config.yaml` vanuit de bovenliggende map.
+Het Engelse rapport toont de versie, configuratie, validatie van het
+standaard-CV, template, gekozen formaten en Chromium-installatie.
+De controle gebruikt dezelfde instellingen en omgevingsvariabelen als
+`myresume build` zonder argumenten en bereidt de uitvoer in het geheugen voor.
+
+De controle werkt offline, schrijft niets en start geen browser of server.
+Hij test geen schrijfrechten en maakt geen proef-PDF. Zonder intacte
+Chromium-installatie kiest automatische uitvoer alleen HTML. Voer
+`myresume setup` uit om PDF in te schakelen. Alleen een expliciete
+PDF-keuze maakt ontbrekend Chromium een fout. Bij een fout krijg je
+exitcode 1, een melding op stderr en `Skipped` bij afhankelijke controles.
+Het rapport blijft ook met `--quiet` op stdout staan.
+
 ## Meldingen en tips
 
 `init`, `build` en `serve` tonen hun overzicht op stderr. Zo kun je de
