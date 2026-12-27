@@ -4,7 +4,7 @@ Open de map `myresume` in VS Code. Houd persoonlijke CV's in een aparte
 werkmap. De applicatierepository bevat alleen fictieve voorbeelden en
 testgegevens. Controleer vóór elke commit de geselecteerde wijzigingen.
 
-## OpenSpec en Ponytail
+## OpenSpec, Ponytail en RTK
 
 Gebruik PowerShell 7.4 of hoger en Node.js vanaf 22.20.0 met npm.
 Voer vanuit de projectmap de volgende opdrachten uit.
@@ -32,6 +32,28 @@ of **Settings → Hooks** en geef alleen toestemming als je ze vertrouwt.
 De hooks gebruiken Node.js via `.codex/ponytail.cjs` en bewaren hun
 status in `.codex/.ponytail/`. Deze status blijft buiten Git.
 Installeer Ponytail niet ook als losse Codex-plugin om dubbele hooks te voorkomen.
+
+### Compacte uitvoer met RTK
+
+`./install.ps1` hergebruikt RTK 1.4.0 op PATH. Ontbreekt die versie, dan
+downloadt het script de [vastgelegde release](https://github.com/rtk-ai/rtk/releases/tag/v1.4.0),
+controleert de SHA-256 en installeert RTK in `tools/node_modules/.bin`.
+De download ondersteunt Windows x64 en Linux en macOS op x64 en arm64.
+Een bestaande installatie buiten het project blijft ongewijzigd.
+
+Vraag in Codex bijvoorbeeld `$rtk vat de Go-testresultaten samen`.
+De projectskill staat in [SKILL.md](../.agents/skills/rtk/SKILL.md).
+Je kunt de opdrachten ook zelf uitvoeren.
+
+```powershell
+rtk --version
+rtk git status
+rtk go test ./...
+```
+
+Het script activeert geen automatische RTK-hook. Je kunt de melding
+over `rtk init -g` negeren. Gebruik gewone Git- en Go-opdrachten voor
+volledige uitvoer.
 
 ## Go en tests
 

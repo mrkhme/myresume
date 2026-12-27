@@ -24,6 +24,7 @@ try {
     Copy-Item node_modules/@dietrichgebert/ponytail/skills/ponytail* ../.agents/skills/ -Recurse -Force
 
     $bin = (Resolve-Path -LiteralPath 'node_modules/.bin').Path
+    & "$tools/install-rtk.ps1" -Bin $bin -TempDir $temp.FullName
     if (($env:PATH -split [IO.Path]::PathSeparator)[0] -ne $bin) {
         $env:PATH = $bin + [IO.Path]::PathSeparator + $env:PATH
     }
