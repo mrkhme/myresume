@@ -3,8 +3,8 @@
 [![CI](https://github.com/mrkhme/myresume/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mrkhme/myresume/actions/workflows/ci.yml)
 
 Met myresume ga je vanuit één CV-bestand verschillende CV's maken en
-publiceren. De eerste ontwikkelversie bevat de CLI-basis. Je kunt nu
-`myresume --help` en `myresume version` gebruiken. CV's inlezen, PDF's
+publiceren. Je kunt nu een persoonlijke werkmap inrichten met `myresume init`
+en de versie controleren met `myresume version`. CV's inlezen, PDF's
 genereren en een website serveren staan op de [roadmap](ROADMAP.md).
 
 ## Eerste installatie zonder Go
@@ -77,6 +77,28 @@ GOBIN="$HOME/.local/bin" go install github.com/mrkhme/myresume/cmd/myresume@main
 ```powershell
 & { $old = $env:GOBIN; try { $env:GOBIN = "$HOME\.local\bin"; go install github.com/mrkhme/myresume/cmd/myresume@main; if ($LASTEXITCODE -eq 0) { & "$env:GOBIN\myresume.exe" version } } finally { $env:GOBIN = $old } }
 ```
+
+## Een werkmap beginnen
+
+Kies één van deze opdrachten. Geef altijd een doelmap op. Gebruik een
+aparte persoonlijke map buiten de broncode van de applicatie.
+
+```sh
+myresume init ./my-cv
+myresume init .
+myresume init ./demo --example
+```
+
+De eerste opdracht maakt een werkmap met `config.yaml` en
+`master-resume.yaml`. Open het masterbestand en vul je gegevens in.
+De tweede opdracht vult de huidige map aan. De derde maakt een voorbeeld
+met fictieve gegevens. Ook met `--example` blijven bestaande bestanden
+ongewijzigd. Je kunt `init` herhalen om ontbrekende mappen terug te zetten.
+
+De werkmap bevat ook `resumes/`, `templates/`, `assets/images/`,
+`assets/logos/` en `dist/`. Initialisatie werkt offline, maakt geen
+Git-repository aan en publiceert niets. Een bestaande Git-repository
+blijft zelf verantwoordelijk voor het uitsluiten van persoonlijke bestanden.
 
 ## Gebruiken en bijwerken
 

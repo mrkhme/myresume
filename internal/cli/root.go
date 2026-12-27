@@ -34,7 +34,7 @@ func Run(args []string, stdout, stderr io.Writer, build BuildInfo) int {
 		logger.Debug("Running command", "command", cmd.CommandPath())
 		return nil
 	}
-	root.AddCommand(versionCommand(build))
+	root.AddCommand(initCommand(), versionCommand(build))
 	root.SetArgs(append([]string{}, args...))
 	root.SetOut(stdout)
 	root.SetErr(stderr)

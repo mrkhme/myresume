@@ -26,6 +26,7 @@ func TestExecutable(t *testing.T) {
 		{"--help", 0, "myresume"},
 		{"version", 0, "myresume dev"},
 		{"bad-command", 1, "bad-command"},
+		{"init", 1, "init <directory>"},
 	} {
 		t.Run(tc.arg, func(t *testing.T) {
 			cmd := exec.Command(exe, tc.arg)
@@ -49,4 +50,46 @@ func TestExecutable(t *testing.T) {
 			}
 		})
 	}
+
+	for _, target := range []string{".", "my cv"} {
+		t.Run("init "+target, func(t *testing.T) {
+			cwd, home := t.TempDir(), t.TempDir()
+			cmd := exec.Command(exe, "init", target, "--example")
+			cmd.Dir = cwd
+			cmd.Env = append(os.Environ(), "HOME="+home, "USERPROFILE="+home)
+			var diag strings.Builder
+			cmd.Stderr = &diag
+			out, err := cmd.Output()
+			if err != nil || diag.Len() != 0 || !strings.Contains(string(out), target) {
+				t.Fatalf("init: %v %s %s", err, out, diag.String())
+			}
+			data, err := os.ReadFile(filepath.Join(cwd, target, "master-resume.yaml"))
+			if err != nil || !strings.Contains(string(data), "Alex Example") {
+				t.Fatalf("CV: %s %v", data, err)
+			}
+			if files, err := os.ReadDir(home); err != nil || len(files) != 0 {
+				t.Fatalf("home: %v %v", files, err)
+			}
+		})
+	}
+
+	t.Run("invalid workspace config", func(t *testing.T) {
+		cwd := t.TempDir()
+		path := filepath.Join(cwd, "config.yaml")
+		const invalid = "broken: ["
+		if err := os.WriteFile(path, []byte(invalid), 0600); err != nil {
+			t.Fatal(err)
+		}
+		for _, arg := range []string{"--help", "version"} {
+			cmd := exec.Command(exe, arg)
+			cmd.Dir = cwd
+			if out, err := cmd.CombinedOutput(); err != nil || !strings.Contains(string(out), "myresume") {
+				t.Fatalf("%s: %v %s", arg, err, out)
+			}
+		}
+		data, err := os.ReadFile(path)
+		if err != nil || string(data) != invalid {
+			t.Fatal("config modified")
+		}
+	})
 }

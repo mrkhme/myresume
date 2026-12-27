@@ -15,7 +15,7 @@ func invoke(args ...string) (int, string, string) {
 func TestHelp(t *testing.T) {
 	for _, args := range [][]string{{}, {"-h"}, {"--help"}} {
 		code, out, diag := invoke(args...)
-		for _, want := range []string{"version", "--verbose", "--quiet", "--no-color"} {
+		for _, want := range []string{"init", "version", "--verbose", "--quiet", "--no-color"} {
 			if !strings.Contains(out, want) {
 				t.Errorf("%v: help missing %q", args, want)
 			}
