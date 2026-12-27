@@ -16,8 +16,8 @@ import (
 // Load reads exactly one object, without applying schema defaults or corrections.
 func Load(path string) (map[string]any, error) {
 	ext := strings.ToLower(filepath.Ext(path))
-	if ext != ".yaml" && ext != ".yml" && ext != ".json" && ext != ".md" {
-		return nil, fmt.Errorf("%s: expected .yaml, .yml, .json or .md", path)
+	if ext != ".yaml" && ext != ".yml" && ext != ".json" {
+		return nil, fmt.Errorf("%s: expected .yaml, .yml or .json", path)
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -29,8 +29,6 @@ func Load(path string) (map[string]any, error) {
 	var value any
 	if ext == ".json" {
 		value, err = readJSON(data)
-	} else if ext == ".md" {
-		value, err = readMarkdown(data)
 	} else {
 		value, err = readYAML(data)
 	}

@@ -7,7 +7,7 @@ Met één lokale opdracht kan een gebruiker een gevalideerd CV offline omzetten 
 ## Requirements
 
 ### Requirement: Eén CV bouwen
-`myresume build [bestand]` MUST de werkmapconfiguratie laden en precies één YAML-, JSON- of Markdown-bron offline valideren tegen JSON Resume 1.11.0. Een expliciet pad vervangt alleen de bron. Zonder argument geldt `resume.default`.
+`myresume build [bestand]` MUST de werkmapconfiguratie laden en precies één YAML- of JSON-bron offline valideren tegen JSON Resume 1.11.0. Een expliciet pad vervangt alleen de bron. Zonder argument geldt `resume.default`.
 
 #### Scenario: Los bestand
 - **WHEN** iemand zonder configuratie of masterbestand `myresume build ander.json --format html` uitvoert met een geldig CV
@@ -22,8 +22,8 @@ Met één lokale opdracht kan een gebruiker een gevalideerd CV offline omzetten 
 - **THEN** stopt de opdracht met een fout vóór het schrijven
 
 #### Scenario: Zelfstandig profiel
-- **WHEN** iemand zonder configuratie een geldig Markdown-bestand bouwt met `build cv.md --format html`
-- **THEN** verschijnt de hoofdtekst met Markdown-opmaak in de profielsectie van het ingebouwde template
+- **WHEN** iemand `build cv.md --format html` voor een zelfstandig Markdown-profiel uitvoert met een bestaande pagina en een geldige standaardbron
+- **THEN** faalt de build zonder de standaardbron te gebruiken of de pagina te wijzigen
 
 ### Requirement: HTML-uitvoer
 Als HTML is gekozen MUST de opdracht `index.html` in `output.directory` genereren, de map zo nodig aanmaken en bij succes met code 0 eindigen.
@@ -40,7 +40,7 @@ Voor `templates.default` MUST de eerste beschikbare `<naam>/index.html` winnen i
 - **THEN** gebruikt de build de werkmapversie en na verwijdering daarvan de gebruikersversie
 
 ### Requirement: CV weergeven
-Templates MUST het volledige gevalideerde document met originele veldnamen kunnen gebruiken. CV-tekst MUST standaard veilig als tekst verschijnen. Alleen expliciet gekozen Markdown en de hoofdtekst van een `.md`-bestand in het ingebouwde template krijgen Markdown-opmaak. Het ingebouwde `modern` MUST zelfstandig offline leesbaar zijn, ontbrekende secties weglaten en extra velden alleen tonen als het template ze expliciet gebruikt.
+Templates MUST het volledige gevalideerde document met originele veldnamen kunnen gebruiken. In HTML-templates MUST CV-tekst standaard veilig als tekst verschijnen. Daar geeft alleen expliciet gebruik van `markdown` een veld Markdown-opmaak. De functie `markdownSource` MUST ontbreken. Het ingebouwde `modern` MUST zelfstandig offline leesbaar zijn, ontbrekende secties weglaten en extra velden alleen tonen als het template ze expliciet gebruikt.
 
 #### Scenario: Voorbeeld bekijken
 - **WHEN** iemand in een schone omgeving na `init . --example` `build --format html` uitvoert
@@ -49,6 +49,14 @@ Templates MUST het volledige gevalideerde document met originele veldnamen kunne
 #### Scenario: Eigen velden
 - **WHEN** een eigen template tekst uit `custom` en een extra veld bij een werkervaring opneemt
 - **THEN** verschijnen beide waarden en wordt HTML in de tekst geen actieve opmaak
+
+#### Scenario: Opmaak van profieltekst
+- **WHEN** de profieltekst in YAML of JSON twee sterretjes voor en na Go bevat
+- **THEN** toont modern de sterretjes letterlijk en toont een HTML-template met `{{markdown .basics.summary}}` het woord vet
+
+#### Scenario: Oud lokaal template
+- **WHEN** iemand een HTML-template met `{{if markdownSource}}` gebruikt
+- **THEN** meldt de build een templatefout en blijft de vorige pagina behouden
 
 ### Requirement: Fouten zonder gedeeltelijk resultaat
 Bij fouten MUST de CLI een niet-nulcode geven, stdout leeg laten en de oorzaak zonder persoonlijke veldwaarden op stderr melden. Een mislukte build MUST de vorige pagina behouden en geen gedeeltelijke pagina achterlaten.

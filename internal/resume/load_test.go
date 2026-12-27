@@ -76,19 +76,14 @@ custom:
 	}
 }
 
-func TestMarkdown(t *testing.T) {
-	for _, header := range []string{"", "---\r\nbasics: {name: Example}\r\ncustom: {team: Test}\r\n---\r\n"} {
-		doc, err := Load(writeCV(t, "cv.MD", header+"**Go**\n"))
-		if err != nil || Validate(doc) != nil || doc["basics"].(map[string]any)["summary"] != "**Go**\n" {
-			t.Fatal(doc, err)
-		}
-		if header != "" && (doc["basics"].(map[string]any)["name"] != "Example" || doc["custom"].(map[string]any)["team"] != "Test") {
-			t.Fatal(doc)
-		}
-	}
-	for _, raw := range []string{"---\nsecret", "---\nbasics: secret\n---\nbody", "---\nbasics: {summary: secret}\n---\nbody", "---\na: secret\na: secret\n---\nbody", "---\n{}\n---\n ", "\xff"} {
-		if _, err := Load(writeCV(t, "cv.md", raw)); err == nil || strings.Contains(err.Error(), "secret") {
-			t.Errorf("unexpected error %v", err)
+func TestRejectMarkdown(t *testing.T) {
+	for _, name := range []string{"cv.md", "cv.MD"} {
+		for _, header := range []string{"", "---\nbasics: {name: secret}\n---\n"} {
+			path := writeCV(t, name, header+"**private**")
+			_, err := Load(path)
+			if err == nil || !strings.Contains(err.Error(), path) || !strings.Contains(err.Error(), ".yaml, .yml or .json") || strings.Contains(err.Error(), "secret") || strings.Contains(err.Error(), "private") {
+				t.Errorf("%s: %v", name, err)
+			}
 		}
 	}
 }

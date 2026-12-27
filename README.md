@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/mrkhme/myresume/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mrkhme/myresume/actions/workflows/ci.yml)
 
-Met myresume beheer je CV's in YAML, JSON of [Markdown](docs/TEMPLATES.md). Controleer een CV, maak
+Met myresume beheer je CV's in YAML of JSON. Controleer een CV, maak
 HTML en PDF of publiceer meerdere versies tegelijk op een lokale server.
 
 ## Eerste installatie zonder Go
@@ -164,6 +164,21 @@ in beide gevallen in `style.css`.
 Met `myresume site --output website` exporteer je één CV naar een nieuwe
 map met `index.html` en de lokale bestanden die het template via de
 hulpfuncties gebruikt. Zie [statische export](docs/SITE.md).
+
+### Migratie naar YAML
+
+Gebruik je nog een `.md` als CV-bron? Bewaar het origineel, neem de YAML-kop
+zonder scheidingsregels over in `cv.yaml` en zet de tekst onder `summary`.
+
+```yaml
+basics:
+  name: Alex Example
+  summary: |
+    Ik ontwikkel **websites** en schrijf *documentatie*.
+```
+
+Pas de bronpaden in de configuratie, publicaties en scripts aan. Controleer
+met `myresume validate --all` en [werk oude templates bij](docs/TEMPLATES.md).
 
 ## Configuratie
 

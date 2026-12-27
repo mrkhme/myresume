@@ -217,7 +217,7 @@ met de URL een online gepubliceerd CV kan lezen.
       herbruikbare HTML-componenten voor web en afdruk. Met `--flat` staat
       alle HTML in `index.html`. Beide varianten krijgen een aparte
       `style.css` en genereren geen `print.html`.
-- [x] [Markdown](TEMPLATES.md#markdown) als zelfstandig invoerformaat en binnen tekstvelden ondersteunen.
+- [x] [Markdown in tekstvelden](TEMPLATES.md#van-markdown-invoer-naar-yaml) van YAML en JSON ondersteunen.
 - [ ] Meerdere ingebouwde templates aanbieden en templates via de CLI beheren.
 - [ ] Templates uit een externe Git-repository selecteren en een versie vastzetten.
 - [ ] De lokale preview in de browser automatisch verversen na wijzigingen.

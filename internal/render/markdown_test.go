@@ -30,7 +30,7 @@ func TestMarkdownTemplates(t *testing.T) {
 	for _, name := range []string{"index.html", "print.html"} {
 		put(t, filepath.Join(dir, "brief", name), `{{markdown .basics.summary}} {{.basics.summary}}`)
 	}
-	for _, src := range []string{"cv.yaml", "cv.md"} {
+	for _, src := range []string{"cv.yaml", "cv.json"} {
 		s, err := Prepare("brief", dir, src, doc)
 		if err != nil {
 			t.Fatal(err)
@@ -41,7 +41,7 @@ func TestMarkdownTemplates(t *testing.T) {
 			}
 		}
 		s, err = Prepare("modern", dir, src, doc)
-		if err != nil || strings.Contains(string(s.HTML), "<strong>Go</strong>") != (src == "cv.md") {
+		if err != nil || !strings.Contains(string(s.HTML), "**Go**") || strings.Contains(string(s.HTML), "<strong>Go</strong>") {
 			t.Fatal(src, err)
 		}
 	}

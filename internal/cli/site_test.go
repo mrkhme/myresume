@@ -11,7 +11,7 @@ func TestSite(t *testing.T) {
 	buildFixture(t)
 	buildFile(t, "config.yaml", "output: {formats: [pdf]}\n")
 	buildFile(t, "master-resume.yaml", "basics: {name: Example}")
-	buildFile(t, "cv.md", "---\nbasics: {image: photo.png}\n---\n**Go**")
+	buildFile(t, "cv.yaml", "basics: {image: photo.png, summary: '**Go**'}")
 	buildFile(t, "templates/own/index.html", `<link href="{{style "cv.css"}}"><img src="{{image .basics.image}}">{{markdown .basics.summary}}`)
 	buildFile(t, "templates/own/print.html", "{{")
 	buildFile(t, "templates/own/cv.css", "body {color: red}")
@@ -20,7 +20,7 @@ func TestSite(t *testing.T) {
 		t.Fatal(code, out, diag)
 	}
 	checkPage(t, "web/index.html", "Example")
-	if code, out, diag := invoke("site", "cv.md", "--template", "own", "--output", "new/site", "--quiet"); code != 0 || out != "" {
+	if code, out, diag := invoke("site", "cv.yaml", "--template", "own", "--output", "new/site", "--quiet"); code != 0 || out != "" {
 		t.Fatal(code, out, diag)
 	}
 	moved := filepath.Join(t.TempDir(), "moved")
@@ -39,7 +39,7 @@ func TestSite(t *testing.T) {
 		t.Fatal(entries, err)
 	}
 	buildFile(t, "templates/own/index.html", `{{asset "missing.png"}}`)
-	for _, args := range [][]string{{"site"}, {"site", "--output", " "}, {"site", "cv.md", "--output", "web"}, {"site", "cv.md", "--template", "own", "--output", "bad"}, {"site", "missing.yaml", "--output", "bad"}} {
+	for _, args := range [][]string{{"site"}, {"site", "--output", " "}, {"site", "cv.yaml", "--output", "web"}, {"site", "cv.yaml", "--template", "own", "--output", "bad"}, {"site", "missing.yaml", "--output", "bad"}} {
 		if code, out, diag := invoke(args...); code == 0 || out != "" || diag == "" {
 			t.Fatal(args, code, out, diag)
 		}
