@@ -137,9 +137,10 @@
     },
     {
       "label": "OpenSpec: valideer",
-      "type": "shell",
-      "command": "openspec",
+      "type": "process",
+      "command": "node",
       "args": [
+        "${workspaceFolder}/tools/node_modules/@fission-ai/openspec/bin/openspec.js",
         "validate",
         "--all",
         "--strict"

@@ -4,6 +4,35 @@ Open de map `myresume` in VS Code. Houd persoonlijke CV's in een aparte
 werkmap. De applicatierepository bevat alleen fictieve voorbeelden en
 testgegevens. Controleer vóór elke commit de geselecteerde wijzigingen.
 
+## OpenSpec en Ponytail
+
+Gebruik PowerShell 7.4 of hoger en Node.js vanaf 22.20.0 met npm.
+Voer vanuit de projectmap de volgende opdrachten uit.
+
+```powershell
+./install.ps1
+openspec validate --all --strict
+```
+
+Het installatiescript gebruikt `npm ci` en `tools/package-lock.json`.
+Je kunt het opnieuw uitvoeren om de vastgelegde versies te herstellen.
+Het script vervangt `tools/node_modules` en vernieuwt de OpenSpec- en
+Ponytail-skills in `.agents/skills`. Het installeert geen Codex CLI.
+Het commando `openspec` werkt in de huidige PowerShell-sessie en in nieuwe
+VS Code-terminals van dit project. Gebruik in andere terminals vanuit de
+projectmap `./tools/node_modules/.bin/openspec`. De VS Code-taak
+**OpenSpec: valideer** gebruikt dezelfde lokale CLI.
+
+Open een nieuwe Codex-sessie in de projectmap en roep bijvoorbeeld
+`$ponytail` of `$ponytail-review` aan. Dit werkt met je gewone Codex-account.
+
+Start Codex vanuit de hoofdmap van het vertrouwde project. Codex leest
+de drie Ponytail-hooks uit `.codex/hooks.json`. Controleer ze via `/hooks`
+of **Settings → Hooks** en geef alleen toestemming als je ze vertrouwt.
+De hooks gebruiken Node.js via `.codex/ponytail.cjs` en bewaren hun
+status in `.codex/.ponytail/`. Deze status blijft buiten Git.
+Installeer Ponytail niet ook als losse Codex-plugin om dubbele hooks te voorkomen.
+
 ## Go en tests
 
 Gebruik Go 1.27 met de laatste patch. Bouw vanuit de repository en open

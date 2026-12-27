@@ -18,6 +18,13 @@
 # Build- en testuitvoer
 /bin/
 /dist/
+/tools/node_modules/
+/.codex/.ponytail/
+/.agents/skills/.openspec-target
+/.agents/skills/openspec/
+/.agents/skills/openspec-*/
+/.agents/skills/ponytail/
+/.agents/skills/ponytail-*/
 /myresume
 /myresume.exe
 *.test

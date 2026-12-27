@@ -1,0 +1,8 @@
+{
+  "name": "myresume-tools",
+  "private": true,
+  "dependencies": {
+    "@dietrichgebert/ponytail": "https://codeload.github.com/DietrichGebert/ponytail/tar.gz/c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+    "@fission-ai/openspec": "2.4.2"
+  }
+}

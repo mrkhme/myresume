@@ -7,6 +7,15 @@
     }
   },
   "git.enableSmartCommit": false,
+  "terminal.integrated.env.windows": {
+    "PATH": "${workspaceFolder}\\tools\\node_modules\\.bin;${env:PATH}"
+  },
+  "terminal.integrated.env.linux": {
+    "PATH": "${workspaceFolder}/tools/node_modules/.bin:${env:PATH}"
+  },
+  "terminal.integrated.env.osx": {
+    "PATH": "${workspaceFolder}/tools/node_modules/.bin:${env:PATH}"
+  },
   "github.copilot.chat.commitMessageGeneration.instructions": [
     {
       "file": ".github/commit-instructions.md"

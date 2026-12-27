@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [{
+      "matcher": "startup|resume|clear|compact",
+      "hooks": [{ "type": "command", "command": "node .codex/ponytail.cjs activate", "timeout": 15 }]
+    }],
+    "SubagentStart": [{
+      "hooks": [{ "type": "command", "command": "node .codex/ponytail.cjs subagent", "timeout": 15 }]
+    }],
+    "UserPromptSubmit": [{
+      "hooks": [{ "type": "command", "command": "node .codex/ponytail.cjs mode-tracker", "timeout": 15 }]
+    }]
+  }
+}
