@@ -6,15 +6,32 @@ testgegevens. Controleer vóór elke commit de geselecteerde wijzigingen.
 
 ## Go en tests
 
-Gebruik Go 1.27 met de laatste patch. De module is aangemaakt. Tot er
-Go-packages zijn, werken de modulecontroles en de Docker-ontwikkelomgeving.
-De build- en testtaken zijn voorbereid voor de eerste implementatie.
+Gebruik Go 1.27 met de laatste patch. Bouw vanuit de repository en open
+de hulp. Onder Windows is de bestandsnaam `myresume.exe`.
+
+```sh
+go build -o bin/ ./cmd/myresume
+./bin/myresume --help
+```
+
+Zonder releasegegevens toont `./bin/myresume version` de versie `dev`.
+Test de drie linkervariabelen met een aparte voorbeeldbuild in Bash of
+PowerShell. Vervang op Windows de uitvoernaam in beide regels door
+`bin/example.exe` (met `./` bij het uitvoeren).
+
+```sh
+go build -o bin/example -ldflags "-X main.version=v0.1.0 -X main.commit=abc1234 -X main.date=2026-12-27T12:00:00Z" ./cmd/myresume
+./bin/example version
+```
+
+Controleer de module en de ontwikkelomgeving met Docker.
 
 ```sh
 go mod verify
 go mod tidy -diff
 docker build --target dev -t myresume:dev .
 docker run --rm --network none myresume:dev
+docker run --rm --network none myresume:dev go test -race -count=1 ./...
 ```
 
 In VS Code vind je de taken via **Tasks → Run Task**. De standaardbuild

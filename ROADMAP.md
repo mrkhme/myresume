@@ -92,7 +92,7 @@ en acceptatiecriteria per onderdeel vast in OpenSpec.
 
 ### 1. MVP — lokaal genereren en serveren
 
-- [ ] Met `myresume version` de geïnstalleerde versie van de CLI tonen.
+- [x] Met `myresume version` de geïnstalleerde versie van de CLI tonen.
 
 - [ ] Met `myresume init <map>` een persoonlijke werkmap initialiseren.
       Vereis precies één doelpad. Gebruik `myresume init .` voor de huidige
