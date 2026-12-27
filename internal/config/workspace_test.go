@@ -1,0 +1,159 @@
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/mrkhme/myresume/internal/workspace"
+)
+
+func cleanEnv(t *testing.T) {
+	t.Helper()
+	var w Workspace
+	for key := range w.options() {
+		t.Setenv("MYRESUME_"+strings.ToUpper(strings.ReplaceAll(key, ".", "_")), "")
+	}
+}
+
+func writeConfig(t *testing.T, dir, content string) string {
+	t.Helper()
+	path := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(path, []byte(content), 0600); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestDefaults(t *testing.T) {
+	cleanEnv(t)
+	parent := t.TempDir()
+	writeConfig(t, parent, "invalid: true")
+	dir := filepath.Join(parent, "child")
+	if err := os.Mkdir(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(dir, "config.yaml", nil); !os.IsNotExist(err) {
+		t.Fatalf("explicit: %v", err)
+	}
+	w, err := Load(dir, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w.Version != 1 || w.Resume.Default != filepath.Join(dir, "master-resume.yaml") || w.Templates.Default != "modern" || w.Templates.Directory != filepath.Join(dir, "templates") || w.Output.Directory != filepath.Join(dir, "dist") || !reflect.DeepEqual(w.Output.Formats, []string{"html", "pdf"}) || w.Server.Port != 8080 || w.Server.Host != "127.0.0.1" || !w.Server.Cache || len(w.Publications) != 0 {
+		t.Fatalf("defaults: %+v", w)
+	}
+	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
+		t.Fatal("load wrote files")
+	}
+	if err := workspace.Init(dir, false); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load(dir, "", nil)
+	if err != nil || !reflect.DeepEqual(w, got) {
+		t.Fatalf("generated config: %+v %v", got, err)
+	}
+}
+
+func TestInvalidConfig(t *testing.T) {
+	cleanEnv(t)
+	dir := t.TempDir()
+	for _, tc := range []struct{ input, key string }{
+		{"bad: [", ""}, {"---\nversion: 1\n---\nversion: 1", "document"},
+		{"version: 2", "version"}, {"version: '1'", "version"}, {"other: {}", "other"},
+		{"server: {prot: 80}", "server.prot"}, {"server: []", "server"},
+		{"server: {port: 0}", "server.port"}, {"server: {port: 65536}", "server.port"}, {"server: {port: '80'}", "server.port"},
+		{"server: {cache: 'false'}", "server.cache"}, {"server: {cache: null}", "server.cache"},
+		{"resume: {default: 1}", "resume.default"}, {"templates: {default: ''}", "templates.default"},
+		{"output: {formats: []}", "output.formats"}, {"output: {formats: [pdf, docx]}", "output.formats[1]"},
+		{"publications: {}", "publications"}, {"publications: [{path: /}]", "publications[0].resume"},
+		{"publications: [{resume: data.yaml}]", "publications[0].path"},
+		{"publications: [{path: /, resume: a, foo: 2}]", "publications[0].foo"},
+	} {
+		t.Run(tc.input, func(t *testing.T) {
+			path := writeConfig(t, dir, tc.input)
+			_, err := Load(dir, "", map[string]string{"server.port": "9000"})
+			if err == nil || !strings.Contains(err.Error(), path) || !strings.Contains(err.Error(), tc.key) {
+				t.Errorf("want %s and %s, got %v", path, tc.key, err)
+			}
+		})
+	}
+}
+
+func TestPrecedence(t *testing.T) {
+	cleanEnv(t)
+	dir := t.TempDir()
+	const data = `templates:
+  default: local
+server:
+  cache: false
+publications:
+  - path: /
+    resume: cv.yaml
+  - path: /developer
+    resume: resumes/dev.yaml
+    template: custom
+`
+	path := writeConfig(t, dir, data)
+	check := func(options map[string]string, first, second string, cache bool) {
+		t.Helper()
+		w, err := Load(dir, "", options)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(w.Publications) != 2 || w.Publications[0].Template != first || w.Publications[1].Template != second || w.Server.Cache != cache {
+			t.Errorf("%+v", w)
+		}
+	}
+	check(nil, "local", "custom", false)
+	t.Setenv("MYRESUME_TEMPLATES_DEFAULT", "env")
+	t.Setenv("MYRESUME_SERVER_CACHE", "true")
+	check(nil, "env", "env", true)
+	check(map[string]string{"templates.default": "flag", "server.cache": "false"}, "flag", "flag", false)
+	check(nil, "env", "env", true)
+	if b, err := os.ReadFile(path); err != nil || string(b) != data {
+		t.Fatal("configuration changed")
+	}
+}
+
+func TestPaths(t *testing.T) {
+	cleanEnv(t)
+	cwd := t.TempDir()
+	dir := filepath.Join(cwd, "cv")
+	if err := os.Mkdir(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	file := writeConfig(t, dir, `resume:
+  default: resumes/dev.yaml
+templates:
+  directory: themes
+output:
+  directory: generated
+  formats: [pdf]
+server:
+  host: localhost
+  port: 9000
+publications:
+  - path: /developer
+    resume: resumes/dev.yaml
+`)
+	w, err := Load(cwd, "cv/config.yaml", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w.Resume.Default != filepath.Join(dir, "resumes/dev.yaml") || w.Publications[0].Resume != w.Resume.Default || w.Publications[0].Path != "/developer" || w.Templates.Directory != filepath.Join(dir, "themes") || w.Output.Directory != filepath.Join(dir, "generated") || w.Server.Port != 9000 || !reflect.DeepEqual(w.Output.Formats, []string{"pdf"}) {
+		t.Fatalf("%+v", w)
+	}
+	t.Setenv("MYRESUME_TEMPLATES_DIRECTORY", "shared")
+	t.Setenv("MYRESUME_SERVER_PORT", "7777")
+	out := t.TempDir()
+	w, err = Load(cwd, file, map[string]string{"resume.default": "other.yaml", "output.directory": out, "output.formats": "html,pdf"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w.Resume.Default != filepath.Join(cwd, "other.yaml") || w.Templates.Directory != filepath.Join(cwd, "shared") || w.Output.Directory != out || w.Server.Port != 7777 || len(w.Output.Formats) != 2 {
+		t.Fatalf("%+v", w)
+	}
+}

@@ -97,8 +97,52 @@ ongewijzigd. Je kunt `init` herhalen om ontbrekende mappen terug te zetten.
 
 De werkmap bevat ook `resumes/`, `templates/`, `assets/images/`,
 `assets/logos/` en `dist/`. Initialisatie werkt offline, maakt geen
-Git-repository aan en publiceert niets. Een bestaande Git-repository
-blijft zelf verantwoordelijk voor het uitsluiten van persoonlijke bestanden.
+Git-repository aan en publiceert niets. Werk je in een bestaande Git-repository,
+controleer dan zelf de `.gitignore` voordat je persoonlijke gegevens toevoegt.
+
+## Configuratie
+
+Een nieuwe `config.yaml` bevat alleen `version: 1`. De configuratielezer
+vult de overige waarden aan. Dit zijn de standaardinstellingen.
+
+```yaml
+version: 1
+resume:
+  default: master-resume.yaml
+templates:
+  default: modern
+  directory: templates
+output:
+  directory: dist
+  formats: [html, pdf]
+server:
+  host: 127.0.0.1
+  port: 8080
+  cache: true
+publications: []
+```
+
+Je kunt een bron en template per publicatie voorbereiden. Het veld
+`template` is optioneel. Het volgende voorbeeld verwijst naar een
+zelfstandig CV in de werkmap.
+
+```yaml
+publications:
+  - path: /developer
+    resume: resumes/dev.yaml
+    template: custom
+```
+
+De lezer kiest per instelling eerst een expliciete CLI-waarde, daarna
+een omgevingsvariabele zoals `MYRESUME_TEMPLATES_DEFAULT`, de publicatie,
+de werkmap en ten slotte de standaardwaarde. Voor `MYRESUME_OUTPUT_FORMATS`
+scheid je formaten met komma's. Relatieve bestandspaden in de YAML beginnen
+bij de configuratiemap. Relatieve CLI- en omgevingspaden beginnen bij de
+map waar je de opdracht start.
+
+De lezer is voorbereid voor de komende opdrachten voor generatie en publicatie.
+`init` gebruikt altijd de vaste startstructuur en leest bestaande configuratie
+niet in. Hulp en versie-informatie blijven ook bij ongeldige YAML beschikbaar.
 
 ## Gebruiken en bijwerken
 

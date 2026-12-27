@@ -94,10 +94,12 @@ en acceptatiecriteria per onderdeel vast in OpenSpec.
 
 - [x] Met `myresume version` de geïnstalleerde versie van de CLI tonen.
 
-- [ ] Met `myresume init <map>` een persoonlijke werkmap initialiseren.
+- [x] Met `myresume init <map>` een persoonlijke werkmap initialiseren.
       Vereis precies één doelpad. Gebruik `myresume init .` voor de huidige
       map. Toon bij een ontbrekend pad de gebruiksinstructie, stop met een
       foutcode en maak geen bestanden of mappen aan.
+- [x] Werkmapconfiguratie intern laden en controleren. Test standaardwaarden,
+      overschrijvingen, publicaties en relatieve paden per bron.
 - [ ] Configuratie per aanroep kunnen overschrijven, bijvoorbeeld met
       `--template`, `--format` en `--port`. Zonder expliciete vlag blijft
       de geconfigureerde waarde gelden.
