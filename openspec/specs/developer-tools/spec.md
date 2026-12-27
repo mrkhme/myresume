@@ -1,0 +1,28 @@
+# developer-tools Specification
+
+## Purpose
+
+Ontwikkelaars kunnen OpenSpec, Ponytail en RTK per project gebruiken zonder hun persoonlijke agentconfiguratie te wijzigen.
+
+## Requirements
+
+### Requirement: Lokale ontwikkeltools
+De installatie MUST OpenSpec en de skills en hooks van Ponytail per project beschikbaar maken met vastgelegde versies, zonder Codex CLI te installeren.
+
+#### Scenario: Installatie herhalen
+- **WHEN** een ontwikkelaar het PowerShell-script tweemaal uitvoert
+- **THEN** werkt `openspec validate --all --strict` in dezelfde PowerShell-sessie en in nieuwe VS Code-terminals van het project
+- **AND** verwijst `.codex/hooks.json` naar werkende projecthooks voor SessionStart, SubagentStart en UserPromptSubmit
+- **AND** zijn de Ponytail-skills via `.agents/skills` beschikbaar voor een gewone Codex-sessie zonder aparte launcher
+- **AND** blijven de bestaande OpenSpec-configuratie, persoonlijke plugininstellingen en overige skills behouden
+
+### Requirement: Compacte uitvoer met RTK
+De installatie MUST de vastgelegde RTK-versie en de projectskill beschikbaar maken zonder globale installatie of automatische herschrijving van opdrachten.
+
+#### Scenario: Juiste versie aanwezig
+- **WHEN** de vereiste RTK-versie al op PATH staat
+- **THEN** gebruikt het script die versie zonder extra download
+
+#### Scenario: Versie ontbreekt of wijkt af
+- **WHEN** op een ondersteund platform de vereiste versie ontbreekt
+- **THEN** installeert het script RTK lokaal na controle van de vastgelegde SHA-256 en blijft een bestaande globale installatie intact
