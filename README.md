@@ -1,0 +1,100 @@
+# myresume
+
+[![CI](https://github.com/mrkhme/myresume/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mrkhme/myresume/actions/workflows/ci.yml)
+
+Met myresume ga je vanuit één CV-bestand verschillende CV's maken en
+publiceren. De eerste ontwikkelversie bevat de CLI-basis. Je kunt nu
+`myresume --help` en `myresume version` gebruiken. CV's inlezen, PDF's
+genereren en een website serveren staan op de [roadmap](ROADMAP.md).
+
+## Eerste installatie zonder Go
+
+1. Log in bij GitHub en open [CI voor main](https://github.com/mrkhme/myresume/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush).
+2. Open de laatste geslaagde **push** op `main`. Noteer de commit en download
+   onder **Artifacts** het bestand voor jouw systeem. Downloads blijven 14 dagen beschikbaar.
+3. Pak de zip uit in een lege map en open daar je terminal.
+   Laat de bestanden bij elkaar voor de controle van de checksum.
+
+| Systeem | Artifact |
+| --- | --- |
+| Windows x64 | `myresume-windows-amd64` |
+| Linux x64 | `myresume-linux-amd64` |
+| Linux ARM64 | `myresume-linux-arm64` |
+| macOS Apple Silicon | `myresume-darwin-arm64` |
+| macOS Intel | `myresume-darwin-amd64` |
+
+De volgende opdrachten controleren de checksum en installeren alleen voor je
+eigen account. Ze vervangen een eerdere handmatige installatie op dezelfde
+locatie. Vergelijk de commit uit `version` met die van de gekozen run.
+
+### Windows · PowerShell
+
+```powershell
+$ErrorActionPreference = 'Stop'
+if ((Get-FileHash .\myresume.exe -Algorithm SHA256).Hash -ne ((Get-Content .\SHA256SUMS -Raw).Split(' ')[0])) { throw 'Checksum wijkt af' }
+$dir = Join-Path $HOME '.local\bin'
+New-Item -ItemType Directory -Force -Path $dir | Out-Null
+Copy-Item .\myresume.exe -Destination $dir -Force
+& "$dir\myresume.exe" version
+```
+
+Voeg de map `%USERPROFILE%\.local\bin` eenmalig toe aan je gebruikersvariabele
+`Path` en open een nieuwe terminal. Voor alleen de huidige sessie volstaat
+`$env:Path = "$HOME\.local\bin;$env:Path"`.
+
+### Linux · Bash
+
+De tar.gz in de zip bewaart de uitvoerrechten. Voer dit uit in de uitgepakte map.
+
+```bash
+tar -xzf myresume-linux-*.tar.gz && sha256sum -c SHA256SUMS && install -Dm755 myresume "$HOME/.local/bin/myresume" && "$HOME/.local/bin/myresume" version
+```
+
+### macOS · Bash of zsh
+
+```bash
+tar -xzf myresume-darwin-*.tar.gz && shasum -a 256 -c SHA256SUMS && mkdir -p "$HOME/.local/bin" && install -m 755 myresume "$HOME/.local/bin/myresume" && "$HOME/.local/bin/myresume" version
+```
+
+Op Linux en macOS maakt `export PATH="$HOME/.local/bin:$PATH"` de opdracht
+direct beschikbaar. Zet die regel zo nodig ook in `~/.bashrc` of `~/.zshrc`.
+
+## In één regel installeren met Go
+
+Met [Go 1.27 of hoger](https://go.dev/dl/) kun je de broncode van `main`
+rechtstreeks installeren. Deze route bouwt zelf en kan dus een nieuwere
+commit ophalen dan de laatste geslaagde CI-run. Een lokale build toont
+`dev` en `unknown` voor de commit en bouwdatum.
+
+**Bash**
+
+```bash
+GOBIN="$HOME/.local/bin" go install github.com/mrkhme/myresume/cmd/myresume@main && "$HOME/.local/bin/myresume" version
+```
+
+**PowerShell**
+
+```powershell
+& { $old = $env:GOBIN; try { $env:GOBIN = "$HOME\.local\bin"; go install github.com/mrkhme/myresume/cmd/myresume@main; if ($LASTEXITCODE -eq 0) { & "$env:GOBIN\myresume.exe" version } } finally { $env:GOBIN = $old } }
+```
+
+## Gebruiken en bijwerken
+
+```sh
+myresume --help
+myresume version
+myresume version --verbose
+myresume version --check
+```
+
+Alleen `version --check` vraagt GitHub naar de laatste geslaagde CI-build
+op `main`. Bij een nieuwere commit krijg je een link naar de downloads.
+Een build zonder herkenbare commit toont alleen de laatst bekende build.
+De controle installeert niets. Zonder `--check` werkt `version` offline.
+
+Herhaal voor een update dezelfde installatiemethode. Sluit op Windows eerst
+een eventueel draaiende kopie. Er is nog geen officiële release, WinGet- of
+APT-pakket. De CLI downloadt zelf geen updates.
+
+De [ontwikkelhandleiding](DEVELOPMENT.md) beschrijft hoe je met de GitHub CLI
+een geslaagde build selecteert, de tests draait en zelf een binary bouwt.
