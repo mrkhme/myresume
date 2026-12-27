@@ -53,7 +53,7 @@ time { float: right; color: #4a665e; font-size: .87rem; margin: .15rem 0 0 1rem 
 <body>
 <main>
 <header>
-{{with .basics.image}}<img alt="" src="{{.}}">{{end}}
+{{with .basics.image}}{{with image .}}<img alt="" src="{{.}}">{{end}}{{end}}
 <small>Curriculum vitae</small>
 {{with .basics.name}}<h1>{{.}}</h1>{{end}}
 {{with .basics.label}}<div class="label">{{.}}</div>{{end}}

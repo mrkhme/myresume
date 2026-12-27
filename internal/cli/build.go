@@ -48,7 +48,7 @@ func runBuild(cmd *cobra.Command, args []string) error {
 	if err = resume.Validate(doc); err != nil {
 		return fmt.Errorf("%s: %w", source, err)
 	}
-	page, tmpl, err := render.HTML(w.Templates.Default, w.Templates.Directory, doc)
+	page, err := render.PrepareHTML(w.Templates.Default, w.Templates.Directory, source, doc)
 	if err != nil {
 		return err
 	}
@@ -56,7 +56,7 @@ func runBuild(cmd *cobra.Command, args []string) error {
 	if file == "" {
 		file = "config.yaml"
 	}
-	if err = writeOutput(target, page, source, file, tmpl); err != nil {
+	if err = writeOutput(target, page.HTML, append([]string{file}, page.Dependencies...)...); err != nil {
 		return err
 	}
 	if quiet, _ := cmd.Flags().GetBool("quiet"); !quiet {

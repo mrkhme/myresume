@@ -1,0 +1,17 @@
+<main>
+<header>
+<small>Curriculum vitae</small>
+<h1>Alex Example</h1>
+<div class="label">Software Engineer</div>
+<address></address>
+</header>
+<section><h2>Experience</h2><div>
+<article>
+<time>2024-01</time>
+<h3>Developer</h3>
+<div class="sub">Example Studio</div>
+</article>
+</div></section>
+</main>
+</body>
+</html>

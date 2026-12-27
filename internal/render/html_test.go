@@ -34,7 +34,8 @@ func TestLookup(t *testing.T) {
 	put(t, user, "user")
 	put(t, local, "local")
 	for _, tc := range []struct{ path, want string }{{local, "local"}, {user, "user"}, {"", "<!doctype html>"}} {
-		page, path, err := HTML("modern", dir, map[string]any{})
+		snapshot, err := PrepareHTML("modern", dir, "", map[string]any{})
+		page, path := snapshot.HTML, snapshot.TemplatePath
 		if err != nil || path != tc.path || !strings.HasPrefix(string(page), tc.want) {
 			t.Fatalf("path %q, err %v, want %q", path, err, tc.path)
 		}
@@ -49,15 +50,16 @@ func TestLookup(t *testing.T) {
 func TestRejectedTemplates(t *testing.T) {
 	isolate(t)
 	dir := t.TempDir()
-	for _, name := range []string{"", ".", "..", "../modern", `..\modern`, "x/y", dir, "unavailable", "C:relative"} {
-		if _, _, err := HTML(name, dir, nil); err == nil {
+	for _, name := range []string{"", ".", "..", "../modern", `..\modern`, "x/y", dir, "unavailable", "C:relative", "test\x1b"} {
+		if _, err := PrepareHTML(name, dir, "", nil); err == nil {
 			t.Errorf("accepted %q", name)
 		}
 	}
 	path := filepath.Join(dir, "modern", "index.html")
 	for _, src := range []string{"{{", "prefix {{index .private 100}}"} {
 		put(t, path, src)
-		page, _, err := HTML("modern", dir, map[string]any{"private": "secret"})
+		snap, err := PrepareHTML("modern", dir, "", map[string]any{"private": "secret"})
+		page := snap.HTML
 		if err == nil || strings.Contains(err.Error(), "secret") || page != nil {
 			t.Errorf("bad failure: %v %q", err, page)
 		}
@@ -69,7 +71,8 @@ func TestCustom(t *testing.T) {
 	dir := t.TempDir()
 	put(t, filepath.Join(dir, "brief", "index.html"), "<h1>{{.basics.name}}</h1>{{with .custom.motto}}<p>{{.}}</p>{{end}}{{range .work}}{{.team}}{{end}}")
 	doc := map[string]any{"basics": map[string]any{"name": "Sam"}, "custom": map[string]any{"motto": "<Go>"}, "work": []any{map[string]any{"team": "R&D"}}}
-	page, _, err := HTML("brief", dir, doc)
+	snap, err := PrepareHTML("brief", dir, "", doc)
+	page := snap.HTML
 	if err != nil || string(page) != "<h1>Sam</h1><p>&lt;Go&gt;</p>R&amp;D" {
 		t.Fatalf("%v %s", err, page)
 	}
@@ -78,7 +81,8 @@ func TestCustom(t *testing.T) {
 func TestModern(t *testing.T) {
 	isolate(t)
 	dir := t.TempDir()
-	empty, _, err := HTML("modern", dir, map[string]any{"basics": map[string]any{}})
+	initial, err := PrepareHTML("modern", dir, "", map[string]any{"basics": map[string]any{}})
+	empty := initial.HTML
 	if err != nil || bytes.Contains(empty, []byte("<section")) || bytes.Contains(empty, []byte("&lt;no value&gt;")) {
 		t.Fatalf("empty CV: %v %s", err, empty)
 	}
@@ -86,10 +90,11 @@ func TestModern(t *testing.T) {
 	for k, field := range map[string]string{"volunteer": "organization", "education": "institution", "awards": "title", "certificates": "issuer", "publications": "publisher", "skills": "name", "languages": "language", "interests": "name", "references": "reference", "projects": "name"} {
 		doc[k] = []any{map[string]any{field: "test-" + k}}
 	}
-	page, _, err := HTML("modern", dir, doc)
+	snap, err := PrepareHTML("modern", dir, "", doc)
 	if err != nil {
 		t.Fatal(err)
 	}
+	page := snap.HTML
 	for _, s := range []string{"Alex Example", "Software Engineer", "Example Studio", "Developer", "&lt;script&gt;", "<style>", "test-volunteer", "test-education", "test-awards", "test-certificates", "test-publications", "test-skills", "test-languages", "test-interests", "test-references", "test-projects"} {
 		if !bytes.Contains(page, []byte(s)) {
 			t.Errorf("missing %s", s)

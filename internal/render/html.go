@@ -10,45 +10,93 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode"
 )
 
 //go:embed modern/index.html
 var modern []byte
 
-// HTML returns a full page and the file used, or an empty path for modern.
-func HTML(name, directory string, doc map[string]any) ([]byte, string, error) {
-	data, path, err := lookup(name, directory)
-	if err != nil {
-		return nil, "", err
-	}
-	page, err := execute(name+"/index.html", data, doc)
-	return page, path, err
+// Snapshot holds ready-to-use pages and paths for changes that affect them.
+type Snapshot struct {
+	HTML, Print  []byte
+	TemplatePath string
+	Dependencies []string
 }
 
-func lookup(name, directory string) ([]byte, string, error) {
-	if !filepath.IsLocal(name) || name == "." || strings.ContainsAny(name, "/\\:") || strings.TrimSpace(name) != name {
-		return nil, "", fmt.Errorf("invalid template name %q", name)
+// PrepareHTML renders only the screen template.
+func PrepareHTML(name, directory, sourcePath string, doc map[string]any) (Snapshot, error) {
+	var s Snapshot
+	if sourcePath != "" {
+		s.Dependencies = append(s.Dependencies, sourcePath)
 	}
+	data, err := s.lookup(name, directory)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	s.HTML, err = s.execute(name+"/index.html", data, sourcePath, doc)
+	return s, err
+}
+
+// Prepare renders the screen and print versions of a validated CV.
+func Prepare(name, directory, sourcePath string, doc map[string]any) (Snapshot, error) {
+	s, err := PrepareHTML(name, directory, sourcePath, doc)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	s.Print = s.HTML
+	if s.TemplatePath != "" {
+		path := filepath.Join(filepath.Dir(s.TemplatePath), "print.html")
+		s.Dependencies = append(s.Dependencies, path)
+		data, err := os.ReadFile(path)
+		if errors.Is(err, os.ErrNotExist) {
+			return s, nil
+		}
+		if err != nil {
+			return Snapshot{}, err
+		}
+		s.Print, err = s.execute(name+"/print.html", data, sourcePath, doc)
+		if err != nil {
+			return Snapshot{}, err
+		}
+	}
+	return s, nil
+}
+
+func roots(directory string) []string {
 	roots := []string{directory}
 	if home, err := os.UserHomeDir(); err == nil {
 		roots = append(roots, filepath.Join(home, ".myresume", "templates"))
 	}
-	for _, root := range roots {
+	return roots
+}
+
+func validName(name string) bool {
+	return filepath.IsLocal(name) && name != "." && !strings.ContainsAny(name, "/\\:") &&
+		strings.TrimSpace(name) == name && strings.IndexFunc(name, unicode.IsControl) < 0
+}
+
+func (s *Snapshot) lookup(name, directory string) ([]byte, error) {
+	if !validName(name) {
+		return nil, fmt.Errorf("invalid template name %q", name)
+	}
+	for _, root := range roots(directory) {
 		path := filepath.Join(root, name, "index.html")
+		s.Dependencies = append(s.Dependencies, path)
 		data, err := os.ReadFile(path)
 		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}
-		return data, path, err
+		s.TemplatePath = path
+		return data, err
 	}
 	if name == "modern" {
-		return modern, "", nil
+		return modern, nil
 	}
-	return nil, "", fmt.Errorf("template %q not found", name)
+	return nil, fmt.Errorf("template %q not found", name)
 }
 
-func execute(name string, data []byte, doc map[string]any) ([]byte, error) {
-	t, err := template.New(name).Parse(string(data))
+func (s *Snapshot) execute(name string, data []byte, sourcePath string, doc map[string]any) ([]byte, error) {
+	t, err := template.New(name).Funcs(s.helpers(sourcePath)).Parse(string(data))
 	if err != nil {
 		return nil, fmt.Errorf("template %s: invalid syntax", name)
 	}
