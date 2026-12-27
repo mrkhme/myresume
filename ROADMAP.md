@@ -160,11 +160,12 @@ met de URL een online gepubliceerd CV kan lezen.
 - [x] GitHub Actions op Windows, Linux en macOS inrichten voor gofmt, go vet,
       modulecontrole, tests en builds. Draai racecontrole op Linux en toets
       dependencies met govulncheck. Controleer foutcodes en offline gedrag.
-- [ ] Vóór de eerste release in een eigen change `implement-self-update` een
-      expliciet `myresume update` uitwerken. Bepaal of een apart ontwikkelkanaal
-      gewenst is. Houd stabiele updates gescheiden van testbuilds, controleer
-      de herkomst en herstel de vorige versie bij fouten. Laat WinGet en APT
-      hun eigen installaties beheren.
+- [x] Met `myresume version --check` op verzoek de geïnstalleerde ontwikkelbuild
+      vergelijken met de laatste geslaagde push naar main. Toon bij een
+      nieuwere build een link. De CLI installeert zelf geen updates.
+- [ ] Bij de eerste release stabiele versies apart vergelijken. Laat WinGet
+      en APT hun eigen installaties bijwerken. Heroverweeg een eigen updater
+      alleen als handmatige installaties daar behoefte aan hebben.
 - [ ] Release Please een release-PR met changelog laten voorstellen op basis
       van Conventional Commits. Test de eerste versie en een vervolgversie.
 - [ ] GoReleaser de getagde CLI met versie, commit, bouwdatum en checksums
