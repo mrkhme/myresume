@@ -1,0 +1,263 @@
+# Roadmap voor myresume
+
+De CLI helpt je een master-CV te beheren, gerichte CV's te maken en meerdere
+versies tegelijk online te publiceren. Een eerste bruikbare versie moet lokaal
+kunnen draaien zonder externe diensten.
+
+## Vastgelegde keuzes
+
+- De CLI heet `myresume` (op Windows `myresume.exe`). De gebruiker beheert
+  het eigen CV. Eén werkmap bevat het master-CV van één persoon en kan
+  meerdere zelfstandige varianten en publicaties bevatten.
+- Eén installatie kan met verschillende onafhankelijke werkmappen werken.
+  Elke werkmap kan later aan een eigen Git-repository worden gekoppeld.
+- De gebruikersmap `~/.myresume/` bevat `bin/` voor de renderer, `cache/`
+  en gedeelde `templates/`. De persoonlijke werkmap bevat `config.yaml`,
+  `master-resume.yaml`, `resumes/`, `templates/`, `assets/` en `dist/`.
+
+- Go met Cobra voor de CLI en Viper voor de applicatieconfiguratie.
+- De gebruiker installeert en start één executable per platform. De CLI
+  beheert Chromium voor PDF-export, zonder handmatige installatie van een
+  browser, driver of pakketbeheerder. Alleen een expliciete installatieopdracht
+  mag afhankelijkheden downloaden. Ook een HTTP-verzoek mag dit nooit starten.
+- De MVP gebruikt alleen een werkmapconfiguratie. Per instelling geldt
+  de eerste opgegeven waarde in deze volgorde: expliciete CLI-vlag,
+  omgevingsvariabele met prefix `MYRESUME_`, publicatie, werkmap en
+  ingebouwde standaardwaarde. Overrides wijzigen geen bestanden.
+- Relatieve paden in `config.yaml` beginnen bij de map van dat bestand.
+  CLI-paden beginnen bij de huidige werkdirectory, CV-afbeeldingen bij
+  de map van het CV en templatebestanden bij de templatemap. Absolute
+  paden zijn ook toegestaan.
+- Alle CV-bestanden zijn gelijkwaardig. `resume.default` in `config.yaml`
+  bepaalt welk bestand een opdracht zonder expliciet bronbestand gebruikt,
+  bijvoorbeeld `master-resume.yaml`. Elk CV kan ook als bron dienen voor
+  toekomstige AI-functies.
+- Bij gelijke templatenamen wint de eerste overeenkomst in deze volgorde:
+  `./templates/` in de werkmap, `~/.myresume/templates/` en ten slotte
+  de via Go `embed` meegeleverde templates.
+- Templatebouwers hebben volledige vrijheid met HTML, CSS en Go-templates.
+  Het template bepaalt de vormgeving, sectievolgorde en weergave van
+  componenten. Via `config.yaml` en de CLI kies je een template. Voor
+  ontwerpwijzigingen pas je het template zelf aan. Er zijn geen
+  templatespecifieke instellingen in de applicatieconfiguratie of CLI.
+- De webversie gebruikt `index.html`. Voor PDF gebruikt de renderer
+  `print.html` als dat bestand bestaat en anders `index.html` met printstijlen.
+- JSON Resume met eigen uitbreidingen is het datamodel voor het master-CV
+  en snapshots. YAML en JSON gebruiken dezelfde structuur. Standaardvelden
+  volgen het officiële schema. Extra velden zijn geldig waar het schema ze
+  toestaat. Voor eigen uitbreidingen gebruiken we bij voorkeur `custom`.
+  De CLI verplaatst of corrigeert velden nooit automatisch bij validatie.
+- Een afgeleid CV is een **snapshot**. Het bevat de geselecteerde gegevens
+  en blijft zelfstandig leesbaar en bewerkbaar. Wijzigingen in het master-CV
+  veranderen bestaande snapshots en hun publicaties niet automatisch.
+- Eén `config.yaml` bevat ook de publicaties. Eén server kan verschillende
+  CV's aanbieden op eigen paden, zoals `/developer`, `/vacature-x` en een UUID.
+- De server genereert HTML bij het starten en een PDF bij de eerste aanvraag
+  per publicatie. Standaard leest `myresume serve` wijzigingen pas bij
+  een herstart in. Alleen `myresume serve --watch` bewaakt bestanden.
+- AI en vacatureanalyse komen later. Ook zonder AI blijft de volledige route
+  van een bestaand CV-bestand naar een publicatie bruikbaar.
+
+## Standaardgedrag van de MVP
+
+Een los CV kan zonder configuratiebestand worden gegenereerd. Het
+configuratieschema heeft standaard versie 1. De standaardbron is
+`master-resume.yaml`, het template `modern` en de lokale templatemap
+`templates/`. De build schrijft HTML en PDF naar `dist/`. De server
+luistert op `127.0.0.1:8080` met caching aan. Standaard is niets gepubliceerd.
+
+Voor publicatie volstaan `path` en `resume`. Een eigen `template` is optioneel.
+Publicaties krijgen geen apart naamveld. De CLI selecteert CV's op bestand.
+
+```yaml
+publications:
+  - path: /
+    resume: resumes/public.yaml
+  - path: /developer
+    resume: resumes/developer.yaml
+```
+
+Het publicatiepad levert HTML. Voorstel voor PDF-downloads: voeg
+`/download` toe aan het pad. Dit geeft `/download` bij de homepage en
+`/developer/download` bij de tweede publicatie. Lever de PDF als bijlage
+met een bestandsnaam die eindigt op `.pdf`. Zonder publicatie op `/`
+geven zowel de homepage als de bijbehorende download standaard 404.
+
+## Planning
+
+De fase-indeling en de precieze MVP-grens zijn voorstellen. Een open vakje
+betekent dat het onderdeel nog niet is opgeleverd. Werk deze lijst bij zodra
+een keuze verandert of een functie is geverifieerd. Leg concrete wijzigingen
+en acceptatiecriteria per onderdeel vast in OpenSpec.
+
+### 1. MVP — lokaal genereren en serveren
+
+- [ ] Met `myresume version` de geïnstalleerde versie van de CLI tonen.
+
+- [ ] Met `myresume init <map>` een persoonlijke werkmap initialiseren.
+      Vereis precies één doelpad. Gebruik `myresume init .` voor de huidige
+      map. Toon bij een ontbrekend pad de gebruiksinstructie, stop met een
+      foutcode en maak geen bestanden of mappen aan.
+- [ ] Configuratie per aanroep kunnen overschrijven, bijvoorbeeld met
+      `--template`, `--format` en `--port`. Zonder expliciete vlag blijft
+      de geconfigureerde waarde gelden.
+- [ ] YAML en JSON inlezen en valideren met fouten die het veld aanwijzen.
+- [ ] Alle toegestane extra velden, ook buiten `custom`, bij lezen en schrijven behouden
+      en toegankelijk maken voor templates.
+- [x] Het bestaande master-CV eenmalig omzetten naar JSON Resume en valideren.
+      Het origineel en de conversie blijven in de persoonlijke werkmap buiten
+      deze repository. Gebruik uitsluitend fictieve gegevens voor tests.
+- [ ] Een zelfstandig CV-bestand kunnen gebruiken zonder toegang tot het master-CV.
+- [ ] Laat `myresume validate [bestand]` en `myresume build [bestand]` per
+      aanroep één CV verwerken. Test dat zonder bestand de standaardbron
+      geldt en dat een expliciet bestand ook werkt als de standaardbron ontbreekt.
+- [ ] Met `myresume templates list` naam, versie en bron van templates tonen.
+- [ ] Een meegeleverde template en lokale templates kunnen kiezen, met een
+      standaardkeuze en een afwijkende keuze per publicatie.
+- [ ] HTML en PDF genereren voor één CV.
+- [ ] Het commando `myresume setup` haalt een vastgelegde Chromium-versie
+      op, controleert de download en installeert de renderer buiten de werkmap.
+      Bij een intacte installatie van de juiste versie slaat het de download over.
+- [ ] Zonder renderer blijven validatie en HTML werken. Laat PDF-export de
+      beheerder naar `myresume setup` verwijzen. Voorgesteld servergedrag bij
+      ontbrekende renderer: log de instructie en geef voor PDF HTTP 503 terug.
+- [ ] Test op een schoon systeem dat alleen setup afhankelijkheden downloadt
+      en dat PDF-export daarna met lokale bestanden offline werkt.
+- [ ] Met `--watch` wijzigingen in CV's, templates, stylesheets, afbeeldingen
+      en `config.yaml` detecteren. Vernieuw alleen de getroffen publicaties
+      en genereer hun PDF opnieuw bij de volgende aanvraag.
+- [ ] Test dat HTML en PDF zonder `--watch` dezelfde versie blijven tonen
+      tot de herstart, ook als de eerste PDF-aanvraag na een wijziging komt.
+- [ ] Test dat herhaalde PDF-aanvragen de cache gebruiken en dat opnieuw
+      ingelezen wijzigingen de bijbehorende cache ongeldig maken.
+- [ ] PDF-uitvoer testen met en zonder aparte `print.html`.
+- [ ] Alleen expliciet geconfigureerde CV's serveren. Ondersteun leesbare
+      paden en UUID-paden. Weiger bij het starten ook conflicten tussen
+      publicatiepaden en automatisch afgeleide downloadroutes.
+- [ ] Installatie, configuratie, voorbeeldbestanden en gebruik documenteren.
+
+**Praktijktest voor de MVP**
+
+Maak twee zelfstandige YAML-bestanden, genereer HTML en PDF en serveer beide
+CV's tegelijk op verschillende paden. Wijzig het master-CV en controleer dat
+beide snapshots ongewijzigd blijven. Controleer ook dat bezoekers het
+masterbestand en de configuratie niet via de server kunnen opvragen.
+
+Een UUID is geen toegangsbeveiliging. Ga er in deze fase van uit dat iedereen
+met de URL een online gepubliceerd CV kan lezen.
+
+### Ontwikkeling, tests en releases
+
+- [x] Aparte Go-module, lokale Git-repository en VS Code-taken inrichten.
+- [x] Nederlandstalige Conventional Commits voor VS Code Copilot configureren
+      en een eerste Release Please-configuratie voor SemVer opstellen.
+- [x] Een Dockerfile voor de Go-ontwikkelomgeving en een beperkte
+      Docker-buildcontext toevoegen.
+- [ ] Per OpenSpec-change tests en acceptatiecriteria toevoegen. Begin met
+      tabeltests voor CLI-argumenten, configuratie, paden en schemavalidatie.
+- [ ] HTML vergelijken met verwachte bestanden. Test routes en cache met
+      httptest, PDF met Chromium en de volledige CLI in tijdelijke werkmappen.
+- [ ] GitHub Actions op Windows, Linux en macOS inrichten voor gofmt, go vet,
+      modulecontrole, tests en builds. Draai racecontrole op Linux en toets
+      dependencies met govulncheck. Controleer foutcodes en offline gedrag.
+- [ ] Release Please een release-PR met changelog laten voorstellen op basis
+      van Conventional Commits. Test de eerste versie en een vervolgversie.
+- [ ] GoReleaser de getagde CLI met versie, commit, bouwdatum en checksums
+      laten publiceren via GitHub Releases. Test eerst een lokale snapshot.
+      Test per platform amd64 en arm64 en vermeld waar PDF werkt.
+- [ ] WinGet-manifesten valideren en via een PR bij microsoft/winget-pkgs
+      aanbieden. Test installeren, bijwerken en verwijderen.
+- [ ] Met nFPM .deb-pakketten bouwen. Een ondertekende APT-repository met
+      pakketindex, eigen sleutel en installatie-instructies publiceren.
+- [ ] Een apart Docker-runtimeimage via GHCR leveren. Installeer Chromium
+      tijdens de imagebuild met myresume setup als de runtimegebruiker.
+      Start als gewone gebruiker, koppel CV-data alleen-lezen en test
+      HTML en PDF zonder externe downloads. Controleer voor publicatie
+      of herdistributie van de gekozen browserbuild is toegestaan.
+
+### Installatiebeheer na de MVP
+
+- [ ] Met `myresume update` de CLI op expliciet verzoek bijwerken.
+- [ ] Met `myresume uninstall` de applicatie en door haar geïnstalleerde
+      componenten verwijderen. Behoud persoonlijke werkmappen en eigen templates.
+- [ ] Laat bij installaties via WinGet en APT het bijwerken en verwijderen
+      over aan de betreffende pakketbeheerder.
+
+### 2. Documenten en templates
+
+- [ ] Bewerkbare Word-documenten (DOCX) exporteren. De exportmethode staat
+      nog open en mag geen eigen Word-template vereisen.
+- [ ] Templatebouwers HTML-componenten laten hergebruiken in de webversie
+      en de printversie.
+- [ ] Markdown als zelfstandig invoerformaat en binnen tekstvelden ondersteunen.
+- [ ] Meerdere ingebouwde templates aanbieden en templates via de CLI beheren.
+- [ ] Templates uit een externe Git-repository selecteren en een versie vastzetten.
+- [ ] De lokale preview in de browser automatisch verversen na wijzigingen.
+- [ ] Een complete statische website inclusief bijbehorende bestanden exporteren.
+- [ ] Meertalige templates en opmaak ondersteunen.
+
+### 3. Git-integratie
+
+- [ ] Een bestaande lokale of externe repository koppelen, initialiseren of clonen.
+- [ ] YAML-bestanden uit de gekoppelde repository lezen en wijzigingen tonen.
+- [ ] Geselecteerde bestanden committen en wijzigingen ophalen en pushen.
+- [ ] Historie bekijken, versies vergelijken en eerdere versies herstellen.
+- [ ] Een branch, tag of commit kiezen als bron voor een publicatie.
+- [ ] Optionele synchronisatie uitwerken, inclusief gedrag bij lokale wijzigingen
+      en conflicten.
+
+### 4. CV-beheer en uitwisseling
+
+- [ ] Vanuit het master-CV handmatig werkervaring, projecten en vaardigheden
+      selecteren, filteren en inkorten tot een zelfstandig CV.
+- [ ] Herbruikbare selectieprofielen toepassen en het resultaat als snapshot bewaren.
+- [ ] Varianten en vertalingen beheren en CV's vergelijken.
+- [ ] Expliciete import en export van JSON Resume toevoegen en controleren
+      welke aanvullende velden bij uitwisseling behouden blijven.
+- [ ] LinkedIn-koppeling onderzoeken, inclusief import vanuit een gegevensexport
+      en de mogelijkheden van geautoriseerde API-toegang.
+
+### 5. Uitgebreide publicatie
+
+- [ ] Een publicatie automatisch laten verlopen op een ingestelde einddatum.
+- [ ] Wachtwoordbeveiliging toepassen op zowel de pagina als de downloads.
+- [ ] Vindbaarheid instellen, publicaties intrekken en persoonsgegevens weglaten.
+- [ ] Beschikbare downloadformaten per publicatie kiezen.
+- [ ] Publicaties optioneel vernieuwen bij wijzigingen van de gekozen Git-bron.
+
+### 6. Vacatureanalyse en AI
+
+- [ ] Vacatureteksten analyseren en eisen vergelijken met het master-CV.
+- [ ] Relevante ervaring, projecten en vaardigheden uitlichten en ontbrekende
+      kwalificaties signaleren.
+- [ ] Een passende introductie schrijven en vertalingen ondersteunen.
+- [ ] Een toegespitst YAML-bestand maken dat de gebruiker kan controleren,
+      aanpassen en via de bestaande route naar PDF, DOCX of HTML kan omzetten.
+- [ ] Het master-CV intact laten en feitelijke claims herleidbaar maken.
+      Ontbrekende ervaring of kwalificaties mogen niet worden verzonnen.
+- [ ] Meerdere AI-providers en lokale modellen ondersteunen.
+
+## Langere termijn zonder geplande fase
+
+- [ ] `myresume validate --all` overwegen om meerdere CV's te valideren.
+- [ ] `myresume build --all` overwegen om alle publicaties te genereren.
+
+- [ ] Onderzoeken of een externe Git-repository de ingebouwde templates als
+      standaardbron kan vervangen. Behoud de voorrang van lokale templates
+      en zorg dat geïnstalleerde templates offline bruikbaar blijven.
+
+- [ ] Verkennen of bureaus meerdere persoonlijke werkmappen centraal kunnen
+      beheren en publiceren. Dit idee valt buiten de MVP.
+
+- [ ] Native Word-templates onderzoeken waarmee gebruikers de opmaak in
+      Word zelf kunnen ontwerpen. Dit staat los van DOCX-export.
+
+## Ontwerpvragen voor de volgende verkenning
+
+1. Welke JSON Resume-versie leggen we vast voor de CLI en hoe verwerken we
+   toekomstige schemawijzigingen?
+2. Hoe verwijzen templates naar afbeeldingen en fonts?
+
+Houd het ophalen van bestanden, inlezen van CV-data, renderen en publiceren
+van elkaar gescheiden. Begin met lokale bestanden en voeg Git en externe
+diensten pas toe zodra een concrete functie die nodig heeft.

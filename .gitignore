@@ -1,0 +1,28 @@
+# Lokale CV-werkmap en persoonlijke documenten
+/master-resume*
+/resume.yaml
+/resume.yml
+/resume.json
+/resume.md
+/config.yaml
+/config.yml
+/resumes/
+/vacancies/
+/templates/
+/assets/images/
+/assets/logos/
+*.pdf
+*.docx
+.env
+.env.*
+# Build- en testuitvoer
+/bin/
+/dist/
+/myresume
+/myresume.exe
+*.test
+*.test.exe
+coverage.*
+*.prof
+.DS_Store
+Thumbs.db

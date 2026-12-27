@@ -1,0 +1,153 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Go: controleer module",
+      "type": "process",
+      "command": "go",
+      "args": [
+        "mod",
+        "verify"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$go"
+      ]
+    },
+    {
+      "label": "Go: controleer dependencies",
+      "type": "process",
+      "command": "go",
+      "args": [
+        "mod",
+        "tidy",
+        "-diff"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$go"
+      ]
+    },
+    {
+      "label": "Go: vet",
+      "type": "process",
+      "command": "go",
+      "args": [
+        "vet",
+        "./..."
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$go"
+      ]
+    },
+    {
+      "label": "Go: test",
+      "type": "process",
+      "command": "go",
+      "args": [
+        "test",
+        "./..."
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$go"
+      ],
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Go: test met racecontrole",
+      "type": "process",
+      "command": "go",
+      "args": [
+        "test",
+        "-race",
+        "./..."
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$go"
+      ]
+    },
+    {
+      "label": "Go: bouw myresume",
+      "type": "process",
+      "command": "go",
+      "args": [
+        "build",
+        "-o",
+        "bin/",
+        "./cmd/myresume"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$go"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Docker: bouw ontwikkelimage",
+      "type": "process",
+      "command": "docker",
+      "args": [
+        "build",
+        "--target",
+        "dev",
+        "-t",
+        "myresume:dev",
+        "."
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Git: toon versietags",
+      "type": "process",
+      "command": "git",
+      "args": [
+        "tag",
+        "--list",
+        "v*",
+        "--sort=-version:refname"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "OpenSpec: valideer",
+      "type": "shell",
+      "command": "openspec",
+      "args": [
+        "validate",
+        "--all",
+        "--strict"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
+  ]
+}
