@@ -48,7 +48,7 @@ func PDF(ctx context.Context, html []byte) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, executable(dir),
-		"--headless", "--disable-gpu", "--disable-background-networking", "--no-proxy-server",
+		"--headless", "--enable-logging=stderr", "--disable-gpu", "--disable-background-networking", "--no-proxy-server",
 		"--host-resolver-rules=MAP * ~NOTFOUND", "--disable-extensions", "--no-pdf-header-footer",
 		"--user-data-dir="+filepath.Join(tmp, "profile"), "--print-to-pdf="+output, page.String())
 	cmd.Dir = tmp
