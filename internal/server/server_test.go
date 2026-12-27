@@ -12,6 +12,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/mrkhme/myresume/internal/config"
 )
@@ -53,6 +54,76 @@ func start(t *testing.T, w config.Workspace, calls *atomic.Int32) *Server {
 		t.Fatal(err)
 	}
 	return s
+}
+
+func TestExpiry(t *testing.T) {
+	w := workspace(t)
+	boundary := time.Date(2027, 4, 1, 0, 0, 0, 0, time.UTC)
+	w.Publications[0].ExpiresAt = boundary
+	var calls atomic.Int32
+	s := start(t, w, &calls)
+	now := boundary.Add(-time.Nanosecond)
+	s.now = func() time.Time { return now }
+	if request(s, "GET", "/dev/download").Code != 200 || calls.Load() != 1 {
+		t.Fatal("expected a PDF before expiry")
+	}
+	now = boundary
+	for _, path := range []string{"/dev", "/dev/download"} {
+		for _, method := range []string{"GET", "HEAD"} {
+			r := request(s, method, path)
+			if r.Code != 404 || strings.Contains(r.Body.String(), "Alex") || r.Header().Get("Content-Disposition") != "" {
+				t.Errorf("%s %s: %d", method, path, r.Code)
+			}
+		}
+	}
+	if calls.Load() != 1 || request(s, "GET", w.Publications[1].Path).Code != 200 {
+		t.Fatal("unexpected PDF generation or effect on another publication")
+	}
+	w.Publications[0].Path = "/"
+	s = start(t, w, &calls)
+	s.now = func() time.Time { return boundary }
+	s.pdf = nil // An expired download must never access the renderer.
+	for _, path := range []string{"/", "/download"} {
+		if request(s, "GET", path).Code != 404 {
+			t.Errorf("expired route available: %s", path)
+		}
+	}
+}
+
+func TestWatchExpiry(t *testing.T) {
+	w := workspace(t)
+	var calls atomic.Int32
+	s := start(t, w, &calls)
+	now := time.Date(2027, 4, 1, 0, 0, 0, 0, time.UTC)
+	s.now = func() time.Time { return now }
+	other := w.Publications[1].Path + "/download"
+	if request(s, "GET", other).Code != 200 {
+		t.Fatal("expected second PDF")
+	}
+	for _, step := range []struct {
+		end  time.Time
+		want int
+	}{{now, 404}, {now.AddDate(0, 0, 2), 200}, {now, 404}} {
+		w.Publications[0].ExpiresAt = step.end
+		if err := s.update(w, true); err != nil {
+			t.Fatal(err)
+		}
+		for _, path := range []string{"/dev", "/dev/download"} {
+			if got := request(s, "GET", path).Code; got != step.want {
+				t.Errorf("%s: got %d, want %d", path, got, step.want)
+			}
+		}
+		if request(s, "GET", other).Code != 200 {
+			t.Fatal("second publication unavailable")
+		}
+	}
+	if calls.Load() != 2 {
+		t.Fatalf("unexpected PDF count %d", calls.Load())
+	}
+	w.Publications[1].Path = "/dev/download"
+	if s.update(w, true) == nil {
+		t.Fatal("expired route must still reserve its download path")
+	}
 }
 
 func TestRoutes(t *testing.T) {

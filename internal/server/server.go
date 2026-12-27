@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 	"unicode"
 
 	"github.com/mrkhme/myresume/internal/config"
@@ -28,20 +29,22 @@ type publication struct {
 }
 
 type route struct {
-	page     *publication
-	download bool
+	expiresAt time.Time
+	page      *publication
+	download  bool
 }
 type routes map[string]route
 
 // Server swaps complete route tables so that a request sees one version.
 type Server struct {
+	now     func() time.Time
 	current atomic.Pointer[routes]
 	pdf     func(context.Context, []byte) ([]byte, error)
 	logger  *log.Logger
 }
 
 func New(w config.Workspace, pdf func(context.Context, []byte) ([]byte, error), logger *log.Logger) (*Server, error) {
-	s := &Server{pdf: pdf, logger: logger}
+	s := &Server{pdf: pdf, logger: logger, now: time.Now}
 	if err := s.update(w, false); err != nil {
 		return nil, err
 	}
@@ -80,8 +83,8 @@ func (s *Server) update(w config.Workspace, watching bool) error {
 				}
 			}
 		}
-		next[p.Path] = route{page: page}
-		next[download] = route{page: page, download: true}
+		next[p.Path] = route{page: page, expiresAt: p.ExpiresAt}
+		next[download] = route{page: page, download: true, expiresAt: p.ExpiresAt}
 	}
 	s.current.Store(&next)
 	return nil
@@ -115,7 +118,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	match, ok := (*current)[r.URL.Path]
-	if !ok {
+	if !ok || (!match.expiresAt.IsZero() && !s.now().Before(match.expiresAt)) {
 		http.NotFound(w, r)
 		return
 	}

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/spf13/viper"
 	"go.yaml.in/yaml/v4"
@@ -31,6 +32,7 @@ type Workspace struct {
 
 type Publication struct {
 	Path, Resume, Template string
+	ExpiresAt              time.Time // Exclusive UTC boundary. Zero means no expiry.
 }
 
 func defaults() Workspace {
@@ -206,6 +208,15 @@ func (w *Workspace) decodePublications(value any) error {
 		var p Publication
 		dest := map[string]*string{"path": &p.Path, "resume": &p.Resume, "template": &p.Template}
 		for key, val := range fields {
+			if key == "expires" {
+				date, _ := val.(string)
+				day, err := time.Parse(time.DateOnly, date)
+				if err != nil {
+					return fmt.Errorf("%s.expires: expected a quoted date in YYYY-MM-DD format", prefix)
+				}
+				p.ExpiresAt = day.AddDate(0, 0, 1)
+				continue
+			}
 			if dest[key] == nil {
 				return fmt.Errorf("%s.%s: unknown field", prefix, key)
 			}

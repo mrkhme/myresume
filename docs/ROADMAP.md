@@ -244,7 +244,7 @@ met de URL een online gepubliceerd CV kan lezen.
 
 ### 5. Uitgebreide publicatie
 
-- [ ] Een publicatie automatisch laten verlopen op een ingestelde einddatum.
+- [x] Een publicatie automatisch laten verlopen na de ingestelde laatste dag in UTC.
 - [ ] Wachtwoordbeveiliging toepassen op zowel de pagina als de downloads.
 - [ ] Vindbaarheid instellen, publicaties intrekken en persoonsgegevens weglaten.
 - [ ] Beschikbare downloadformaten per publicatie kiezen.

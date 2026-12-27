@@ -187,6 +187,10 @@ publications:
     resume: resumes/public.yaml
 ```
 
+Met bijvoorbeeld `expires: "2027-03-31"` naast `path` blijft de publicatie
+tot en met die dag beschikbaar in UTC. Daarna geven de pagina en de
+PDF-download beide een 404.
+
 Start `myresume serve` en open [het eerste CV](http://127.0.0.1:8080/developer)
 of [het tweede CV](http://127.0.0.1:8080/public). Voeg `/download` toe voor
 de PDF. De server leest wijzigingen na een herstart of tijdens het draaien

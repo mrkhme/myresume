@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mrkhme/myresume/internal/workspace"
 )
@@ -57,6 +58,19 @@ func TestDefaults(t *testing.T) {
 	}
 }
 
+func TestPublicationExpiry(t *testing.T) {
+	cleanEnv(t)
+	dir := t.TempDir()
+	writeConfig(t, dir, "publications: [{path: /, resume: a, expires: '2028-02-29'}, {path: /dev, resume: b}]")
+	w, err := Load(dir, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w.Publications[0].ExpiresAt != time.Date(2028, 3, 1, 0, 0, 0, 0, time.UTC) || !w.Publications[1].ExpiresAt.IsZero() {
+		t.Fatalf("unexpected expiry: %+v", w.Publications)
+	}
+}
+
 func TestInvalidConfig(t *testing.T) {
 	cleanEnv(t)
 	dir := t.TempDir()
@@ -71,6 +85,9 @@ func TestInvalidConfig(t *testing.T) {
 		{"publications: {}", "publications"}, {"publications: [{path: /}]", "publications[0].resume"},
 		{"publications: [{resume: data.yaml}]", "publications[0].path"},
 		{"publications: [{path: /, resume: a, foo: 2}]", "publications[0].foo"},
+		{"publications: [{path: /, resume: a, expires: ''}]", "publications[0].expires"},
+		{"publications: [{path: /, resume: a, expires: '2027-02-29'}]", "publications[0].expires"},
+		{"publications: [{path: /, resume: a, expires: 2027-02-28T00:00:00Z}]", "publications[0].expires"},
 	} {
 		t.Run(tc.input, func(t *testing.T) {
 			path := writeConfig(t, dir, tc.input)

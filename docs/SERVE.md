@@ -26,9 +26,13 @@ Start in de werkmap met `myresume serve`. Open [de eerste pagina](http://127.0.0
 
 ## Versies en cache
 
+Je kunt per publicatie een laatste zichtbare dag opgeven met `expires: "2027-03-31"` op hetzelfde niveau als `path`. Zet de datum tussen aanhalingstekens. In dit voorbeeld geven de pagina en de download vanaf 1 april 2027 om 00:00 UTC een 404, ook als de PDF al in de cache staat. Zonder `expires` blijft de publicatie beschikbaar.
+
 De server valideert alle gepubliceerde CV's bij het starten en bereidt de HTML- en printweergaven tegelijk voor. Een PDF ontstaat pas bij de eerste download. Ontbreekt Chromium, dan geeft die aanvraag HTTP 503. Voer lokaal `myresume setup` uit en probeer opnieuw. Een HTTP-aanvraag installeert niets.
 
 Per publicatie bewaart de server een geslaagde PDF in het geheugen. Met `server.cache: false` ontstaat bij iedere download een nieuwe PDF van dezelfde vastgelegde versie. Gewijzigde bestanden worden pas na herstart zichtbaar.
+
+De server vergelijkt de systeemklok bij elk nieuw verzoek met de einddatum, ook zonder `--watch`. Controleer daarom de klok. Een lopende download kan nog afronden. Eerdere kopieën blijven bestaan. Een verlopen publicatie blijft haar routes reserveren en haar bron moet geldig blijven. Een aangepaste einddatum geldt na herstart of zodra `--watch` de gewijzigde configuratie heeft geladen.
 
 ## Wijzigingen volgen
 
