@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{with .basics.name}}{{.}} · {{end}}CV</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #e8eee9; color: #233834; font: 16px/1.6 "Segoe UI", sans-serif; overflow-wrap: anywhere }
+main { margin: 5vh auto; width: min(94%, 960px); background: white; box-shadow: 0 16px 54px #18342d14 }
+header { background: #133831; color: #fff; padding: 3.4rem 7%; border-top: 6px solid #e6a361 }
+header img { float: right; width: 7rem; aspect-ratio: 1; border-radius: 50%; object-fit: cover; margin: 0 0 1rem 1rem }
+small, h2 { font: 700 .77rem/1.55 "Segoe UI", sans-serif; letter-spacing: .16em; text-transform: uppercase }
+small { color: #ffcd91 }
+h1 { margin: .55rem 0; font: normal clamp(2.5rem, 6vw, 4.4rem)/1.08 Georgia, serif; letter-spacing: -.035em }
+.label { color: #b6dcce; font-size: 1.24rem }
+address { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; clear: both; font-size: .9rem; font-style: normal }
+address:not(:empty) { padding-top: 1.4rem }
+a { color: inherit; text-decoration-color: #82ac9b; text-underline-offset: .22em }
+section { margin: 0 7%; padding: 2rem 0; display: grid; grid-template-columns: 24% minmax(0, 1fr); gap: 1rem }
+section + section { border-top: 1px solid #d5e0dc }
+h2 { color: #286959; margin: .35rem 0 0 }
+article + article { margin-top: 1.4rem }
+h3 { font-size: 1.17rem; margin: 0; line-height: 1.4 }
+p, ul { margin: .45rem 0 0 }
+p { white-space: pre-line }
+ul { padding-left: 1.15rem }
+li::marker { color: #417d69 }
+time { float: right; color: #4a665e; font-size: .87rem; margin: .15rem 0 0 1rem }
+.sub { color: #48665d; font-size: .95rem }
+.tag { display: inline-block; font-size: .87rem; background: #edf4ef; color: #225648; border-radius: .3rem; padding: .12rem .52rem; margin: .3rem .24rem 0 0 }
+@media screen and (max-width: 680px) {
+ main { width: 100%; margin: 0 }
+ header { padding-block: 2rem }
+ header img { width: 4.4rem }
+ section { display: block; padding-block: 1.5rem }
+ h2 { margin: 0 0 .85rem }
+ time { display: block; float: none; margin: 0 }
+}
+@page { size: A4; margin: 15mm }
+@media print {
+ body { background: white; font-size: 10pt; print-color-adjust: exact }
+ main { width: 100%; margin: 0; box-shadow: none }
+ header { padding: 1.6rem 5% }
+ h1 { font-size: 32pt }
+ section { display: block; padding: 1rem 0; margin: 0 }
+ h2 { margin: 0 0 .5rem }
+ h2, h3 { break-after: avoid }
+ article { break-inside: avoid }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+{{with .basics.image}}<img alt="" src="{{.}}">{{end}}
+<small>Curriculum vitae</small>
+{{with .basics.name}}<h1>{{.}}</h1>{{end}}
+{{with .basics.label}}<div class="label">{{.}}</div>{{end}}
+{{with .basics}}<address>
+{{- with .location}}<span>{{template "location" .}}</span>{{end}}
+{{- with .email}}<a href="mailto:{{.}}">{{.}}</a>{{end}}
+{{- with .phone}}<span>{{.}}</span>{{end}}
+{{- with .url}}<a href="{{.}}">{{.}}</a>{{end}}
+{{- range .profiles}}{{if .url}}<a href="{{.url}}">{{or .network .username .url}}</a>{{else}}<span>{{.network}} {{.username}}</span>{{end}}{{end -}}
+</address>{{end}}
+</header>
+{{with .basics.summary}}<section><h2>Profile</h2><div>{{.}}</div></section>{{end}}
+{{with .objective}}<section><h2>Objective</h2><div>{{.}}</div></section>{{end}}
+{{with .work}}<section><h2>Experience</h2><div>
+{{range .}}<article>
+{{template "dates" .}}
+<h3>{{.position}}</h3>
+<div class="sub">{{template "name" .}}{{with .location}} · {{template "location" .}}{{end}}</div>
+{{with .description}}<p>{{.}}</p>{{end}}
+{{template "details" .}}
+{{template "tags" .keywords}}
+</article>{{end}}
+</div></section>{{end}}
+{{with .skills}}<section><h2>Skills</h2><div>
+{{range .}}<article><strong>{{.name}}</strong>{{with .level}} <span class="sub">{{.}}</span>{{end}}
+<div>{{template "tags" .keywords}}</div></article>{{end}}
+</div></section>{{end}}
+{{with .projects}}<section><h2>Projects</h2><div>
+{{range .}}<article>{{template "dates" .}}<h3>{{template "name" .}}</h3>
+<div class="sub">{{.entity}} {{range .roles}}{{.}} {{end}}</div>
+{{with .description}}<p>{{.}}</p>{{end}}
+{{template "details" .}}{{template "tags" .keywords}}</article>{{end}}
+</div></section>{{end}}
+{{with .education}}<section><h2>Education</h2><div>
+{{range .}}<article>{{template "dates" .}}<h3>{{.studyType}} {{.area}}</h3>
+<div class="sub">{{if .url}}<a href="{{.url}}">{{.institution}}</a>{{else}}{{.institution}}{{end}}
+{{with .location}} · {{template "location" .}}{{end}}</div>
+{{with .score}}<p>{{.}}</p>{{end}}{{with .summary}}<p>{{.}}</p>{{end}}{{template "tags" .courses}}</article>{{end}}
+</div></section>{{end}}
+{{with .volunteer}}<section><h2>Volunteering</h2><div>
+{{range .}}<article>{{template "dates" .}}<h3>{{.position}}</h3>
+<div class="sub">{{if .url}}<a href="{{.url}}">{{.organization}}</a>{{else}}{{.organization}}{{end}}
+{{with .location}} · {{template "location" .}}{{end}}</div>{{template "details" .}}</article>{{end}}
+</div></section>{{end}}
+{{with .certificates}}<section><h2>Certificates</h2><div>
+{{range .}}<article><time>{{.date}}</time><h3>{{template "name" .}}</h3>{{.issuer}}{{with .summary}}<p>{{.}}</p>{{end}}</article>{{end}}
+</div></section>{{end}}
+{{with .awards}}<section><h2>Awards</h2><div>
+{{range .}}<article><time>{{.date}}</time><h3>{{.title}}</h3>{{.awarder}}{{with .summary}}<p>{{.}}</p>{{end}}</article>{{end}}
+</div></section>{{end}}
+{{with .publications}}<section><h2>Publications</h2><div>
+{{range .}}<article><time>{{.releaseDate}}</time><h3>{{template "name" .}}</h3>
+{{range .authors}}{{.}} {{end}}{{.publisher}}{{with .summary}}<p>{{.}}</p>{{end}}</article>{{end}}
+</div></section>{{end}}
+{{with .languages}}<section><h2>Languages</h2><div>
+{{range .}}<div><strong>{{.language}}</strong> {{.fluency}}</div>{{end}}
+</div></section>{{end}}
+{{with .interests}}<section><h2>Interests</h2><div>
+{{range .}}<div><strong>{{.name}}</strong> {{template "tags" .keywords}}</div>{{end}}
+</div></section>{{end}}
+{{with .references}}<section><h2>References</h2><div>
+{{range .}}<article><strong>{{.name}}</strong> {{.organization}}
+{{with .reference}}<p>{{.}}</p>{{end}}{{if .availableOnRequest}}<p>Available on request</p>{{end}}</article>{{end}}
+</div></section>{{end}}
+</main>
+</body>
+</html>
+{{define "location"}}{{if eq (printf "%T" .) "string"}}{{.}}{{else}}{{.city}}{{if and .city .region}}, {{end}}{{.region}} {{.countryCode}}{{end}}{{end}}
+{{define "dates"}}{{if or .startDate .endDate}}<time>{{.startDate}}{{if and .startDate .endDate}} – {{end}}{{.endDate}}</time>{{end}}{{end}}
+{{define "name"}}{{if .url}}<a href="{{.url}}">{{or .name .url}}</a>{{else}}{{.name}}{{end}}{{end}}
+{{define "tags"}}{{range .}}<span class="tag">{{.}}</span>{{end}}{{end}}
+{{define "details"}}{{with .summary}}<p>{{.}}</p>{{end}}{{with .highlights}}<ul>{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}{{end}}

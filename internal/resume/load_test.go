@@ -69,7 +69,7 @@ custom:
 		if err != nil {
 			t.Fatal(err)
 		}
-		again, err := readJSON(b)
+		again, err := Load(writeCV(t, "roundtrip.json", string(b)))
 		if err != nil || !reflect.DeepEqual(again, want) {
 			t.Fatalf("round trip: %#v %v", again, err)
 		}
