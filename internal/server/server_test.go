@@ -261,6 +261,55 @@ func TestWatch(t *testing.T) {
 	}
 }
 
+func TestWatchComponents(t *testing.T) {
+	w := workspace(t)
+	w.Publications[0].Template = "personal"
+	dir := filepath.Join(w.Templates.Directory, "personal")
+	components := filepath.Join(dir, "components")
+	if err := os.MkdirAll(components, 0700); err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(dir, "index.html"), `{{template "header" .}}`)
+	header := filepath.Join(components, "header.html")
+	write(t, header, `{{define "header"}}One{{end}}`)
+	var calls atomic.Int32
+	s := start(t, w, &calls)
+	other := w.Publications[1].Path + "/download"
+	request(s, "GET", other)
+	check := func(status int, content string, wantCalls int32) {
+		t.Helper()
+		if err := s.refresh(func() (config.Workspace, error) { return w, nil }); err != nil {
+			t.Fatal(err)
+		}
+		for _, path := range []string{"/dev", "/dev/download"} {
+			r := request(s, "GET", path)
+			if r.Code != status || (status == 200 && r.Body.String() != content) {
+				t.Fatalf("%s: got %d %q, want %d %q", path, r.Code, r.Body.String(), status, content)
+			}
+		}
+		if request(s, "GET", other).Code != 200 || calls.Load() != wantCalls {
+			t.Fatalf("expected unaffected second PDF and %d total renders, got %d", wantCalls, calls.Load())
+		}
+	}
+	check(200, "One", 2)
+	write(t, header, `{{define "header"}}Two{{end}}`)
+	check(200, "Two", 3)
+	check(200, "Two", 3)
+	extra := filepath.Join(components, "extra.html")
+	write(t, extra, "{{")
+	check(503, "", 3)
+	if err := os.Remove(extra); err != nil {
+		t.Fatal(err)
+	}
+	check(200, "Two", 4)
+	if err := os.Remove(header); err != nil {
+		t.Fatal(err)
+	}
+	check(503, "", 4)
+	write(t, header, `{{define "header"}}Three{{end}}`)
+	check(200, "Three", 5)
+}
+
 func TestWatchAssetsAndErrors(t *testing.T) {
 	w := workspace(t)
 	w.Publications[0].Template = "personal"

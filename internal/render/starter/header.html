@@ -1,0 +1,5 @@
+<header>
+  <h1>{{or .basics.name "CV"}}</h1>
+  {{with .basics.label}}<p>{{.}}</p>{{end}}
+  {{with .basics.email}}<a href="mailto:{{.}}">{{.}}</a>{{end}}
+</header>

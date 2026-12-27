@@ -1,13 +1,119 @@
 package cli
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/mrkhme/myresume/internal/render"
+	"github.com/mrkhme/myresume/internal/resume"
 )
 
-func TestTemplatesList(t *testing.T) {
+func TestTemplateInitOutput(t *testing.T) {
+	buildFixture(t)
+	const source = "master-resume.yaml"
+	buildFile(t, source, `basics: {name: Alex, summary: Designer}
+work: [{name: Studio, position: Lead}]
+education: [{institution: Academy}]
+skills: [{name: Typography}]
+`)
+	doc, err := resume.Load(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	read := func(path string) string {
+		t.Helper()
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data)
+	}
+	var html, site, css string
+	for _, name := range []string{"blocks", "flat"} {
+		create := []string{"template", "init", name}
+		if name == "flat" {
+			create = append(create, "--flat")
+		}
+		for _, args := range [][]string{create, {"build", "--format", "html", "--template", name}, {"site", "--template", name, "--output", name}} {
+			if code, _, diag := invoke(args...); code != 0 {
+				t.Fatal(args, diag)
+			}
+		}
+		built := read("dist/index.html")
+		page := read(name + "/index.html")
+		style := read(name + "/assets/1.css")
+		for _, value := range []string{"Alex", "Designer", "Studio", "Academy", "Typography"} {
+			if !strings.Contains(built, value) || !strings.Contains(page, value) {
+				t.Errorf("%s missing %s", name, value)
+			}
+		}
+		if !strings.Contains(built, "data:text/css;base64,") || !strings.Contains(page, "assets/1.css") || style == "" || style != read("templates/"+name+"/style.css") {
+			t.Errorf("%s: incorrect stylesheet", name)
+		}
+		snapshot, err := render.Prepare(name, "templates", source, doc)
+		if err != nil || string(snapshot.Print) != built {
+			t.Fatalf("%s: print differs from build: %v", name, err)
+		}
+		if name == "flat" && (built != html || page != site || style != css) {
+			t.Error("flat and component outputs differ")
+		}
+		html, site, css = built, page, style
+	}
+}
+
+func TestTemplateInit(t *testing.T) {
+	buildFixture(t)
+	const config = "templates: {directory: designs, default: modern}\n"
+	buildFile(t, "cv/config.yaml", config)
+	for _, args := range [][]string{{"template", "init", "blocks"}, {"template", "init", "flat", "--flat", "--config", "cv/config.yaml"}} {
+		if code, out, diag := invoke(args...); code != 0 || !strings.Contains(out, args[2]) || diag != "" {
+			t.Fatal(args, code, out, diag)
+		}
+	}
+	check := func(dir string, want ...string) {
+		t.Helper()
+		entries, err := fs.Glob(os.DirFS(dir), "*")
+		if err != nil || !slices.Equal(entries, want) {
+			t.Fatalf("%s: got %v, want %v, error %v", dir, entries, want, err)
+		}
+	}
+	check("templates/blocks", "components", "index.html", "style.css")
+	check("templates/blocks/components", "education.html", "header.html", "skills.html", "summary.html", "work.html")
+	check("cv/designs/flat", "index.html", "style.css")
+	if data, err := os.ReadFile("cv/config.yaml"); err != nil || string(data) != config {
+		t.Fatal("configuration changed", err)
+	}
+}
+
+func TestTemplateInitRejectsInvalidTargets(t *testing.T) {
+	buildFixture(t)
+	for _, args := range [][]string{nil, {""}, {"a", "b"}, {"."}, {".."}, {"../escape"}, {"sub/name"}, {`sub\name`}, {" spaced"}} {
+		if code, out, diag := invoke(append([]string{"template", "init"}, args...)...); code == 0 || out != "" || diag == "" {
+			t.Fatal(args, code, out, diag)
+		}
+	}
+	if _, err := os.Stat("templates"); !os.IsNotExist(err) {
+		t.Fatal("invalid input created a directory", err)
+	}
+	buildFile(t, "templates/own/index.html", "original")
+	buildFile(t, "templates/file", "original")
+	for _, name := range []string{"own", "file"} {
+		if code, out, diag := invoke("template", "init", name); code == 0 || out != "" || diag == "" {
+			t.Fatal(name, code, out, diag)
+		}
+	}
+	checkPage(t, "templates/file", "original")
+	checkPage(t, "templates/own/index.html", "original")
+	if entries, err := os.ReadDir("templates/own"); err != nil || len(entries) != 1 {
+		t.Fatal(entries, err)
+	}
+}
+
+func TestTemplateList(t *testing.T) {
 	home, cwd := t.TempDir(), t.TempDir()
 	t.Setenv("USERPROFILE", home)
 	t.Setenv("HOME", home)
@@ -15,7 +121,7 @@ func TestTemplatesList(t *testing.T) {
 	t.Chdir(cwd)
 	check := func(want string) {
 		t.Helper()
-		code, out, diag := invoke("templates", "list")
+		code, out, diag := invoke("template", "list")
 		if code != 0 || diag != "" || strings.Join(strings.Fields(out), " ") != "NAME VERSION SOURCE "+want {
 			t.Fatalf("got %d %q %q", code, out, diag)
 		}
@@ -33,7 +139,10 @@ func TestTemplatesList(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("brief - user modern 2.0 workspace")
-	if code, _, _ := invoke("templates", "list", "extra"); code == 0 {
+	if code, _, _ := invoke("template", "list", "extra"); code == 0 {
 		t.Error("accepted extra argument")
+	}
+	if code, out, diag := invoke("templates", "list"); code == 0 || out != "" || !strings.Contains(diag, "templates") {
+		t.Fatal(code, out, diag)
 	}
 }

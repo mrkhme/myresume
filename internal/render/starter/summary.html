@@ -1,0 +1,6 @@
+{{with .basics.summary}}
+<section>
+  <h2>Profile</h2>
+  {{if markdownSource}}{{markdown .}}{{else}}<p>{{.}}</p>{{end}}
+</section>
+{{end}}

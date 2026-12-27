@@ -41,6 +41,36 @@ func TestPrint(t *testing.T) {
 	}
 }
 
+func TestComponents(t *testing.T) {
+	home, dir := isolate(t), t.TempDir()
+	root := filepath.Join(dir, "demo")
+	components := filepath.Join(root, "components")
+	header := filepath.Join(components, "header.html")
+	title := filepath.Join(components, "title.html")
+	put(t, filepath.Join(root, "index.html"), `web {{template "header" .}}`)
+	put(t, filepath.Join(root, "print.html"), `paper {{template "header" .}}`)
+	put(t, title, `{{define "title"}}{{.name}}{{end}}`)
+	put(t, header, `{{define "header"}}<h1>{{template "title" .}}</h1>{{end}}`)
+	put(t, filepath.Join(components, "nested", "ignore.html"), "{{")
+	put(t, filepath.Join(components, "notes.txt"), "{{")
+	put(t, filepath.Join(home, "demo", "components", "ignore.html"), "{{")
+	s, err := Prepare("demo", dir, "", map[string]any{"name": "A&B"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(s.HTML) != "web <h1>A&amp;B</h1>" || string(s.Print) != "paper <h1>A&amp;B</h1>" {
+		t.Fatalf("web %q print %q", s.HTML, s.Print)
+	}
+	if !slices.Equal(s.ComponentPaths, []string{header, title}) ||
+		!slices.Contains(s.Dependencies, header) || !slices.Contains(s.Dependencies, title) {
+		t.Fatalf("components %v dependencies %v", s.ComponentPaths, s.Dependencies)
+	}
+	put(t, header, "{{")
+	if _, err := PrepareHTML("demo", dir, "", nil); err == nil || !strings.Contains(err.Error(), "header.html") {
+		t.Fatalf("expected syntax error naming component, got %v", err)
+	}
+}
+
 func TestAssets(t *testing.T) {
 	isolate(t)
 	dir, cv := t.TempDir(), t.TempDir()

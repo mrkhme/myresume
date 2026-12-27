@@ -126,7 +126,7 @@ Volg bij het specificeren en implementeren de [afspraken voor agents](../AGENTS.
 - [x] Laat `myresume build [bestand]` per
       aanroep één CV verwerken. Test dat zonder bestand de standaardbron
       geldt en dat een expliciet bestand ook werkt als de standaardbron ontbreekt.
-- [x] Met `myresume templates list` naam, versie en bron van templates tonen.
+- [x] Met `myresume template list` naam, versie en bron van templates tonen.
 - [x] Een meegeleverde template en lokale templates kunnen kiezen, met een
       standaardkeuze en een afwijkende keuze per publicatie.
 - [x] HTML genereren voor één CV.
@@ -212,8 +212,11 @@ met de URL een online gepubliceerd CV kan lezen.
 - [x] [DOCX-export verkennen](DOCX.md) met een lokale proef voor bewerkbare alinea's.
 - [ ] Bewerkbare Word-documenten (DOCX) exporteren. De exportmethode staat
       nog open en mag geen eigen Word-template vereisen.
-- [ ] Templatebouwers HTML-componenten laten hergebruiken in de webversie
-      en de printversie.
+- [x] [Lokale templates aanmaken en bouwblokken hergebruiken](TEMPLATES.md#eigen-template).
+      Maak met `myresume template init <naam>` een minimale template met
+      herbruikbare HTML-componenten voor web en afdruk. Met `--flat` staat
+      alle HTML in `index.html`. Beide varianten krijgen een aparte
+      `style.css` en genereren geen `print.html`.
 - [x] [Markdown](TEMPLATES.md#markdown) als zelfstandig invoerformaat en binnen tekstvelden ondersteunen.
 - [ ] Meerdere ingebouwde templates aanbieden en templates via de CLI beheren.
 - [ ] Templates uit een externe Git-repository selecteren en een versie vastzetten.

@@ -1,0 +1,8 @@
+{{with .skills}}
+<section>
+  <h2>Skills</h2>
+  <ul>
+    {{range .}}<li>{{.name}}{{with .level}} · {{.}}{{end}}</li>{{end}}
+  </ul>
+</section>
+{{end}}

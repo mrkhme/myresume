@@ -36,7 +36,7 @@ func Run(args []string, stdout, stderr io.Writer, build BuildInfo) int {
 		return nil
 	}
 	root.AddCommand(siteCommand())
-	root.AddCommand(buildCommand(), initCommand(), serveCommand(), setupCommand(), templatesCommand(), validateCommand(), versionCommand(build))
+	root.AddCommand(buildCommand(), initCommand(), serveCommand(), setupCommand(), templateCommand(), validateCommand(), versionCommand(build))
 	root.SetArgs(append([]string{}, args...))
 	root.SetOut(stdout)
 	root.SetErr(stderr)

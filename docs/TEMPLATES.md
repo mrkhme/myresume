@@ -12,8 +12,25 @@ template gebruikt inline CSS. De opdracht haalt geen externe bestanden op.
 
 ## Eigen template
 
-Maak `templates/brief/index.html` en kies `templates.default: brief` via de
-geneste sleutel in YAML.
+Maak een minimale template met losse bouwblokken en probeer die uit met je CV.
+
+```sh
+myresume template init zakelijk
+myresume build --template zakelijk --format html
+```
+
+In `templates/zakelijk/` vind je `index.html`, `style.css` en de map
+`components/` met `header.html`, `summary.html`, `work.html`, `education.html`
+en `skills.html`. Verplaats de aanroepen in `index.html` om de volgorde te wijzigen.
+
+Wil je alle HTML in één bestand, gebruik dan `myresume template init brief --flat`.
+Je krijgt dezelfde weergave met alleen `index.html` en `style.css`.
+Beide opdrachten werken zonder CV, gebruiken `templates.directory` en weigeren
+een bestaand doel. Een lokale template met de naam `modern` krijgt voorrang
+op de ingebouwde versie.
+
+De opdracht laat `config.yaml` ongemoeid. Wil je `brief` standaard gebruiken,
+stel dat dan zelf in.
 
 ```yaml
 templates:
@@ -31,9 +48,23 @@ Gebruik de oorspronkelijke veldnamen, ook voor extra velden, bijvoorbeeld
 Tekst wordt automatisch ge-escaped voor de HTML-context. Gebruik `with` om
 lege waarden weg te laten en `range` om lijsten in de CV-volgorde te tonen.
 
+## Bouwblokken
+
+De renderer leest automatisch de HTML-bestanden direct onder `components/`
+van de gekozen template. Definieer bijvoorbeeld in `components/header.html`
+een kop die je in zowel `index.html` als een eigen `print.html` kunt gebruiken.
+
+```html
+{{define "header"}}<h1>{{.basics.name}}</h1>{{end}}
+```
+
+Roep de kop aan met `{{template "header" .}}`. De punt geeft het CV door.
+Je kunt ook later bouwblokken toevoegen aan een template die met `--flat`
+is gemaakt. Geen van beide varianten maakt een `print.html` aan.
+
 ## Overzicht en afdruk
 
-Met `myresume templates list` zie je de effectieve templates op naam, met hun
+Met `myresume template list` zie je de effectieve templates op naam, met hun
 versie en bron (`workspace`, `user` of `builtin`). Zet voor een eigen template
 een versienummer zoals `2.0` op één regel in `VERSION` naast `index.html`.
 Zonder versiebestand verschijnt `-`.

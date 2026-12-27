@@ -1,0 +1,25 @@
+body {
+  margin: 0;
+  color: #233242;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+main {
+  max-width: 46rem;
+  margin: auto;
+  padding: 2rem;
+}
+
+h1, h2, h3 {
+  margin-bottom: 0.25rem;
+  line-height: 1.2;
+  break-after: avoid;
+}
+
+h2 {
+  margin-top: 1.5rem;
+  border-bottom: 1px solid #ccd5dc;
+}
+
+p { margin: 0.25rem 0; }
+a { color: #165a77; }

@@ -146,7 +146,7 @@ renderer. Voer voor PDF eenmalig `myresume setup` uit met internettoegang.
 ```sh
 myresume setup
 myresume build
-myresume templates list
+myresume template list
 myresume build master-resume.yaml --format pdf --template modern
 ```
 
@@ -156,6 +156,10 @@ het standaard-CV. De opdracht leest nog steeds de werkmapconfiguratie.
 Kies per aanroep `--format html`, `--format pdf` of `--format html,pdf`.
 Als PDF gevraagd is en Chromium ontbreekt, stopt de build vóór het schrijven.
 Zie [Chromium](docs/CHROMIUM.md) en [templates](docs/TEMPLATES.md).
+
+Maak met `myresume template init zakelijk` een eigen template met losse
+HTML-bouwblokken. Voeg `--flat` toe voor één HTML-bestand. De CSS staat
+in beide gevallen in `style.css`.
 
 Met `myresume site --output website` exporteer je één CV naar een nieuwe
 map met `index.html` en de lokale bestanden die het template via de

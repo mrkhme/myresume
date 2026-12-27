@@ -1,0 +1,12 @@
+{{with .work}}
+<section>
+  <h2>Experience</h2>
+  {{range .}}
+  <article>
+    <h3>{{.position}}</h3>
+    <p>{{.name}}{{with .startDate}} · {{.}}{{end}}{{with .endDate}} – {{.}}{{end}}</p>
+    {{with .summary}}<p>{{.}}</p>{{end}}
+  </article>
+  {{end}}
+</section>
+{{end}}

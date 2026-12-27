@@ -1,0 +1,11 @@
+{{with .education}}
+<section>
+  <h2>Education</h2>
+  {{range .}}
+  <article>
+    <h3>{{.institution}}</h3>
+    <p>{{.studyType}} {{.area}}</p>
+  </article>
+  {{end}}
+</section>
+{{end}}

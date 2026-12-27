@@ -38,4 +38,6 @@ De server vergelijkt de systeemklok bij elk nieuw verzoek met de einddatum, ook 
 
 Met `myresume serve --watch` controleert de server iedere seconde de configuratie, gepubliceerde CV's, templates en via templatefuncties geladen lokale afbeeldingen en stylesheets. Alleen gewijzigde publicaties krijgen een nieuwe weergave en verliezen hun PDF-cache. Ververs de browser zelf. Start opnieuw om wijzigingen van host of poort toe te passen.
 
-Wordt één CV of template ongeldig, dan geeft de bijbehorende publicatie tijdelijk HTTP 503. Bij ongeldige configuratie, bijvoorbeeld conflicterende routes, worden alle publicaties tijdelijk geblokkeerd. Na herstel hervat de server het publiceren automatisch.
+De server merkt ook op wanneer je in `components/` van een gebruikte template een HTML-bouwblok toevoegt, wijzigt of verwijdert. Dit geldt voor zowel de webversie als de afdruk.
+
+Wordt één CV of template ongeldig, bijvoorbeeld doordat een vereist bouwblok ontbreekt, dan geeft de bijbehorende publicatie tijdelijk HTTP 503. Bij ongeldige configuratie, bijvoorbeeld conflicterende routes, worden alle publicaties tijdelijk geblokkeerd. Na herstel hervat de server het publiceren automatisch.

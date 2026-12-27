@@ -18,10 +18,11 @@ var modern []byte
 
 // Snapshot holds ready-to-use pages and paths for changes that affect them.
 type Snapshot struct {
-	HTML, Print  []byte
-	TemplatePath string
-	Dependencies []string
-	Assets       map[string][]byte // populated only for static sites
+	HTML, Print    []byte
+	TemplatePath   string
+	ComponentPaths []string
+	Dependencies   []string
+	Assets         map[string][]byte // populated only for static sites
 }
 
 // PrepareHTML renders only the screen template.
@@ -42,6 +43,11 @@ func (s Snapshot) prepareHTML(name, directory, sourcePath string, doc map[string
 	if err != nil {
 		return Snapshot{}, err
 	}
+	s.ComponentPaths, err = ComponentFiles(s.TemplatePath)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	s.Dependencies = append(s.Dependencies, s.ComponentPaths...)
 	s.HTML, err = s.execute(name+"/index.html", data, sourcePath, doc)
 	return s, err
 }
@@ -104,10 +110,41 @@ func (s *Snapshot) lookup(name, directory string) ([]byte, error) {
 	return nil, fmt.Errorf("template %q not found", name)
 }
 
+// ComponentFiles lists direct HTML components in filename order for a local template.
+func ComponentFiles(indexPath string) ([]string, error) {
+	if indexPath == "" {
+		return nil, nil
+	}
+	dir := filepath.Join(filepath.Dir(indexPath), "components")
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var paths []string
+	for _, entry := range entries {
+		if entry.Type().IsRegular() && strings.HasSuffix(entry.Name(), ".html") {
+			paths = append(paths, filepath.Join(dir, entry.Name()))
+		}
+	}
+	return paths, nil
+}
+
 func (s *Snapshot) execute(name string, data []byte, sourcePath string, doc map[string]any) ([]byte, error) {
 	t, err := template.New(name).Funcs(s.helpers(sourcePath)).Parse(string(data))
 	if err != nil {
 		return nil, fmt.Errorf("template %s: invalid syntax", name)
+	}
+	for _, path := range s.ComponentPaths {
+		body, err := os.ReadFile(path)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := t.New(filepath.Base(path)).Parse(string(body)); err != nil {
+			return nil, fmt.Errorf("template %s: invalid syntax", path)
+		}
 	}
 	var page bytes.Buffer
 	// Execution errors can contain values from the CV.

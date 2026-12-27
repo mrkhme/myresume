@@ -4,9 +4,11 @@ import (
 	"context"
 	"crypto/sha256"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/mrkhme/myresume/internal/config"
+	"github.com/mrkhme/myresume/internal/render"
 )
 
 // Hash content to detect even same-size replacements on coarse filesystems.
@@ -21,6 +23,11 @@ func identify(name string) fingerprint {
 }
 
 func (p *publication) changed() bool {
+	// New components are not yet among the files tracked by the snapshot.
+	paths, err := render.ComponentFiles(p.snapshot.TemplatePath)
+	if err != nil || !slices.Equal(paths, p.snapshot.ComponentPaths) {
+		return true
+	}
 	for name, prev := range p.files {
 		if identify(name) != prev {
 			return true
