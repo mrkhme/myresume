@@ -209,6 +209,7 @@ met de URL een online gepubliceerd CV kan lezen.
 
 ### 2. Documenten en templates
 
+- [x] [DOCX-export verkennen](DOCX.md) met een lokale proef voor bewerkbare alinea's.
 - [ ] Bewerkbare Word-documenten (DOCX) exporteren. De exportmethode staat
       nog open en mag geen eigen Word-template vereisen.
 - [ ] Templatebouwers HTML-componenten laten hergebruiken in de webversie
