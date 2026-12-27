@@ -218,7 +218,8 @@ met de URL een online gepubliceerd CV kan lezen.
 - [ ] Meerdere ingebouwde templates aanbieden en templates via de CLI beheren.
 - [ ] Templates uit een externe Git-repository selecteren en een versie vastzetten.
 - [ ] De lokale preview in de browser automatisch verversen na wijzigingen.
-- [ ] Een complete statische website inclusief bijbehorende bestanden exporteren.
+- [x] Met [site](SITE.md) één CV als statische website exporteren, inclusief
+      lokale bestanden uit de templatefuncties `image`, `asset` en `style`.
 - [ ] Meertalige templates en opmaak ondersteunen.
 
 ### 3. Git-integratie

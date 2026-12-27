@@ -28,10 +28,10 @@ func buildCommand() *cobra.Command {
 	return cmd
 }
 
-func runBuild(cmd *cobra.Command, args []string) error {
+func loadBuild(cmd *cobra.Command, args []string) (config.Workspace, map[string]any, error) {
 	cwd, err := os.Getwd()
 	if err != nil {
-		return err
+		return config.Workspace{}, nil, err
 	}
 	file, _ := cmd.Flags().GetString("config")
 	overrides := map[string]string{}
@@ -42,22 +42,32 @@ func runBuild(cmd *cobra.Command, args []string) error {
 	}
 	if len(args) == 1 {
 		if strings.TrimSpace(args[0]) == "" {
-			return errors.New("expected a file path")
+			return config.Workspace{}, nil, errors.New("expected a file path")
 		}
 		overrides["resume.default"] = args[0]
 	}
 	w, err := config.Load(cwd, file, overrides)
 	if err != nil {
-		return err
+		return config.Workspace{}, nil, err
 	}
 	source := w.Resume.Default
 	doc, err := resume.Load(source)
 	if err != nil {
-		return err
+		return config.Workspace{}, nil, err
 	}
 	if err = resume.Validate(doc); err != nil {
-		return fmt.Errorf("%s: %w", source, err)
+		return config.Workspace{}, nil, fmt.Errorf("%s: %w", source, err)
 	}
+	return w, doc, nil
+}
+
+func runBuild(cmd *cobra.Command, args []string) error {
+	w, doc, err := loadBuild(cmd, args)
+	if err != nil {
+		return err
+	}
+	source := w.Resume.Default
+	file, _ := cmd.Flags().GetString("config")
 	wantPDF := slices.Contains(w.Output.Formats, "pdf")
 	prepare := render.PrepareHTML
 	if wantPDF {

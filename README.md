@@ -157,6 +157,10 @@ Kies per aanroep `--format html`, `--format pdf` of `--format html,pdf`.
 Als PDF gevraagd is en Chromium ontbreekt, stopt de build vóór het schrijven.
 Zie [Chromium](docs/CHROMIUM.md) en [templates](docs/TEMPLATES.md).
 
+Met `myresume site --output website` exporteer je één CV naar een nieuwe
+map met `index.html` en de lokale bestanden die het template via de
+hulpfuncties gebruikt. Zie [statische export](docs/SITE.md).
+
 ## Configuratie
 
 Een nieuwe `config.yaml` bevat alleen `version: 1`. De configuratielezer

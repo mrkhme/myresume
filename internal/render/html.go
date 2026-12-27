@@ -21,11 +21,20 @@ type Snapshot struct {
 	HTML, Print  []byte
 	TemplatePath string
 	Dependencies []string
+	Assets       map[string][]byte // populated only for static sites
 }
 
 // PrepareHTML renders only the screen template.
 func PrepareHTML(name, directory, sourcePath string, doc map[string]any) (Snapshot, error) {
-	var s Snapshot
+	return Snapshot{}.prepareHTML(name, directory, sourcePath, doc)
+}
+
+// PrepareSite collects local files separately, with URLs relative to index.html.
+func PrepareSite(name, directory, sourcePath string, doc map[string]any) (Snapshot, error) {
+	return Snapshot{Assets: make(map[string][]byte)}.prepareHTML(name, directory, sourcePath, doc)
+}
+
+func (s Snapshot) prepareHTML(name, directory, sourcePath string, doc map[string]any) (Snapshot, error) {
 	if sourcePath != "" {
 		s.Dependencies = append(s.Dependencies, sourcePath)
 	}

@@ -67,6 +67,15 @@ func TestAssets(t *testing.T) {
 			t.Errorf("missing %s: %s", path, s.HTML)
 		}
 	}
+	site, err := PrepareSite("demo", dir, source, doc)
+	if err != nil || len(site.Assets) != 3 {
+		t.Fatal(site.Assets, err)
+	}
+	for name, want := range map[string]string{"assets/1.css": "body { color: red }", "assets/2.png": "\x89PNG\r\n\x1a\nphoto", "assets/3.png": "\x89PNG\r\n\x1a\nlogo"} {
+		if !strings.Contains(string(site.HTML), name) || string(site.Assets[name]) != want {
+			t.Errorf("missing %s in %s", name, site.HTML)
+		}
+	}
 	put(t, filepath.Join(cv, "photo.png"), "secret")
 	if _, err := Prepare("modern", dir, source, doc); err == nil {
 		t.Error("embedded a text file as an image")

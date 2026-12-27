@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -44,14 +45,19 @@ func (s *Snapshot) embedFile(origin, name string, css bool) (template.URL, error
 			return "", errors.New("expected a stylesheet")
 		}
 		kind = "text/css"
-	} else {
-		switch kind {
-		case "image/png", "image/jpeg", "image/gif", "image/webp":
-		default:
-			return "", errors.New("expected a raster image")
-		}
+	} else if assetExtensions[kind] == "" || !strings.HasPrefix(kind, "image/") {
+		return "", errors.New("expected a raster image")
 	}
 	s.Dependencies = append(s.Dependencies, path)
+	if s.Assets != nil {
+		rel := "assets/" + strconv.Itoa(len(s.Assets)+1) + assetExtensions[kind]
+		s.Assets[rel] = data
+		return template.URL(rel), nil
+	}
 	// The media type is allowlisted and the payload contains only base64.
 	return template.URL("data:" + kind + ";base64," + base64.StdEncoding.EncodeToString(data)), nil
+}
+
+var assetExtensions = map[string]string{
+	"image/png": ".png", "image/jpeg": ".jpg", "image/gif": ".gif", "image/webp": ".webp", "text/css": ".css",
 }
