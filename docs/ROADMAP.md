@@ -63,7 +63,8 @@ kunnen draaien zonder externe diensten.
 Een los CV kan zonder configuratiebestand worden gegenereerd. Het
 configuratieschema heeft standaard versie 1. De standaardbron is
 `master-resume.yaml`, het template `modern` en de lokale templatemap
-`templates/`. De build schrijft HTML en PDF naar `dist/`. De server
+`templates/`. De build schrijft `dist/index.html` en `dist/resume.pdf` na `myresume setup`.
+Gebruik zonder renderer `myresume build --format html`. De server
 luistert op `127.0.0.1:8080` met caching aan. Standaard is niets gepubliceerd.
 
 Voor publicatie volstaan `path` en `resume`. Een eigen `template` is optioneel.
@@ -77,7 +78,7 @@ publications:
     resume: resumes/developer.yaml
 ```
 
-Het publicatiepad levert HTML. Voorstel voor PDF-downloads: voeg
+Het publicatiepad levert HTML. Voeg voor PDF-downloads
 `/download` toe aan het pad. Dit geeft `/download` bij de homepage en
 `/developer/download` bij de tweede publicatie. Lever de PDF als bijlage
 met een bestandsnaam die eindigt op `.pdf`. Zonder publicatie op `/`
@@ -112,45 +113,47 @@ Volg bij het specificeren en implementeren de [afspraken voor agents](../AGENTS.
       foutcode en maak geen bestanden of mappen aan.
 - [x] Werkmapconfiguratie intern laden en controleren. Test standaardwaarden,
       overschrijvingen, publicaties en relatieve paden per bron.
-- [ ] Configuratie per aanroep kunnen overschrijven, bijvoorbeeld met
-      `--template`, `--format` en `--port`. Zonder expliciete vlag blijft
-      de geconfigureerde waarde gelden.
 - [x] YAML en JSON offline valideren tegen JSON Resume 1.11.0 met fouten per veld.
       Werk bij een schemawijziging ook de bronvermelding en regressietests bij.
 - [x] Toegestane extra velden, ook buiten `custom`, behouden bij het inlezen.
-- [ ] Extra velden ook bij schrijven behouden en toegankelijk maken voor templates.
+- [x] Extra velden toegankelijk maken voor templates.
+- [x] Extra velden bij het schrijven naar JSON behouden. Test met YAML- en JSON-invoer.
 - [x] Het bestaande master-CV eenmalig omzetten naar JSON Resume en valideren.
       Het origineel en de conversie blijven in de persoonlijke werkmap buiten
       deze repository. Gebruik uitsluitend fictieve gegevens voor tests.
 - [x] Met `myresume validate [bestand]` de standaardbron of een los CV
       zonder toegang tot het master-CV valideren.
-- [ ] Laat `myresume build [bestand]` per
+- [x] Laat `myresume build [bestand]` per
       aanroep één CV verwerken. Test dat zonder bestand de standaardbron
       geldt en dat een expliciet bestand ook werkt als de standaardbron ontbreekt.
-- [ ] Met `myresume templates list` naam, versie en bron van templates tonen.
-- [ ] Een meegeleverde template en lokale templates kunnen kiezen, met een
+- [x] Met `myresume templates list` naam, versie en bron van templates tonen.
+- [x] Een meegeleverde template en lokale templates kunnen kiezen, met een
       standaardkeuze en een afwijkende keuze per publicatie.
-- [ ] HTML en PDF genereren voor één CV.
-- [ ] Het commando `myresume setup` haalt een vastgelegde Chromium-versie
+- [x] HTML genereren voor één CV.
+- [x] PDF genereren voor één CV.
+- [x] Het commando `myresume setup` haalt een vastgelegde Chromium-versie
       op, controleert de download en installeert de renderer buiten de werkmap.
       Bij een intacte installatie van de juiste versie slaat het de download over.
-- [ ] Zonder renderer blijven validatie en HTML werken. Laat PDF-export de
-      beheerder naar `myresume setup` verwijzen. Voorgesteld servergedrag bij
+- [x] Zonder renderer blijven validatie en HTML werken. Laat PDF-export de
+      beheerder naar `myresume setup` verwijzen. Servergedrag bij
       ontbrekende renderer: log de instructie en geef voor PDF HTTP 503 terug.
-- [ ] Test op een schoon systeem dat alleen setup afhankelijkheden downloadt
+- [x] Test in een schoon gebruikersprofiel dat alleen setup afhankelijkheden downloadt
       en dat PDF-export daarna met lokale bestanden offline werkt.
-- [ ] Met `--watch` wijzigingen in CV's, templates, stylesheets, afbeeldingen
+- [x] Met `--watch` wijzigingen in CV's, templates, stylesheets, afbeeldingen
       en `config.yaml` detecteren. Vernieuw alleen de getroffen publicaties
       en genereer hun PDF opnieuw bij de volgende aanvraag.
-- [ ] Test dat HTML en PDF zonder `--watch` dezelfde versie blijven tonen
+- [x] Test dat HTML en PDF zonder `--watch` dezelfde versie blijven tonen
       tot de herstart, ook als de eerste PDF-aanvraag na een wijziging komt.
-- [ ] Test dat herhaalde PDF-aanvragen de cache gebruiken en dat opnieuw
+- [x] Test dat herhaalde PDF-aanvragen de cache gebruiken en dat opnieuw
       ingelezen wijzigingen de bijbehorende cache ongeldig maken.
-- [ ] PDF-uitvoer testen met en zonder aparte `print.html`.
-- [ ] Alleen expliciet geconfigureerde CV's serveren. Ondersteun leesbare
+- [x] PDF-uitvoer testen met en zonder aparte `print.html`.
+- [x] Alleen expliciet geconfigureerde CV's serveren. Ondersteun leesbare
       paden en UUID-paden. Weiger bij het starten ook conflicten tussen
       publicatiepaden en automatisch afgeleide downloadroutes.
-- [ ] Installatie, configuratie, voorbeeldbestanden en gebruik documenteren.
+- [x] Configuratie per aanroep kunnen overschrijven, bijvoorbeeld met
+      `--template`, `--format` en `--port`. Zonder expliciete vlag blijft
+      de geconfigureerde waarde gelden.
+- [x] Installatie, configuratie, voorbeeldbestanden en gebruik documenteren.
 
 **Praktijktest voor de MVP**
 
@@ -169,9 +172,9 @@ met de URL een online gepubliceerd CV kan lezen.
       en een eerste Release Please-configuratie voor SemVer opstellen.
 - [x] Een Dockerfile voor de Go-ontwikkelomgeving en een beperkte
       Docker-buildcontext toevoegen.
-- [ ] Per OpenSpec-change tests en acceptatiecriteria toevoegen. Begin met
+- [x] Per OpenSpec-change tests en acceptatiecriteria toevoegen. Begin met
       tabeltests voor CLI-argumenten, configuratie, paden en schemavalidatie.
-- [ ] HTML vergelijken met verwachte bestanden. Test routes en cache met
+- [x] HTML vergelijken met verwachte bestanden. Test routes en cache met
       httptest, PDF met Chromium en de volledige CLI in tijdelijke werkmappen.
 - [x] GitHub Actions op Windows, Linux en macOS inrichten voor gofmt, go vet,
       modulecontrole, tests en builds. Draai racecontrole op Linux en toets
@@ -280,7 +283,7 @@ met de URL een online gepubliceerd CV kan lezen.
 
 ## Ontwerpvragen voor de volgende verkenning
 
-1. Hoe verwijzen templates naar afbeeldingen en fonts?
+1. Hoe kunnen templates naast de [lokale afbeeldingen en CSS](TEMPLATES.md) ook fonts insluiten?
 
 Houd het ophalen van bestanden, inlezen van CV-data, renderen en publiceren
 van elkaar gescheiden. Begin met lokale bestanden en voeg Git en externe

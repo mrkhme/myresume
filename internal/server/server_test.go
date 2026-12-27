@@ -1,0 +1,238 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"io"
+	"log"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+
+	"github.com/mrkhme/myresume/internal/config"
+)
+
+func write(t *testing.T, name, data string) {
+	t.Helper()
+	if err := os.WriteFile(name, []byte(data), 0600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func workspace(t *testing.T) config.Workspace {
+	t.Helper()
+	dir := t.TempDir()
+	t.Setenv("USERPROFILE", dir)
+	t.Setenv("HOME", dir)
+	var w config.Workspace
+	w.Templates.Directory = filepath.Join(dir, "templates")
+	w.Server.Cache = true
+	for _, item := range []struct{ name, route string }{{"Alex", "/dev"}, {"Sam", "/0dbeaf2e-8e22-498d-ac22-d6b0464c5c37"}} {
+		cv := filepath.Join(dir, item.name+".yaml")
+		write(t, cv, "basics: {name: "+item.name+"}")
+		w.Publications = append(w.Publications, config.Publication{Path: item.route, Template: "modern", Resume: cv})
+	}
+	return w
+}
+
+func request(s *Server, method, route string) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(method, route, nil)
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, r)
+	return rec
+}
+
+func start(t *testing.T, w config.Workspace, calls *atomic.Int32) *Server {
+	t.Helper()
+	s, err := New(w, func(_ context.Context, b []byte) ([]byte, error) { calls.Add(1); return b, nil }, log.New(io.Discard, "", 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func TestRoutes(t *testing.T) {
+	w := workspace(t)
+	var calls atomic.Int32
+	s := start(t, w, &calls)
+	for _, tc := range []struct{ route, want string }{
+		{"/dev", "Alex"}, {w.Publications[1].Path, "Sam"},
+	} {
+		r := request(s, "GET", tc.route)
+		if r.Code != 200 || !strings.Contains(r.Body.String(), tc.want) || !strings.HasPrefix(r.Header().Get("Content-Type"), "text/html") {
+			t.Errorf("GET %s: %d", tc.route, r.Code)
+		}
+	}
+	for _, route := range []string{"/", "/download", "/dev/", "/config.yaml", "/master-resume.yaml", "/dev/../config.yaml", "/Alex.yaml", "/templates/modern/index.html"} {
+		if r := request(s, "GET", route); r.Code != 404 {
+			t.Errorf("%s: %d", route, r.Code)
+		}
+	}
+	if r := request(s, "POST", "/dev"); r.Code != 405 {
+		t.Errorf("POST %d", r.Code)
+	}
+	if r := request(s, "HEAD", "/dev"); r.Code != 200 || r.Body.Len() != 0 {
+		t.Errorf("HEAD %d", r.Code)
+	}
+	if calls.Load() != 0 {
+		t.Fatal("generated PDF before download")
+	}
+}
+
+func TestInvalidRoutes(t *testing.T) {
+	w := workspace(t)
+	for _, paths := range [][2]string{{"/", "/download"}, {"/dev/download", "/dev"}, {"/dev", "/dev"}, {"/a/../b", "/dev"}, {"/b/", "/dev"}, {"relative", "/dev"}, {"/path?query", "/dev"}} {
+		w.Publications[0].Path = paths[0]
+		w.Publications[1].Path = paths[1]
+		if _, err := New(w, nil, nil); err == nil {
+			t.Errorf("accepted %v", paths)
+		}
+	}
+}
+
+func TestConcurrentDownloads(t *testing.T) {
+	w := workspace(t)
+	w.Publications[0].Path = "/"
+	var calls atomic.Int32
+	s := start(t, w, &calls)
+	write(t, w.Publications[0].Resume, "basics: {name: Moved}")
+	var wg sync.WaitGroup
+	for range 10 {
+		wg.Go(func() {
+			r := request(s, "GET", "/download")
+			if r.Code != 200 || !strings.Contains(r.Body.String(), "Alex") || r.Header().Get("Content-Type") != "application/pdf" || !strings.Contains(r.Header().Get("Content-Disposition"), ".pdf") {
+				t.Error("wrong PDF version or headers")
+			}
+		})
+	}
+	wg.Wait()
+	if calls.Load() != 1 || !strings.Contains(request(s, "GET", "/").Body.String(), "Alex") {
+		t.Error("snapshot or cache changed")
+	}
+}
+
+func TestNoCache(t *testing.T) {
+	w := workspace(t)
+	w.Server.Cache = false
+	var calls atomic.Int32
+	s := start(t, w, &calls)
+	for range 2 {
+		request(s, "GET", "/dev/download")
+	}
+	if calls.Load() != 2 {
+		t.Error("cached despite server.cache=false")
+	}
+}
+
+func TestRetryDownload(t *testing.T) {
+	w := workspace(t)
+	var logs strings.Builder
+	var ready bool
+	s, err := New(w, func(_ context.Context, b []byte) ([]byte, error) {
+		if !ready {
+			return nil, errors.New("run myresume setup")
+		}
+		return b, nil
+	}, log.New(&logs, "", 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := request(s, "GET", "/dev/download")
+	if r.Code != 503 || strings.Contains(r.Body.String(), "setup") || !strings.Contains(logs.String(), "myresume setup") {
+		t.Error("missing renderer diagnostic")
+	}
+	if request(s, "GET", "/dev").Code != 200 {
+		t.Error("HTML unavailable")
+	}
+	ready = true
+	if request(s, "GET", "/dev/download").Code != 200 {
+		t.Error("cached failure")
+	}
+}
+
+func TestWatch(t *testing.T) {
+	w := workspace(t)
+	var calls atomic.Int32
+	s := start(t, w, &calls)
+	load := func() (config.Workspace, error) { return w, nil }
+	for _, p := range w.Publications {
+		request(s, "GET", p.Path+"/download")
+	}
+	write(t, w.Publications[0].Resume, "basics: {name: Anne}")
+	if err := s.refresh(load); err != nil {
+		t.Fatal(err)
+	}
+	if calls.Load() != 2 || !strings.Contains(request(s, "GET", "/dev").Body.String(), "Anne") {
+		t.Fatal("expected new HTML and no new PDF")
+	}
+	for _, p := range w.Publications {
+		request(s, "GET", p.Path+"/download")
+	}
+	if calls.Load() != 3 {
+		t.Fatal("expected one cache miss")
+	}
+	w.Publications[0].Path = "/new"
+	if err := s.refresh(load); err != nil {
+		t.Fatal(err)
+	}
+	if request(s, "GET", "/dev").Code != 404 || request(s, "GET", "/new").Code != 200 {
+		t.Fatal("route change not applied")
+	}
+	if err := s.refresh(func() (config.Workspace, error) { return w, errors.New("broken config") }); err == nil || request(s, "GET", "/new").Code != 503 {
+		t.Fatal("invalid configuration must not serve old data")
+	}
+	if err := s.refresh(load); err != nil || request(s, "GET", "/new").Code != 200 {
+		t.Fatal("failed to restore valid configuration")
+	}
+}
+
+func TestWatchAssetsAndErrors(t *testing.T) {
+	w := workspace(t)
+	w.Publications[0].Template = "personal"
+	dir := filepath.Join(w.Templates.Directory, "personal")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(dir, "index.html"), `<link href="{{style "cv.css"}}"><img src="{{asset "logo.gif"}}">{{.basics.name}}`)
+	write(t, filepath.Join(dir, "cv.css"), "body{}")
+	write(t, filepath.Join(dir, "logo.gif"), "GIF89a1")
+	var calls atomic.Int32
+	s := start(t, w, &calls)
+	load := func() (config.Workspace, error) { return w, nil }
+	refresh := func() {
+		t.Helper()
+		if err := s.refresh(load); err != nil {
+			t.Fatal(err)
+		}
+	}
+	other := w.Publications[1].Path + "/download"
+	request(s, "GET", other)
+	for _, change := range []struct{ name, data string }{{"cv.css", "body{color:red}"}, {"logo.gif", "GIF89a2"}, {"index.html", "Version two"}} {
+		prev := request(s, "GET", "/dev").Body.String()
+		write(t, filepath.Join(dir, change.name), change.data)
+		refresh()
+		r := request(s, "GET", "/dev")
+		if r.Code != 200 || r.Body.String() == prev {
+			t.Fatalf("missed %s", change.name)
+		}
+	}
+	write(t, filepath.Join(dir, "print.html"), "Print {{.basics.name}}")
+	refresh()
+	if r := request(s, "GET", "/dev/download"); r.Body.String() != "Print Alex" {
+		t.Fatal("did not detect print template")
+	}
+	write(t, w.Publications[0].Resume, "bad: [")
+	refresh()
+	if request(s, "GET", "/dev").Code != 503 || request(s, "GET", other).Code != 200 || calls.Load() != 2 {
+		t.Fatal("bad CV affected unrelated PDF")
+	}
+	write(t, w.Publications[0].Resume, "basics: {name: Jo}")
+	refresh()
+	if r := request(s, "GET", "/dev/download"); r.Body.String() != "Print Jo" {
+		t.Fatal("did not recover from invalid CV")
+	}
+}

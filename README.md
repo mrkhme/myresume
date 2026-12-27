@@ -2,10 +2,8 @@
 
 [![CI](https://github.com/mrkhme/myresume/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mrkhme/myresume/actions/workflows/ci.yml)
 
-Met myresume ga je vanuit één CV-bestand verschillende CV's maken en
-publiceren. Je kunt nu een persoonlijke werkmap inrichten met `myresume init`
-en je CV controleren met `myresume validate`. PDF's genereren en een
-website serveren staan op de [roadmap](docs/ROADMAP.md).
+Met myresume beheer je CV's in YAML of JSON. Controleer een CV, maak
+HTML en PDF of publiceer meerdere versies tegelijk op een lokale server.
 
 ## Eerste installatie zonder Go
 
@@ -174,16 +172,27 @@ server:
 publications: []
 ```
 
-Je kunt een bron en template per publicatie voorbereiden. Het veld
-`template` is optioneel. Het volgende voorbeeld verwijst naar een
-zelfstandig CV in de werkmap.
+## Twee CV's lokaal publiceren
+
+Maak twee zelfstandige kopieën van het voorbeeld in `resumes/dev.yaml` en
+`resumes/public.yaml`. Pas per bestand de gegevens aan die je wilt delen.
+Vervang `publications: []` in de configuratie door het volgende blok.
 
 ```yaml
 publications:
   - path: /developer
     resume: resumes/dev.yaml
-    template: custom
+    template: modern
+  - path: /public
+    resume: resumes/public.yaml
 ```
+
+Start `myresume serve` en open [het eerste CV](http://127.0.0.1:8080/developer)
+of [het tweede CV](http://127.0.0.1:8080/public). Voeg `/download` toe voor
+de PDF. De server leest wijzigingen na een herstart of tijdens het draaien
+met `myresume serve --watch`. Met `--port 9000` kies je tijdelijk een andere
+poort. Iedereen die de server kan bereiken kan de publicaties bekijken.
+Zie [servergedrag en caching](docs/SERVE.md).
 
 De lezer kiest per instelling eerst een expliciete CLI-waarde, daarna
 een omgevingsvariabele zoals `MYRESUME_TEMPLATES_DEFAULT`, de publicatie,
@@ -192,7 +201,6 @@ scheid je formaten met komma's. Relatieve bestandspaden in de YAML beginnen
 bij de configuratiemap. Relatieve CLI- en omgevingspaden beginnen bij de
 map waar je de opdracht start.
 
-De lezer is voorbereid voor de komende opdrachten voor generatie en publicatie.
 `init` gebruikt altijd de vaste startstructuur en leest bestaande configuratie
 niet in. Hulp en versie-informatie blijven ook bij ongeldige YAML beschikbaar.
 
