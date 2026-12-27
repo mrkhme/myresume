@@ -23,4 +23,4 @@
 ## 4. Integratie
 
 - [x] 4.1 Test hulp en lokale versie-informatie in een werkmap met ongeldige YAML. Controleer dat beide offline blijven werken en niets wijzigen.
-- [ ] 4.2 Voer gofmt, go mod tidy -diff, go vet en go test uit. Controleer de CI-resultaten op Windows, Linux en macOS en werk de opgeleverde roadmapregels bij.
+- [x] 4.2 Voer gofmt, go mod tidy -diff, go vet en go test uit. Controleer de CI-resultaten op Windows, Linux en macOS en werk de opgeleverde roadmapregels bij.
