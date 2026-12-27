@@ -264,7 +264,8 @@ met de URL een online gepubliceerd CV kan lezen.
 
 ## Langere termijn zonder geplande fase
 
-- [ ] `myresume validate --all` overwegen om meerdere CV's te valideren.
+- [x] Met `myresume validate --all` de standaardbron, YAML- en JSON-varianten
+      onder `resumes/` en publicatiebronnen controleren.
 - [ ] `myresume build --all` overwegen om alle publicaties te genereren.
 
 - [ ] Een eenvoudige beheerinterface voor `myresume serve` verkennen waarmee

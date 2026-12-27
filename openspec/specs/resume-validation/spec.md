@@ -7,7 +7,7 @@ Een gebruiker kan één lokaal CV controleren op JSON Resume-compatibiliteit zon
 ## Requirements
 
 ### Requirement: Eén bron kiezen
-`myresume validate [bestand]` MUST precies één bron controleren volgens de pad- en voorrangsregels van de werkmap. De opdracht MUST bij een expliciet CV geen standaard-CV vereisen.
+`myresume validate [bestand]` zonder `--all` MUST precies één bron controleren volgens de pad- en voorrangsregels van de werkmap. De opdracht MUST bij een expliciet CV geen standaard-CV vereisen.
 
 #### Scenario: Nieuwe werkmap
 - **WHEN** de gebruiker na `myresume init .` of `myresume init . --example` in een nieuwe map `myresume validate` uitvoert
@@ -22,7 +22,7 @@ Een gebruiker kan één lokaal CV controleren op JSON Resume-compatibiliteit zon
 - **THEN** valideert de CLI alleen `ander.json` uit de aanroepmap
 
 #### Scenario: Te veel bronnen
-- **WHEN** de gebruiker twee bestanden of `--all` opgeeft
+- **WHEN** de gebruiker twee bestanden of een bestand samen met `--all` opgeeft
 - **THEN** meldt de CLI ongeldige invoer en verwerkt geen CV
 
 ### Requirement: Eén eenduidig document
@@ -65,3 +65,14 @@ De CLI MUST bij succes code 0 en een korte bevestiging met bestandsnaam en schem
 #### Scenario: Stille controle
 - **WHEN** de gebruiker `validate --quiet` uitvoert
 - **THEN** blijft de succesbevestiging achterwege en blijven eventuele fouten zichtbaar
+
+### Requirement: Werkmap als geheel controleren
+`validate --all` MUST de effectieve standaardbron, alle publicatiebronnen en recursief gewone .yaml-, .yml- en .json-bestanden onder resumes/ naast de configuratie controleren. De scan MUST hoofdletterongevoelig op extensie selecteren, symlinks overslaan en een ontbrekende variantenmap toestaan. De CLI MUST elk opgeschoond absoluut pad eenmaal controleren in gesorteerde volgorde.
+
+#### Scenario: Overlappende bronnen
+- **WHEN** een publicatie naar een gevonden variant verwijst en een tweede naar een bestand buiten de werkmap
+- **THEN** verschijnen beide bij succes eenmaal met de schemaversie, tenzij de gebruiker stille uitvoer kiest
+
+#### Scenario: Meerdere fouten
+- **WHEN** de standaardbron ontbreekt en een variant ongeldig is
+- **THEN** meldt stderr beide fouten zonder persoonlijke waarden, blijft stdout leeg en is de afsluitcode ongelijk aan nul

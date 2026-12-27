@@ -108,7 +108,14 @@ myresume validate
 myresume validate master-resume.yaml
 myresume validate developer.json
 myresume validate -c andere-map/config.yaml
+myresume validate --all
 ```
+
+Met `--all` controleer je de standaardbron, alle publicatiebronnen en
+alle YAML- en JSON-bestanden in `resumes/` en de submappen naast de
+configuratie. De scan slaat symbolische koppelingen over. Elk pad komt
+eenmaal aan bod. Bij fouten zie je alle meldingen samen op stderr.
+Combineer `--all` niet met een bestandsargument.
 
 Zonder bestandsargument kiest `--config` (`-c`) de werkmapconfiguratie.
 Daarin wijst `resume.default` naar het CV, relatief aan het configuratiebestand.
