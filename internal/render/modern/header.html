@@ -1,0 +1,13 @@
+<header>
+{{with .basics.image}}{{with image .}}<img alt="" src="{{.}}">{{end}}{{end}}
+<small>Curriculum vitae</small>
+{{with .basics.name}}<h1>{{.}}</h1>{{end}}
+{{with .basics.label}}<div class="label">{{.}}</div>{{end}}
+{{with .basics}}<address>
+{{- with .location}}<span>{{template "location" .}}</span>{{end}}
+{{- with .email}}<a href="mailto:{{.}}">{{.}}</a>{{end}}
+{{- with .phone}}<span>{{.}}</span>{{end}}
+{{- with .url}}<a href="{{.}}">{{.}}</a>{{end}}
+{{- range .profiles}}{{if .url}}<a href="{{.url}}">{{or .network .username .url}}</a>{{else}}<span>{{.network}} {{.username}}</span>{{end}}{{end -}}
+</address>{{end}}
+</header>

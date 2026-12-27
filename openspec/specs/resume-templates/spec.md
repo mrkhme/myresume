@@ -55,7 +55,7 @@ De templatefunctie `markdown` MUST in web- en afdruktemplates een tekstveld als 
 - **THEN** levert alleen de HTTPS-link een actieve verwijzing op en kan geen script of afbeelding uit het veld laden
 
 ### Requirement: Lokale template aanmaken
-`myresume template init <naam>` MUST zonder CV een minimale template in `templates.directory` aanmaken zonder `print.html` of wijzigingen aan de configuratie. De optie `--type` MUST `html` (standaard, met aparte `style.css`) en `md` (uitsluitend Markdown-bestanden) accepteren. De opdracht MUST precies één geldige templatenaam vereisen en een bestaand doel ongemoeid laten.
+`myresume template init <naam>` MUST zonder `--from` en zonder CV een minimale template in `templates.directory` aanmaken zonder `print.html` of wijzigingen aan de configuratie. De optie `--type` MUST `html` (standaard, met aparte `style.css`) en `md` (uitsluitend Markdown-bestanden) accepteren. De opdracht MUST precies één geldige templatenaam vereisen en een bestaand doel ongemoeid laten.
 
 #### Scenario: Standaard met bouwblokken
 - **WHEN** de gebruiker `myresume template init zakelijk` uitvoert met de standaardinstellingen
@@ -118,3 +118,23 @@ Bij conversie naar HTML en PDF MUST de renderer CommonMark-opmaak behouden, ruwe
 #### Scenario: Onvertrouwde profieltekst
 - **WHEN** het profiel vetgedrukte tekst, een script, een afbeelding, een JavaScript-link en een HTTPS-link bevat
 - **THEN** blijft de nadruk zichtbaar, werkt alleen de HTTPS-link en worden geen scripts uitgevoerd of bronnen opgehaald
+
+### Requirement: Ingebouwde template exporteren
+`myresume template init <naam> --from <bron>` MUST zonder CV of configuratiewijziging een zelfstandige lokale kopie in `templates.directory` aanmaken. Alleen de ingebouwde bron bepaalt het type. De kopie MUST standaard losse componenten gebruiken en met `--flat` alle definities in het hoofdbestand opnemen. Beide varianten MUST voor hetzelfde CV de inhoud en de scherm- en afdrukweergave van de ingebouwde bron behouden.
+
+#### Scenario: HTML met alle secties
+- **WHEN** iemand `myresume template init zakelijk --from modern` uitvoert terwijl lokaal een Markdown-template met de naam modern bestaat
+- **THEN** bevat `templates/zakelijk/` de ingebouwde HTML-opmaak met `index.html`, `style.css` en bewerkbare secties in `components/`, waaronder werkervaring en projecten
+
+#### Scenario: Platte HTML in een aangepaste map
+- **WHEN** iemand `myresume template init brief --from modern --flat` uitvoert met `templates.directory` ingesteld op `ontwerpen`
+- **THEN** bevat `ontwerpen/brief/` alleen `index.html` en `style.css`
+
+#### Scenario: Markdown met en zonder componenten
+- **WHEN** iemand `myresume template init compact --from modern-md` en `myresume template init kort --from modern-md --flat` uitvoert
+- **THEN** bevat compact een `index.md` en losse Markdown-componenten in `components/` en bevat kort alleen `index.md`
+- **AND** beide leveren dezelfde Markdown als de ingebouwde bron
+
+#### Scenario: Ongeldige export
+- **WHEN** de bron leeg, onbekend of uitsluitend lokaal is, `--type` expliciet is opgegeven, de doelnaam ontbreekt, meervoudig of ongeldig is of het doel al bestaat
+- **THEN** stopt de opdracht met een foutcode zonder bestanden aan te maken of te wijzigen

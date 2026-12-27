@@ -1,0 +1,6 @@
+{{with .projects}}<section><h2>Projects</h2><div>
+{{range .}}<article>{{template "dates" .}}<h3>{{template "name" .}}</h3>
+<div class="sub">{{.entity}} {{range .roles}}{{.}} {{end}}</div>
+{{with .description}}<p>{{.}}</p>{{end}}
+{{template "details" .}}{{template "tags" .keywords}}</article>{{end}}
+</div></section>{{end}}

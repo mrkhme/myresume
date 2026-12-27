@@ -1,0 +1,4 @@
+{{with .references}}<section><h2>References</h2><div>
+{{range .}}<article><strong>{{.name}}</strong> {{.organization}}
+{{with .reference}}<p>{{.}}</p>{{end}}{{if .availableOnRequest}}<p>Available on request</p>{{end}}</article>{{end}}
+</div></section>{{end}}

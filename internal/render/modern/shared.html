@@ -1,0 +1,5 @@
+{{define "location"}}{{if eq (printf "%T" .) "string"}}{{.}}{{else}}{{.city}}{{if and .city .region}}, {{end}}{{.region}} {{.countryCode}}{{end}}{{end}}
+{{define "dates"}}{{if or .startDate .endDate}}<time>{{.startDate}}{{if and .startDate .endDate}} – {{end}}{{.endDate}}</time>{{end}}{{end}}
+{{define "name"}}{{if .url}}<a href="{{.url}}">{{or .name .url}}</a>{{else}}{{.name}}{{end}}{{end}}
+{{define "tags"}}{{range .}}<span class="tag">{{.}}</span>{{end}}{{end}}
+{{define "details"}}{{with .summary}}<p>{{.}}</p>{{end}}{{with .highlights}}<ul>{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}{{end}}

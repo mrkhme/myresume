@@ -160,6 +160,10 @@ func TestAssets(t *testing.T) {
 			t.Errorf("missing %s in %s", name, site.HTML)
 		}
 	}
+	modern, err := Prepare("modern", dir, source, doc)
+	if err != nil || !bytes.Contains(modern.HTML, []byte(`<img alt="" src="data:image/png;base64,`)) {
+		t.Fatalf("missing modern photo: %v", err)
+	}
 	put(t, filepath.Join(cv, "photo.png"), "secret")
 	if _, err := Prepare("modern", dir, source, doc); err == nil {
 		t.Error("embedded a text file as an image")

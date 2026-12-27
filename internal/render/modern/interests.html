@@ -1,0 +1,3 @@
+{{with .interests}}<section><h2>Interests</h2><div>
+{{range .}}<div><strong>{{.name}}</strong> {{template "tags" .keywords}}</div>{{end}}
+</div></section>{{end}}

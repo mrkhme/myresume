@@ -43,24 +43,31 @@ func templateCommand() *cobra.Command {
 		},
 	})
 	var flat bool
-	var kind string
+	var kind, from string
 	create := &cobra.Command{
 		Use:   "init <name>",
-		Short: "Create a minimal HTML or Markdown CV template",
+		Short: "Create a minimal CV template or copy a built-in template",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			dir, err := templateDirectory(cmd)
 			if err != nil {
 				return err
 			}
-			if err := render.Init(dir, args[0], kind, flat); err != nil {
+			if cmd.Flags().Changed("from") {
+				err = render.InitFrom(dir, args[0], from, flat)
+			} else {
+				err = render.Init(dir, args[0], kind, flat)
+			}
+			if err != nil {
 				return err
 			}
 			_, err = fmt.Fprintln(cmd.OutOrStdout(), "Created template:", filepath.Join(dir, args[0]))
 			return err
 		},
 	}
-	create.Flags().StringVar(&kind, "type", "html", "Template type (html with style.css, or md)")
+	create.Flags().StringVar(&kind, "type", "html", "Minimal template type (html with style.css, or md)")
+	create.Flags().StringVar(&from, "from", "", "Copy a built-in template (modern or modern-md) without --type")
+	create.MarkFlagsMutuallyExclusive("from", "type")
 	create.Flags().BoolVar(&flat, "flat", false, "Inline components in index.html or index.md")
 	cmd.AddCommand(create)
 	return cmd

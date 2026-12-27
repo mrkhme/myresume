@@ -36,7 +36,7 @@ func PDF(ctx context.Context, html []byte) ([]byte, error) {
 	input := filepath.Join(tmp, "index.html")
 	output := filepath.Join(tmp, "cv.pdf")
 	// Apply the policy before parsing any template content. Keep standards mode.
-	const prefix = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'">`
+	const prefix = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' data:; img-src data:; font-src data:; base-uri 'none'">`
 	if err := os.WriteFile(input, append([]byte(prefix), html...), 0600); err != nil {
 		return nil, err
 	}

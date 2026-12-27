@@ -2,6 +2,7 @@ package chromium
 
 import (
 	"bytes"
+	"encoding/base64"
 	"errors"
 	"os"
 	"path/filepath"
@@ -31,12 +32,17 @@ func TestPDFIntegration(t *testing.T) {
 	t.Setenv("TMP", temp)
 	t.Setenv("TEMP", temp)
 	t.Setenv("TMPDIR", temp)
-	pdf, err := PDF(t.Context(), []byte("<!doctype html><html><body><h1>Alex Example</h1></body></html>"))
+	css := base64.StdEncoding.EncodeToString([]byte("@media print { p { break-before: page } }"))
+	html := `<!doctype html><link rel="stylesheet" href="data:text/css;base64,` + css + `"><h1>Alex Example</h1><p>Experience</p>`
+	pdf, err := PDF(t.Context(), []byte(html))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.HasPrefix(pdf, []byte("%PDF-")) || len(pdf) < 1000 {
 		t.Fatal("invalid PDF")
+	}
+	if !bytes.Contains(pdf, []byte("/Count 2")) {
+		t.Fatal("expected the embedded print stylesheet to force a second page")
 	}
 	entries, err := os.ReadDir(temp)
 	if err != nil || len(entries) != 0 {

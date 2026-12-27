@@ -223,6 +223,10 @@ met de URL een online gepubliceerd CV kan lezen.
 - [x] [Markdown-templates](TEMPLATES.md#markdown-templates) aanmaken met `--type md`
       en een CV uit YAML of JSON als Markdown, HTML en PDF exporteren.
       In HTML-templates blijft expliciete Markdown-opmaak van tekstvelden beschikbaar.
+- [x] Met `myresume template init <naam> --from <bron>` een ingebouwde template
+      (`modern` of `modern-md`) lokaal bewerkbaar maken. Standaard staan de
+      componenten apart. Met `--flat` staan ze in het hoofdbestand.
+      HTML houdt in beide gevallen een aparte `style.css`.
 - [ ] Meerdere ingebouwde templates aanbieden en templates via de CLI beheren.
 - [ ] Templates uit een externe Git-repository selecteren en een versie vastzetten.
 - [ ] Neem de templatenaam op in de uitvoerbestanden zodat exports herkenbaar zijn.

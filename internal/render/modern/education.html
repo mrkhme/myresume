@@ -1,0 +1,6 @@
+{{with .education}}<section><h2>Education</h2><div>
+{{range .}}<article>{{template "dates" .}}<h3>{{.studyType}} {{.area}}</h3>
+<div class="sub">{{if .url}}<a href="{{.url}}">{{.institution}}</a>{{else}}{{.institution}}{{end}}
+{{with .location}} · {{template "location" .}}{{end}}</div>
+{{with .score}}<p>{{.}}</p>{{end}}{{with .summary}}<p>{{.}}</p>{{end}}{{template "tags" .courses}}</article>{{end}}
+</div></section>{{end}}

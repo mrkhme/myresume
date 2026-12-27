@@ -14,9 +14,38 @@ Gebruik alleen vertrouwde templates. Ze hebben toegang tot het volledige CV en
 kunnen scripts en verwijzingen naar externe bronnen bevatten. Het ingebouwde
 template gebruikt inline CSS. De opdracht haalt geen externe bestanden op.
 
+## Een ingebouwde template aanpassen
+
+Maak met `--from` een zelfstandige kopie in `templates.directory`. De bron
+bepaalt het type, dus laat `--type` weg. Ook als er lokaal een template met
+dezelfde naam staat, kopieert de opdracht de ingebouwde versie.
+
+```sh
+myresume template init ontwerp --from modern
+myresume template init enkel --from modern --flat
+myresume template init tekst --from modern-md
+myresume template init beknopt --from modern-md --flat
+```
+
+In `ontwerp/components/` kun je bijvoorbeeld `work.html` en `projects.html`
+apart bewerken. Gedeelde definities zoals `dates` staan in `shared.html`.
+Bij `enkel` staat alle HTML in `index.html`. Beide hebben een aparte
+`style.css` voor scherm en afdruk. De Markdown-versie `tekst` heeft
+`index.md` en `components/`. Bij `beknopt` krijg je alleen `index.md`.
+
+Kopiëren kan zonder CV, laat `config.yaml` ongemoeid en weigert een bestaand
+doel. Met een CV kun je de kopieën meteen gebruiken.
+
+```sh
+myresume build --template ontwerp --format html
+myresume build --template enkel --format html
+myresume build --template tekst --format md
+myresume build --template beknopt --format md
+```
+
 ## Eigen HTML-template
 
-Zonder `--type` krijg je HTML, net als met `--type html`.
+Zonder `--from` is HTML de standaard, net als met `--type html`.
 Maak een minimale template met losse bouwblokken en probeer die uit met je CV.
 
 ```sh

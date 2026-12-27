@@ -1,0 +1,3 @@
+{{with .certificates}}<section><h2>Certificates</h2><div>
+{{range .}}<article><time>{{.date}}</time><h3>{{template "name" .}}</h3>{{.issuer}}{{with .summary}}<p>{{.}}</p>{{end}}</article>{{end}}
+</div></section>{{end}}

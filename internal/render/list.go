@@ -61,16 +61,20 @@ func (s *Snapshot) lookup(name, directory string) ([]byte, error) {
 			return os.ReadFile(path)
 		}
 	}
-	for _, b := range builtins {
-		if b.Name == name {
-			s.Type = b.Type
-			if b.Type == "md" {
-				return starterIndex("md", nil)
-			}
-			return modern, nil
-		}
+	if b, ok := builtin(name); ok {
+		s.Type = b.Type
+		return templateIndex(b.Name, b.Type, true, nil)
 	}
 	return nil, fmt.Errorf("template %q not found", name)
+}
+
+func builtin(name string) (Info, bool) {
+	for _, b := range builtins {
+		if b.Name == name {
+			return b, true
+		}
+	}
+	return Info{}, false
 }
 
 // List returns effective templates in name order without executing them.

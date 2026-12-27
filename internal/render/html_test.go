@@ -87,15 +87,21 @@ func TestModern(t *testing.T) {
 		t.Fatalf("empty CV: %v %s", err, empty)
 	}
 	doc := map[string]any{"basics": map[string]any{"name": "Alex Example", "label": "Software Engineer", "custom": "hidden", "url": "javascript:alert(1)"}, "work": []any{map[string]any{"name": "Example Studio", "position": "Developer", "team": "hidden", "summary": "<script>"}}}
-	for k, field := range map[string]string{"volunteer": "organization", "education": "institution", "awards": "title", "certificates": "issuer", "publications": "publisher", "skills": "name", "languages": "language", "interests": "name", "references": "reference", "projects": "name"} {
+	for k, field := range map[string]string{"volunteer": "organization", "education": "institution", "awards": "title", "certificates": "issuer", "publications": "publisher", "skills": "name", "languages": "language", "interests": "name", "references": "reference"} {
 		doc[k] = []any{map[string]any{field: "test-" + k}}
 	}
+	doc["projects"] = []any{map[string]any{"name": "test-projects", "startDate": "2022", "endDate": "2024"}}
 	snap, err := PrepareHTML("modern", dir, "", doc)
 	if err != nil {
 		t.Fatal(err)
 	}
 	page := snap.HTML
-	for _, s := range []string{"Alex Example", "Software Engineer", "Example Studio", "Developer", "&lt;script&gt;", "<style>", "test-volunteer", "test-education", "test-awards", "test-certificates", "test-publications", "test-skills", "test-languages", "test-interests", "test-references", "test-projects"} {
+	for _, want := range []string{"<time>2022 – 2024</time><h3>test-projects</h3>", "@page { size: A4", "@media print", "break-inside: avoid"} {
+		if !bytes.Contains(page, []byte(want)) {
+			t.Errorf("missing %s", want)
+		}
+	}
+	for _, s := range []string{"Alex Example", "Software Engineer", "Example Studio", "Developer", "&lt;script&gt;", "<style>", "test-volunteer", "test-education", "test-awards", "test-certificates", "test-publications", "test-skills", "test-languages", "test-interests", "test-references"} {
 		if !bytes.Contains(page, []byte(s)) {
 			t.Errorf("missing %s", s)
 		}

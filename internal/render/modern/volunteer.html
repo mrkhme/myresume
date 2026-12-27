@@ -1,0 +1,5 @@
+{{with .volunteer}}<section><h2>Volunteering</h2><div>
+{{range .}}<article>{{template "dates" .}}<h3>{{.position}}</h3>
+<div class="sub">{{if .url}}<a href="{{.url}}">{{.organization}}</a>{{else}}{{.organization}}{{end}}
+{{with .location}} · {{template "location" .}}{{end}}</div>{{template "details" .}}</article>{{end}}
+</div></section>{{end}}

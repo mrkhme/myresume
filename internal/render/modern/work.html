@@ -1,0 +1,10 @@
+{{with .work}}<section><h2>Experience</h2><div>
+{{range .}}<article>
+{{template "dates" .}}
+<h3>{{.position}}</h3>
+<div class="sub">{{template "name" .}}{{with .location}} · {{template "location" .}}{{end}}</div>
+{{with .description}}<p>{{.}}</p>{{end}}
+{{template "details" .}}
+{{template "tags" .keywords}}
+</article>{{end}}
+</div></section>{{end}}

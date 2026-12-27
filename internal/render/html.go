@@ -3,7 +3,6 @@ package render
 
 import (
 	"bytes"
-	_ "embed"
 	"errors"
 	"fmt"
 	"html/template"
@@ -13,9 +12,6 @@ import (
 	"strings"
 	"unicode"
 )
-
-//go:embed modern/index.html
-var modern []byte
 
 // Snapshot holds ready-to-use pages and paths for changes that affect them.
 type Snapshot struct {
