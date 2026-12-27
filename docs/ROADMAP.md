@@ -212,7 +212,7 @@ met de URL een online gepubliceerd CV kan lezen.
 - [x] [DOCX-export verkennen](DOCX.md) met een lokale proef voor bewerkbare alinea's.
 - [ ] Bewerkbare Word-documenten (DOCX) exporteren. De exportmethode staat
       nog open en mag geen eigen Word-template vereisen.
-- [x] [Lokale templates aanmaken en bouwblokken hergebruiken](TEMPLATES.md#eigen-template).
+- [x] [Lokale templates aanmaken en bouwblokken hergebruiken](TEMPLATES.md#eigen-html-template).
       Maak met `myresume template init <naam>` een minimale template met
       herbruikbare HTML-componenten voor web en afdruk. Met `--flat` staat
       alle HTML in `index.html`. Beide varianten krijgen een aparte

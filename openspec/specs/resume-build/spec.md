@@ -33,11 +33,15 @@ Als HTML is gekozen MUST de opdracht `index.html` in `output.directory` generere
 - **THEN** ontstaat HTML en blijft een eventuele bestaande PDF ongewijzigd
 
 ### Requirement: Template kiezen
-Voor `templates.default` MUST de eerste beschikbare `<naam>/index.html` winnen in de volgorde `templates.directory`, `~/.myresume/templates`, meegeleverd. Een onbekende naam of een onleesbaar of ongeldig gekozen bestand MUST een fout geven.
+Voor de gekozen naam uit `templates.default` of `--template` MUST de eerste map met een hoofdbestand (`index.html` of `index.md`) winnen in de volgorde `templates.directory`, `~/.myresume/templates`, meegeleverd. Een onbekende naam, beide hoofdbestanden, een onleesbaar of ongeldig gekozen bestand of een niet-ondersteunde combinatie van type en uitvoerformaat MUST een fout geven zonder terugval op een andere template.
 
 #### Scenario: Lokale aanpassing
 - **WHEN** de werkmap en de gebruikersmap beide een eigen `modern/index.html` bevatten
 - **THEN** gebruikt de build de werkmapversie en na verwijdering daarvan de gebruikersversie
+
+#### Scenario: Onduidelijke lokale keuze
+- **WHEN** de werkmap zowel `modern/index.html` als `modern/index.md` bevat en iemand `build --template modern` uitvoert
+- **THEN** meldt de CLI de dubbele keuze zonder de ingebouwde versie te gebruiken of uitvoer te schrijven
 
 ### Requirement: CV weergeven
 Templates MUST het volledige gevalideerde document met originele veldnamen kunnen gebruiken. In HTML-templates MUST CV-tekst standaard veilig als tekst verschijnen. Daar geeft alleen expliciet gebruik van `markdown` een veld Markdown-opmaak. De functie `markdownSource` MUST ontbreken. Het ingebouwde `modern` MUST zelfstandig offline leesbaar zijn, ontbrekende secties weglaten en extra velden alleen tonen als het template ze expliciet gebruikt.

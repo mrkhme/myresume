@@ -18,6 +18,7 @@ var modern []byte
 
 // Snapshot holds ready-to-use pages and paths for changes that affect them.
 type Snapshot struct {
+	Type           string
 	HTML, Print    []byte
 	TemplatePath   string
 	ComponentPaths []string
@@ -42,6 +43,9 @@ func (s Snapshot) prepareHTML(name, directory, sourcePath string, doc map[string
 	data, err := s.lookup(name, directory)
 	if err != nil {
 		return Snapshot{}, err
+	}
+	if s.Type != "html" {
+		return Snapshot{}, fmt.Errorf("template %q: expected an HTML template", name)
 	}
 	s.ComponentPaths, err = ComponentFiles(s.TemplatePath)
 	if err != nil {
@@ -90,27 +94,7 @@ func validName(name string) bool {
 		strings.TrimSpace(name) == name && strings.IndexFunc(name, unicode.IsControl) < 0
 }
 
-func (s *Snapshot) lookup(name, directory string) ([]byte, error) {
-	if !validName(name) {
-		return nil, fmt.Errorf("invalid template name %q", name)
-	}
-	for _, root := range roots(directory) {
-		path := filepath.Join(root, name, "index.html")
-		s.Dependencies = append(s.Dependencies, path)
-		data, err := os.ReadFile(path)
-		if errors.Is(err, os.ErrNotExist) {
-			continue
-		}
-		s.TemplatePath = path
-		return data, err
-	}
-	if name == "modern" {
-		return modern, nil
-	}
-	return nil, fmt.Errorf("template %q not found", name)
-}
-
-// ComponentFiles lists direct HTML components in filename order for a local template.
+// ComponentFiles lists matching components in filename order for a local template.
 func ComponentFiles(indexPath string) ([]string, error) {
 	if indexPath == "" {
 		return nil, nil
@@ -125,7 +109,7 @@ func ComponentFiles(indexPath string) ([]string, error) {
 	}
 	var paths []string
 	for _, entry := range entries {
-		if entry.Type().IsRegular() && strings.HasSuffix(entry.Name(), ".html") {
+		if entry.Type().IsRegular() && strings.HasSuffix(entry.Name(), filepath.Ext(indexPath)) {
 			paths = append(paths, filepath.Join(dir, entry.Name()))
 		}
 	}

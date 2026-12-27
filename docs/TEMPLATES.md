@@ -1,17 +1,22 @@
 # CV-templates
 
 Kies het template met `templates.default` in `config.yaml`. De standaardnaam is
-`modern`. De eerste beschikbare `<naam>/index.html` wint, eerst in
+`modern`. De eerste map met `<naam>/index.html` of `<naam>/index.md` wint, eerst in
 `templates.directory` (standaard `templates/` naast de configuratie), dan in
 `~/.myresume/templates/` en tot slot in de ingebouwde templates. Een onleesbaar
 of ongeldig gekozen bestand geeft een fout. De naam is één mapnaam.
+Het hoofdbestand bepaalt het type, ongeacht de naam. Een map zonder
+hoofdbestand wordt overgeslagen. Staan beide bestanden in één map, splits
+die dan over twee namen. Ook een lokaal HTML-template met de naam
+`modern-md` heeft voorrang op het ingebouwde Markdown-template.
 
 Gebruik alleen vertrouwde templates. Ze hebben toegang tot het volledige CV en
 kunnen scripts en verwijzingen naar externe bronnen bevatten. Het ingebouwde
 template gebruikt inline CSS. De opdracht haalt geen externe bestanden op.
 
-## Eigen template
+## Eigen HTML-template
 
+Zonder `--type` krijg je HTML, net als met `--type html`.
 Maak een minimale template met losse bouwblokken en probeer die uit met je CV.
 
 ```sh
@@ -65,16 +70,17 @@ is gemaakt. Geen van beide varianten maakt een `print.html` aan.
 ## Overzicht en afdruk
 
 Met `myresume template list` zie je de effectieve templates op naam, met hun
-versie en bron (`workspace`, `user` of `builtin`). Zet voor een eigen template
-een versienummer zoals `2.0` op één regel in `VERSION` naast `index.html`.
-Zonder versiebestand verschijnt `-`.
+type, versie en bron (`workspace`, `user` of `builtin`). Zet voor een eigen template
+een versienummer zoals `2.0` op één regel in `VERSION` naast het hoofdbestand.
+Zonder lokaal versiebestand verschijnt `-`. Pas scripts aan de kolomvolgorde
+`NAME TYPE VERSION SOURCE` aan.
 
 Voor PDF gebruikt de renderer `print.html` uit dezelfde map als de gekozen
 `index.html`. Ontbreekt het bestand, dan wordt dezelfde HTML gebruikt met
 de printstijlen uit bijvoorbeeld `@media print`. Een build met alleen HTML
 leest het afdrukbestand niet.
 
-## Afbeeldingen en CSS
+## Afbeeldingen en CSS in HTML
 
 De helpers hieronder geven een data-URL terug zodat de bron bij het bouwen
 of het inlezen door de server in de pagina wordt opgenomen.
@@ -140,3 +146,15 @@ expliciet de functie `markdown`. HTML in het veld blijft inactief.
 
 Controleer met `myresume validate --all` en bouw elke aangepaste template
 met bijvoorbeeld `myresume build --template zakelijk --format html`.
+
+## Markdown-templates
+
+```sh
+myresume template init compact --type md
+myresume template init kort --type md --flat
+myresume template list
+```
+
+In `templates/compact/` staan `index.md` en in `components/` de bestanden
+`header.md`, `summary.md`, `work.md`, `education.md` en `skills.md`.
+In `templates/kort/` staat alleen `index.md`.

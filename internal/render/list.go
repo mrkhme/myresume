@@ -10,7 +10,64 @@ import (
 	"unicode"
 )
 
-type Info struct{ Name, Version, Source string }
+type Info struct{ Name, Type, Version, Source string }
+
+var builtins = []Info{
+	{"modern", "html", "1.0.0", "builtin"},
+}
+
+// Inspect both entry points before selecting a template, even when the first exists.
+func entryPoint(dir string) (kind, path string, err error) {
+	for _, ext := range []string{"html", "md"} {
+		p := filepath.Join(dir, "index."+ext)
+		info, err := os.Lstat(p)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return "", "", err
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			info, err = os.Stat(p)
+			if err != nil {
+				return "", "", err
+			}
+		}
+		if !info.Mode().IsRegular() {
+			return "", "", fmt.Errorf("%s: expected a regular file", p)
+		}
+		if path != "" {
+			return "", "", fmt.Errorf("%s: found both index.html and index.md", dir)
+		}
+		kind, path = ext, p
+	}
+	return kind, path, nil
+}
+
+func (s *Snapshot) lookup(name, directory string) ([]byte, error) {
+	if !validName(name) {
+		return nil, fmt.Errorf("invalid template name %q", name)
+	}
+	for _, root := range roots(directory) {
+		dir := filepath.Join(root, name)
+		s.Dependencies = append(s.Dependencies, filepath.Join(dir, "index.html"), filepath.Join(dir, "index.md"))
+		kind, path, err := entryPoint(dir)
+		if err != nil {
+			return nil, err
+		}
+		if path != "" {
+			s.Type, s.TemplatePath = kind, path
+			return os.ReadFile(path)
+		}
+	}
+	for _, b := range builtins {
+		if b.Name == name {
+			s.Type = b.Type
+			return modern, nil
+		}
+	}
+	return nil, fmt.Errorf("template %q not found", name)
+}
 
 // List returns effective templates in name order without executing them.
 func List(directory string) ([]Info, error) {
@@ -34,16 +91,12 @@ func List(directory string) ([]Info, error) {
 				continue
 			}
 			dir := filepath.Join(root, name)
-			path := filepath.Join(dir, "index.html")
-			info, err := os.Stat(path)
-			if errors.Is(err, os.ErrNotExist) {
-				continue
-			}
+			kind, _, err := entryPoint(dir)
 			if err != nil {
 				return nil, err
 			}
-			if !info.Mode().IsRegular() {
-				return nil, fmt.Errorf("%s: expected a regular file", path)
+			if kind == "" {
+				continue
 			}
 			version := "-"
 			data, err := os.ReadFile(filepath.Join(dir, "VERSION"))
@@ -57,11 +110,13 @@ func List(directory string) ([]Info, error) {
 				version = v
 			}
 			seen[name] = true
-			list = append(list, Info{name, version, source})
+			list = append(list, Info{name, kind, version, source})
 		}
 	}
-	if !seen["modern"] {
-		list = append(list, Info{"modern", "1.0.0", "builtin"})
+	for _, b := range builtins {
+		if !seen[b.Name] {
+			list = append(list, b)
+		}
 	}
 	slices.SortFunc(list, func(a, b Info) int { return strings.Compare(a.Name, b.Name) })
 	return list, nil

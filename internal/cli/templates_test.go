@@ -15,7 +15,7 @@ import (
 func TestTemplateInitOutput(t *testing.T) {
 	buildFixture(t)
 	const source = "master-resume.yaml"
-	buildFile(t, source, `basics: {name: Alex, summary: Designer}
+	buildFile(t, source, `basics: {name: Alex, summary: "**Designer**"}
 work: [{name: Studio, position: Lead}]
 education: [{institution: Academy}]
 skills: [{name: Typography}]
@@ -46,7 +46,7 @@ skills: [{name: Typography}]
 		built := read("dist/index.html")
 		page := read(name + "/index.html")
 		style := read(name + "/assets/1.css")
-		for _, value := range []string{"Alex", "Designer", "Studio", "Academy", "Typography"} {
+		for _, value := range []string{"Alex", "**Designer**", "Studio", "Academy", "Typography"} {
 			if !strings.Contains(built, value) || !strings.Contains(page, value) {
 				t.Errorf("%s missing %s", name, value)
 			}
@@ -69,7 +69,12 @@ func TestTemplateInit(t *testing.T) {
 	buildFixture(t)
 	const config = "templates: {directory: designs, default: modern}\n"
 	buildFile(t, "cv/config.yaml", config)
-	for _, args := range [][]string{{"template", "init", "blocks"}, {"template", "init", "flat", "--flat", "--config", "cv/config.yaml"}} {
+	for _, args := range [][]string{
+		{"template", "init", "blocks"},
+		{"template", "init", "flat", "--type", "html", "--flat", "--config", "cv/config.yaml"},
+		{"template", "init", "compact", "--type", "md"},
+		{"template", "init", "brief", "--type", "md", "--flat"},
+	} {
 		if code, out, diag := invoke(args...); code != 0 || !strings.Contains(out, args[2]) || diag != "" {
 			t.Fatal(args, code, out, diag)
 		}
@@ -84,6 +89,9 @@ func TestTemplateInit(t *testing.T) {
 	check("templates/blocks", "components", "index.html", "style.css")
 	check("templates/blocks/components", "education.html", "header.html", "skills.html", "summary.html", "work.html")
 	check("cv/designs/flat", "index.html", "style.css")
+	check("templates/compact", "components", "index.md")
+	check("templates/compact/components", "education.md", "header.md", "skills.md", "summary.md", "work.md")
+	check("templates/brief", "index.md")
 	if data, err := os.ReadFile("cv/config.yaml"); err != nil || string(data) != config {
 		t.Fatal("configuration changed", err)
 	}
@@ -91,7 +99,7 @@ func TestTemplateInit(t *testing.T) {
 
 func TestTemplateInitRejectsInvalidTargets(t *testing.T) {
 	buildFixture(t)
-	for _, args := range [][]string{nil, {""}, {"a", "b"}, {"."}, {".."}, {"../escape"}, {"sub/name"}, {`sub\name`}, {" spaced"}} {
+	for _, args := range [][]string{nil, {""}, {"a", "b"}, {"."}, {".."}, {"../escape"}, {"sub/name"}, {`sub\name`}, {" spaced"}, {"new", "--type", "pdf"}, {"new", "--type="}} {
 		if code, out, diag := invoke(append([]string{"template", "init"}, args...)...); code == 0 || out != "" || diag == "" {
 			t.Fatal(args, code, out, diag)
 		}
@@ -102,8 +110,10 @@ func TestTemplateInitRejectsInvalidTargets(t *testing.T) {
 	buildFile(t, "templates/own/index.html", "original")
 	buildFile(t, "templates/file", "original")
 	for _, name := range []string{"own", "file"} {
-		if code, out, diag := invoke("template", "init", name); code == 0 || out != "" || diag == "" {
-			t.Fatal(name, code, out, diag)
+		for _, kind := range []string{"html", "md"} {
+			if code, out, diag := invoke("template", "init", name, "--type", kind); code == 0 || out != "" || diag == "" {
+				t.Fatal(name, code, out, diag)
+			}
 		}
 	}
 	checkPage(t, "templates/file", "original")
@@ -122,11 +132,11 @@ func TestTemplateList(t *testing.T) {
 	check := func(want string) {
 		t.Helper()
 		code, out, diag := invoke("template", "list")
-		if code != 0 || diag != "" || strings.Join(strings.Fields(out), " ") != "NAME VERSION SOURCE "+want {
+		if code != 0 || diag != "" || strings.Join(strings.Fields(out), " ") != "NAME TYPE VERSION SOURCE "+want {
 			t.Fatalf("got %d %q %q", code, out, diag)
 		}
 	}
-	check("modern 1.0.0 builtin")
+	check("modern html 1.0.0 builtin")
 	for _, dir := range []string{filepath.Join(home, ".myresume", "templates", "modern"), filepath.Join(home, ".myresume", "templates", "brief"), filepath.Join(cwd, "templates", "modern")} {
 		if err := os.MkdirAll(dir, 0700); err != nil {
 			t.Fatal(err)
@@ -138,7 +148,16 @@ func TestTemplateList(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(cwd, "templates", "modern", "VERSION"), []byte("2.0\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	check("brief - user modern 2.0 workspace")
+	check("brief html - user modern html 2.0 workspace")
+	buildFile(t, "templates/brief/index.md", "{{")
+	buildFile(t, "templates/old-md/index.html", "{{")
+	buildFile(t, "templates/ignore/VERSION", "3")
+	check("brief md - workspace modern html 2.0 workspace old-md html - workspace")
+	buildFile(t, "templates/brief/index.html", "duplicate")
+	if code, out, diag := invoke("template", "list"); code == 0 || out != "" || !strings.Contains(diag, "brief") ||
+		!strings.Contains(diag, "index.html") || !strings.Contains(diag, "index.md") {
+		t.Fatal(code, out, diag)
+	}
 	if code, _, _ := invoke("template", "list", "extra"); code == 0 {
 		t.Error("accepted extra argument")
 	}
