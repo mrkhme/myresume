@@ -250,14 +250,8 @@ met de URL een online gepubliceerd CV kan lezen.
 - [ ] Optionele synchronisatie uitwerken, inclusief gedrag bij lokale wijzigingen
       en conflicten.
 
-### 4. CV-beheer en uitwisseling
+### 4. LinkedIn-koppeling
 
-- [ ] Vanuit het master-CV handmatig werkervaring, projecten en vaardigheden
-      selecteren, filteren en inkorten tot een zelfstandig CV.
-- [ ] Herbruikbare selectieprofielen toepassen en het resultaat als snapshot bewaren.
-- [ ] Varianten en vertalingen beheren en CV's vergelijken.
-- [ ] Expliciete import en export van JSON Resume toevoegen en controleren
-      welke aanvullende velden bij uitwisseling behouden blijven.
 - [ ] LinkedIn-koppeling onderzoeken, inclusief import vanuit een gegevensexport
       en de mogelijkheden van geautoriseerde API-toegang.
 
@@ -305,6 +299,9 @@ met de URL een online gepubliceerd CV kan lezen.
 ## Ontwerpvragen voor de volgende verkenning
 
 1. Hoe kunnen templates naast de [lokale afbeeldingen en CSS](TEMPLATES.md) ook fonts insluiten?
+2. Welke extra configuratieopties heeft `myresume serve` nodig naast
+   `--config`, `--port` en `--watch`? Denk aan het tijdelijk kiezen van
+   een CV, publicatiepad en template zonder `config.yaml` te wijzigen.
 
 Houd het ophalen van bestanden, inlezen van CV-data, renderen en publiceren
 van elkaar gescheiden. Begin met lokale bestanden en voeg Git en externe
