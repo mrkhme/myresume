@@ -1,4 +1,4 @@
-// Package render turns a validated CV into HTML or Markdown.
+// Package render turns a validated CV into HTML, Markdown or DOCX.
 package render
 
 import (
@@ -15,15 +15,15 @@ import (
 
 // Snapshot holds ready-to-use pages and paths for changes that affect them.
 type Snapshot struct {
-	HTML, Print, Markdown []byte
-	Type                  string
-	TemplatePath          string
-	TemplateSource        string
-	LocalFiles            []string // Selected template files, excluding CV images and lookup probes.
-	EmbeddedFiles         int
-	ComponentPaths        []string
-	Dependencies          []string
-	Assets                map[string][]byte // populated only for static sites
+	HTML, Print, Markdown, DOCX []byte
+	Type                        string
+	TemplatePath                string
+	TemplateSource              string
+	LocalFiles                  []string // Selected template files, excluding CV images and lookup probes.
+	EmbeddedFiles               int
+	ComponentPaths              []string
+	Dependencies                []string
+	Assets                      map[string][]byte // populated only for static sites
 }
 
 // PrepareHTML renders only the screen template.
@@ -41,7 +41,33 @@ func PrepareBuild(name, directory, sourcePath string, doc map[string]any, format
 	return Snapshot{}.prepare(name, directory, sourcePath, doc, formats)
 }
 
+// CheckFormats checks a template selection without evaluating it against a CV.
+func CheckFormats(name, directory string, formats []string) error {
+	var s Snapshot
+	_, err := s.lookup(name, directory)
+	if err != nil {
+		return err
+	}
+	return s.checkFormats(name, formats)
+}
+
 // A nil format list selects the HTML-only path used by publications.
+func (s Snapshot) checkFormats(name string, formats []string) error {
+	if s.Type != "html" && formats == nil {
+		return fmt.Errorf("template %q: expected an HTML template", name)
+	}
+	if s.Type == "docx" && !slices.Equal(formats, []string{"docx"}) {
+		return fmt.Errorf("template %q requires explicit docx output, got %v", name, formats)
+	}
+	if s.Type != "docx" && slices.Contains(formats, "docx") {
+		return fmt.Errorf("template %q does not support docx output", name)
+	}
+	if s.Type == "html" && slices.Contains(formats, "md") {
+		return fmt.Errorf("HTML template %q does not support md output", name)
+	}
+	return nil
+}
+
 func (s Snapshot) prepare(name, directory, sourcePath string, doc map[string]any, formats []string) (Snapshot, error) {
 	if sourcePath != "" {
 		s.Dependencies = append(s.Dependencies, sourcePath)
@@ -50,11 +76,15 @@ func (s Snapshot) prepare(name, directory, sourcePath string, doc map[string]any
 	if err != nil {
 		return Snapshot{}, err
 	}
-	if s.Type == "md" && formats == nil {
-		return Snapshot{}, fmt.Errorf("template %q: expected an HTML template", name)
+	if err := s.checkFormats(name, formats); err != nil {
+		return Snapshot{}, err
 	}
-	if s.Type == "html" && slices.Contains(formats, "md") {
-		return Snapshot{}, fmt.Errorf("HTML template %q does not support md output", name)
+	if s.Type == "docx" {
+		s.DOCX, err = renderWord(data, doc)
+		if err != nil {
+			return Snapshot{}, fmt.Errorf("template %q: %w", name, err)
+		}
+		return s, nil
 	}
 	s.ComponentPaths, err = ComponentFiles(s.TemplatePath)
 	if err != nil {

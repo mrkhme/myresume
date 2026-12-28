@@ -9,13 +9,13 @@ import (
 	"strings"
 )
 
-//go:embed starter modern
+//go:embed starter modern classic-docx modern-docx
 var sources embed.FS
 
 // Init creates a new local template, optionally inlining the blocks.
 func Init(directory, name, kind string, flat bool) error {
-	if kind != "html" && kind != "md" {
-		return fmt.Errorf("invalid template type %q: expected html or md", kind)
+	if kind != "html" && kind != "md" && kind != "docx" {
+		return fmt.Errorf("invalid template type %q: expected html, md or docx", kind)
 	}
 	return createTemplate(directory, name, "starter", kind, flat)
 }
@@ -45,7 +45,7 @@ func createTemplate(directory, name, source, kind string, flat bool) error {
 		return err
 	}
 	defer root.Close()
-	if !flat {
+	if !flat && kind != "docx" {
 		if err := root.Mkdir("components", 0700); err != nil {
 			return err
 		}
@@ -67,6 +67,9 @@ func createTemplate(directory, name, source, kind string, flat bool) error {
 
 // Built-in rendering uses a flat index with inline CSS (no local writer).
 func templateIndex(source, kind string, flat bool, write func(string, string) error) ([]byte, error) {
+	if kind == "docx" {
+		return sources.ReadFile(source + "/index.docx")
+	}
 	dir := "starter/"
 	names := []string{"header", "summary", "work", "education", "skills"}
 	if source == "modern" {

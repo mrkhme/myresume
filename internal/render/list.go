@@ -13,13 +13,18 @@ import (
 type Info struct{ Name, Type, Version, Source string }
 
 var builtins = []Info{
+	{"classic-docx", "docx", "1.0.0", "builtin"},
 	{"modern", "html", "1.0.0", "builtin"},
+	{"modern-docx", "docx", "1.0.0", "builtin"},
 	{"modern-md", "md", "1.0.0", "builtin"},
 }
 
-// Inspect both entry points before selecting a template, even when the first exists.
+var entryTypes = []string{"html", "md", "docx"}
+
+// Inspect all entry points before selecting a template.
 func entryPoint(dir string) (kind, path string, err error) {
-	for _, ext := range []string{"html", "md"} {
+	var found []string
+	for _, ext := range entryTypes {
 		p := filepath.Join(dir, "index."+ext)
 		info, err := os.Lstat(p)
 		if errors.Is(err, os.ErrNotExist) {
@@ -37,10 +42,11 @@ func entryPoint(dir string) (kind, path string, err error) {
 		if !info.Mode().IsRegular() {
 			return "", "", fmt.Errorf("%s: expected a regular file", p)
 		}
-		if path != "" {
-			return "", "", fmt.Errorf("%s: found both index.html and index.md", dir)
-		}
+		found = append(found, filepath.Base(p))
 		kind, path = ext, p
+	}
+	if len(found) > 1 {
+		return "", "", fmt.Errorf("%s: multiple entry points: %s", dir, strings.Join(found, ", "))
 	}
 	return kind, path, nil
 }
@@ -51,7 +57,9 @@ func (s *Snapshot) lookup(name, directory string) ([]byte, error) {
 	}
 	for i, root := range roots(directory) {
 		dir := filepath.Join(root, name)
-		s.Dependencies = append(s.Dependencies, filepath.Join(dir, "index.html"), filepath.Join(dir, "index.md"))
+		for _, kind := range entryTypes {
+			s.Dependencies = append(s.Dependencies, filepath.Join(dir, "index."+kind))
+		}
 		kind, path, err := entryPoint(dir)
 		if err != nil {
 			return nil, err
@@ -60,6 +68,13 @@ func (s *Snapshot) lookup(name, directory string) ([]byte, error) {
 			s.Type, s.TemplatePath = kind, path
 			s.TemplateSource = localSource(i)
 			s.LocalFiles = append(s.LocalFiles, path)
+			if kind == "docx" {
+				data, err := readWordFile(path)
+				if err != nil {
+					return nil, fmt.Errorf("template %q: %w", name, err)
+				}
+				return data, nil
+			}
 			return os.ReadFile(path)
 		}
 	}
