@@ -254,6 +254,17 @@ myresume build cv.json --template modern-md --format md,html
 myresume build --template modern-md --format md,html,pdf
 ```
 
+Voeg een vaste Markdown-build toe met de volgende opdrachten.
+Alleen de laatste opdracht maakt `resume-modern-md.md`.
+
+```sh
+myresume build add tekst --template modern-md --format md
+myresume build list
+myresume build --name tekst
+```
+
+Met `--filename profiel` bij het toevoegen wordt dit `profiel.md`.
+Voor beide beheeropdrachten moet de configuratie al bestaan.
 Met een HTML-template
 zoals `modern` geeft `md` een fout. Gebruik voor `site` en `serve` HTML-templates.
 

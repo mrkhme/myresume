@@ -23,6 +23,7 @@ func buildCommand(f *feedback) *cobra.Command {
 		Args:  cobra.MaximumNArgs(1),
 		RunE:  f.runBuild,
 	}
+	cmd.AddCommand(listBuildsCommand(), addBuildCommand(f))
 	cmd.Flags().String("format", "", "Comma-separated output formats (md, html, pdf, docx)")
 	cmd.Flags().String("template", "", "Template name")
 	cmd.Flags().String("name", "", "Run one configured build")
