@@ -258,7 +258,7 @@ func TestWatchDefaultPublication(t *testing.T) {
 		{"publications: [{path: /other, resume: other.yaml}]", 404, 404, 200},
 		{"resume: {default: other.yaml}", 200, 503, 404},
 	} {
-		write(t, filepath.Join(dir, "config.yaml"), step.data)
+		write(t, filepath.Join(dir, "config.yaml"), "builds: [{name: default, template: modern, formats: [html]}]\n"+step.data)
 		if err := s.refresh(load); err != nil {
 			t.Fatal(err)
 		}

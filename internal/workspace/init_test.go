@@ -38,7 +38,7 @@ func tree(t *testing.T, dir string) map[string]string {
 }
 
 func preview() (map[string][]byte, error) {
-	return map[string][]byte{"resume.html": []byte("page"), "resume.pdf": []byte("pdf")}, nil
+	return map[string][]byte{"resume-modern.html": []byte("page"), "resume-modern.pdf": []byte("pdf")}, nil
 }
 
 func TestInit(t *testing.T) {
@@ -47,18 +47,18 @@ func TestInit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(result, Result{"config.yaml": true, "resume.yaml": true, "resume.html": true, "resume.pdf": true}) {
+	if !reflect.DeepEqual(result, Result{"config.yaml": true, "resume.yaml": true, "resume-modern.html": true, "resume-modern.pdf": true}) {
 		t.Fatalf("created: %v", result)
 	}
 	got := tree(t, dir)
 	want := map[string]string{
-		"./": "", "assets/": "", "assets/images/": "", "assets/logos/": "", "templates/": "", "resumes/": "",
-		"config.yaml": string(exampleConfig), "resume.yaml": string(exampleCV), "resume.html": "page", "resume.pdf": "pdf",
+		"./": "", "templates/": "",
+		"config.yaml": string(exampleConfig), "resume.yaml": string(exampleCV), "resume-modern.html": "page", "resume-modern.pdf": "pdf",
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("unexpected layout: %v", got)
 	}
-	if !strings.Contains(got["config.yaml"], "# formats: [html, pdf]") {
+	if !strings.Contains(got["config.yaml"], "formats: [html]") {
 		t.Fatal("missing example for fixed formats")
 	}
 	var cv struct {
@@ -74,7 +74,7 @@ func TestInit(t *testing.T) {
 }
 
 func TestConflicts(t *testing.T) {
-	for _, name := range []string{"templates", "resume.yaml", "resume.html", "resume.pdf", "assets", "config.yaml", "target"} {
+	for _, name := range []string{"templates", "resume.yaml", "resume-modern.html", "resume-modern.pdf", "config.yaml", "target"} {
 		t.Run(name, func(t *testing.T) {
 			dir, other := t.TempDir(), t.TempDir()
 			target := dir
@@ -83,7 +83,7 @@ func TestConflicts(t *testing.T) {
 			switch name {
 			case "templates":
 				err = os.WriteFile(path, []byte("existing"), 0600)
-			case "resume.yaml", "resume.html":
+			case "resume.yaml", "resume-modern.html":
 				err = os.Mkdir(path, 0700)
 			default:
 				if name == "target" {
@@ -97,7 +97,7 @@ func TestConflicts(t *testing.T) {
 				t.Fatal(err)
 			}
 			before := tree(t, dir)
-			setup := func() error { t.Fatal("setup before preflight"); return nil }
+			setup := func() (bool, error) { t.Fatal("setup before preflight"); return true, nil }
 			if _, err := Init(target, setup, preview); err == nil || !strings.Contains(err.Error(), name) {
 				t.Fatalf("expected conflict at %s: %v", name, err)
 			}
@@ -108,25 +108,51 @@ func TestConflicts(t *testing.T) {
 	}
 }
 
-func TestRepeat(t *testing.T) {
+func TestOptionalPaths(t *testing.T) {
 	dir := t.TempDir()
+	assets := filepath.Join(dir, "assets")
+	if err := os.Mkdir(assets, 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"resumes", "assets/photo.jpg"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(name), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	before := tree(t, assets)
 	if _, err := Init(dir, nil, preview); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"config.yaml", "resume.yaml", "resume.html", "resume.pdf", ".gitignore", "resumes/custom.yaml"} {
+	if tree(t, dir)["resumes"] != "resumes" || !reflect.DeepEqual(tree(t, assets), before) {
+		t.Fatal("optional paths changed")
+	}
+}
+
+func TestRepeat(t *testing.T) {
+	dir := t.TempDir()
+	setup := func() (bool, error) { return true, nil }
+	if _, err := Init(dir, setup, preview); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"config.yaml", "resume.yaml", "resume-modern.html", "resume-modern.pdf", ".gitignore", "custom.yaml"} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte("custom: "+name+"\r\n"), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
 	want := tree(t, dir)
+	for _, name := range []string{"resumes/", "assets/"} {
+		if _, ok := want[name]; ok {
+			t.Fatalf("unexpected directory: %s", name)
+		}
+	}
 	if err := os.Remove(filepath.Join(dir, "templates")); err != nil {
 		t.Fatal(err)
 	}
-	result, err := Init(dir, nil, unexpectedPreview)
+	result, err := Init(dir, setup, unexpectedPreview)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(result, Result{"config.yaml": false, "resume.yaml": false, "resume.html": false, "resume.pdf": false}) {
+	if !reflect.DeepEqual(result, Result{"config.yaml": false, "resume.yaml": false, "resume-modern.html": false, "resume-modern.pdf": false}) {
 		t.Fatalf("kept: %v", result)
 	}
 	if !reflect.DeepEqual(tree(t, dir), want) {
@@ -155,7 +181,7 @@ func TestPartialWorkspace(t *testing.T) {
 }
 
 func TestPreviewAddsOnlyMissingOutputs(t *testing.T) {
-	for _, name := range []string{"resume.html", "resume.pdf"} {
+	for _, name := range []string{"resume-modern.html", "resume-modern.pdf"} {
 		dir := t.TempDir()
 		// Another writer can create an output after preflight.
 		latePreview := func() (map[string][]byte, error) {
@@ -168,11 +194,11 @@ func TestPreviewAddsOnlyMissingOutputs(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if created, ok := result[name]; !ok || created || result["resume.html"] == result["resume.pdf"] {
+		if created, ok := result[name]; !ok || created || result["resume-modern.html"] == result["resume-modern.pdf"] {
 			t.Fatalf("expected to keep %s: %v", name, result)
 		}
 		got := tree(t, dir)
-		if got[name] != "custom" || got["resume.html"] == "" || got["resume.pdf"] == "" {
+		if got[name] != "custom" || got["resume-modern.html"] == "" || got["resume-modern.pdf"] == "" {
 			t.Fatalf("unexpected files: %v", got)
 		}
 	}
@@ -181,7 +207,7 @@ func TestPreviewAddsOnlyMissingOutputs(t *testing.T) {
 func TestInitFailureOrder(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "new")
 	failure := errors.New("download failed")
-	if _, err := Init(dir, func() error { return failure }, preview); !errors.Is(err, failure) {
+	if _, err := Init(dir, func() (bool, error) { return false, failure }, preview); !errors.Is(err, failure) {
 		t.Fatalf("setup error: %v", err)
 	}
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {

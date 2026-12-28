@@ -24,34 +24,36 @@ func TestDoctorFormats(t *testing.T) {
 		{"pdf", false, "pdf", "myresume setup", true},
 		{"pdf", true, "pdf", chromium.Version, false},
 	} {
-		t.Setenv("MYRESUME_OUTPUT_FORMATS", tc.configured)
+		if tc.configured != "" {
+			buildFile(t, "config.yaml", "builds: [{name: test, template: modern, formats: ["+tc.configured+"]}]")
+		}
 		var out strings.Builder
 		err := runDoctor(&out, "", "dev", tc.available)
 		if (err != nil) != tc.fails || !strings.Contains(out.String(), " "+tc.formats+"\n") || !strings.Contains(out.String(), tc.status) {
 			t.Errorf("%+v: %s %v", tc, out.String(), err)
 		}
 	}
-	if files, err := os.ReadDir("."); err != nil || len(files) != 1 {
+	if files, err := os.ReadDir("."); err != nil || len(files) != 2 {
 		t.Fatal(files, err)
 	}
 }
 
 func TestDoctorWorkspace(t *testing.T) {
 	buildFixture(t)
-	buildFile(t, "demo/config.yaml", "templates: {default: modern-md}\noutput: {formats: [md]}")
+	buildFile(t, "demo/config.yaml", "templates: {default: modern-md}\nbuilds: [{name: text, template: modern-md, formats: [md]}]")
 	buildFile(t, "demo/resume.yaml", "basics: {name: Private}")
-	buildFile(t, "demo/resume.md", "previous")
+	buildFile(t, "demo/resume-modern-md.md", "previous")
 	code, out, diag := invoke("doctor", "-q", "-c", "demo/config.yaml")
 	for _, want := range []string{"dev", filepath.Join("demo", "config.yaml"), "Valid", "resume.yaml", "modern-md", " md\n", "Chromium", "myresume setup"} {
 		if code != 0 || !strings.Contains(out, want) || strings.Contains(out, "Private") || diag != "" {
 			t.Fatalf("want %q: %d %q %q", want, code, out, diag)
 		}
 	}
-	checkPage(t, "demo/resume.md", "previous")
+	checkPage(t, "demo/resume-modern-md.md", "previous")
 	if files, err := os.ReadDir("demo"); err != nil || len(files) != 3 {
 		t.Fatal(files, err)
 	}
-	t.Setenv("MYRESUME_TEMPLATES_DEFAULT", "modern")
+	buildFile(t, "demo/config.yaml", "builds: [{name: test, template: modern, formats: [md]}]")
 	if code, out, diag := invoke("doctor", "-c", "demo/config.yaml"); code != 1 || !strings.Contains(diag, "does not support md") {
 		t.Fatal(code, out, diag)
 	}
@@ -80,7 +82,13 @@ func TestDoctorProblems(t *testing.T) {
 	} {
 		t.Setenv("MYRESUME_RESUME_DEFAULT", tc.source)
 		t.Setenv("MYRESUME_TEMPLATES_DEFAULT", tc.template)
-		t.Setenv("MYRESUME_OUTPUT_FORMATS", tc.formats)
+		if tc.formats != "" {
+			name := tc.template
+			if name == "" {
+				name = "modern"
+			}
+			buildFile(t, "config.yaml", "builds: [{name: test, template: "+name+", formats: ["+tc.formats+"]}]")
+		}
 		code, out, diag := invoke("doctor", "--quiet", "-c", tc.file)
 		if code != 1 || !strings.Contains(out, "Failed") || !strings.Contains(out, "Chromium") || strings.Count(out, "Skipped") != tc.skipped ||
 			!strings.Contains(diag, tc.want) || strings.Contains(out+diag, "Private") {

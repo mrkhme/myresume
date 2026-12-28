@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -10,15 +11,14 @@ import (
 
 	"github.com/mrkhme/myresume/internal/chromium"
 	"github.com/mrkhme/myresume/internal/config"
-	"github.com/mrkhme/myresume/internal/render"
 	"github.com/spf13/cobra"
 )
 
 func doctorCommand(build BuildInfo) *cobra.Command {
 	return &cobra.Command{
 		Use:     "doctor",
-		Short:   "Check the default build offline",
-		Long:    "Check the configuration, default CV, template, output formats and managed Chromium installation offline. This does not write files, install software, start a browser or server, or test PDF rendering. Missing Chromium blocks only explicit PDF output. The report stays visible with --quiet.",
+		Short:   "Check all configured builds offline",
+		Long:    "Check the configuration, default CV, templates, output paths, formats and managed Chromium installation offline. This does not write files, install software, start a browser or server, or test PDF rendering. Missing Chromium blocks only explicit PDF output. The report stays visible with --quiet.",
 		Example: "  myresume doctor\n  myresume doctor -c demo/config.yaml",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -33,7 +33,9 @@ func runDoctor(out io.Writer, file, version string, available bool) error {
 	if err != nil {
 		return err
 	}
-	cv, template, formats := "Skipped", "Skipped", "Skipped"
+	cv := "Skipped"
+	var doc map[string]any
+	var results []buildResult
 	browser := "Installed (" + chromium.Version + ")"
 	w, err := config.Load(cwd, file, nil)
 	settings := configLabel(w)
@@ -47,41 +49,56 @@ func runDoctor(out io.Writer, file, version string, available bool) error {
 			err = fmt.Errorf("check configuration %s and MYRESUME environment settings", file)
 		}
 	} else {
-		selected := buildFormats(w.Output.Formats, available)
-		formats = strings.Join(selected, ", ")
-		var doc map[string]any
+		var planErr error
+		results, planErr = planBuilds(w, w.Builds, available)
 		doc, err = loadDocument(w.Resume.Default)
 		if err != nil {
 			cv = "Failed: " + w.Resume.Default
 		} else {
 			cv = "Valid: " + w.Resume.Default
-			template = "OK: " + w.Templates.Default
-			_, err = render.PrepareBuild(w.Templates.Default, w.Templates.Directory, w.Resume.Default, doc, selected)
-			if err != nil {
-				template = "Failed: " + w.Templates.Default
+			if planErr == nil {
+				err = prepareBuilds(context.Background(), w, doc, results, false)
 			}
 		}
+		err = errors.Join(planErr, err)
+	}
+	rows := [][2]string{{"Version", version}, {"Configuration", settings}, {"CV", cv}}
+	if len(results) == 0 {
+		rows = append(rows, [2]string{"Template", "Skipped"}, [2]string{"Formats", "Skipped"})
 	}
 	if !available {
 		const advice = "PDF unavailable. Run myresume setup"
-		switch {
-		case slices.Contains(w.Output.Formats, "pdf"):
-			browser = "Failed: " + advice
-			if err == nil {
-				err = errors.New(advice)
-			}
-		case w.Output.Formats == nil:
+		browser = advice
+		if len(w.Builds) == 0 {
 			browser = "Warning: " + advice
-		default:
-			browser = advice
+		}
+		for _, b := range w.Builds {
+			if slices.Contains(b.Formats, "pdf") {
+				browser = "Failed: " + advice
+				if err == nil {
+					err = fmt.Errorf("build %q: %s", b.Name, advice)
+				}
+				break
+			}
 		}
 	}
-	writeBlock(out, "Default build check",
-		[2]string{"Version", version},
-		[2]string{"Configuration", settings},
-		[2]string{"CV", cv},
-		[2]string{"Template", template},
-		[2]string{"Formats", formats},
-		[2]string{"Chromium", browser})
+	for _, r := range results {
+		rows = append(rows, [2]string{})
+		if r.Name != "" {
+			rows = append(rows, [2]string{"Build", r.Name})
+		}
+		template := "OK: " + r.Template
+		if doc == nil {
+			template = "Skipped"
+		} else if r.err != nil {
+			template = "Failed: " + r.Template
+		}
+		rows = append(rows, [2]string{"Template", template}, [2]string{"Formats", strings.Join(r.Formats, ", ")})
+		for _, f := range r.files {
+			rows = append(rows, [2]string{"Target", f.path})
+		}
+	}
+	rows = append(rows, [2]string{}, [2]string{"Chromium", browser})
+	writeBlock(out, "Default build check", rows...)
 	return err
 }

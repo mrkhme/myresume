@@ -19,7 +19,7 @@ func initCommand(f *feedback) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "init <directory>",
 		Short:   "Create a CV workspace without replacing existing files",
-		Long:    "Create resume.yaml and config.yaml without replacing existing files. When both are new, preview John Doe in resume.html and, if Chromium is installed, resume.pdf. Run myresume build to refresh the preview.",
+		Long:    "Create resume.yaml and config.yaml without replacing existing files. When both are new, preview John Doe in resume-modern.html and, if Chromium is installed, resume-modern.pdf. Run myresume build to refresh the preview.",
 		Example: "  myresume init ./my-cv\n  myresume init .\n  myresume init ./demo --setup",
 		Args: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 || strings.TrimSpace(args[0]) == "" {
@@ -28,12 +28,18 @@ func initCommand(f *feedback) *cobra.Command {
 			return nil
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			var install func() error
-			if setup {
-				install = func() error { return chromium.Setup(cmd.Context()) }
+			var available bool
+			install := func() (bool, error) {
+				if setup {
+					if err := chromium.Setup(cmd.Context()); err != nil {
+						return false, err
+					}
+				}
+				available = chromium.Available()
+				return available, nil
 			}
 			preview := func() (map[string][]byte, error) {
-				return initialPreview(cmd.Context(), args[0])
+				return initialPreview(cmd.Context(), args[0], available)
 			}
 			result, err := workspace.Init(args[0], install, preview)
 			if err != nil {
@@ -67,25 +73,32 @@ func (f *feedback) showInit(target string, result workspace.Result) {
 	if len(kept) > 0 {
 		rows = append(rows, [2]string{"Kept", strings.Join(kept, ", ")})
 	}
-	if result["resume.html"] || result["resume.pdf"] {
+	if result["resume-modern.html"] || result["resume-modern.pdf"] {
 		title = "Your first CV is ready!"
 		rows = append(rows,
 			[2]string{"Work from", target},
-			[2]string{"Edit", "resume.yaml"},
+			[2]string{}, [2]string{"Edit", "resume.yaml"},
 			[2]string{"Rebuild", "myresume build"},
 			[2]string{"Live preview", "myresume serve --watch"},
 		)
+		f.success("🎉", title, rows...)
+		return
 	}
 	f.block(title, rows...)
 }
 
-func initialPreview(ctx context.Context, target string) (map[string][]byte, error) {
+func initialPreview(ctx context.Context, target string, available bool) (map[string][]byte, error) {
 	w := config.Defaults(target)
 	doc, err := loadDocument(w.Resume.Default)
 	if err != nil {
 		return nil, err
 	}
-	files, _, err := prepareBuild(ctx, w, doc)
+	results, err := planBuilds(w, nil, available)
+	if err != nil {
+		return nil, err
+	}
+	err = prepareBuilds(ctx, w, doc, results, true)
+	files := results[0].files
 	if err != nil {
 		return nil, err
 	}

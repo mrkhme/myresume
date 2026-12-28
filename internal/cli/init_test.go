@@ -41,18 +41,20 @@ func TestInitFixedPreview(t *testing.T) {
 	t.Setenv("MYRESUME_RESUME_DEFAULT", "missing.yaml")
 	t.Setenv("MYRESUME_TEMPLATES_DEFAULT", "missing")
 	code, out, diag := invoke("init", "my cv/demo")
-	if code != 0 || out != "Workspace ready: my cv/demo\n" || strings.Contains(diag, "resume.pdf") {
+	if code != 0 || out != "Workspace ready: my cv/demo\n" || strings.Contains(diag, "resume-modern.pdf") {
 		t.Fatal(code, out, diag)
 	}
-	for _, want := range []string{"Your first CV is ready!", "Created", "resume.html", "my cv/demo", "Edit", "resume.yaml", "myresume build", "myresume serve --watch"} {
+	for _, want := range []string{"Your first CV is ready!", "Created", "resume-modern.html", "my cv/demo", "Edit", "resume.yaml", "myresume build", "myresume serve --watch"} {
 		if !strings.Contains(diag, want) {
 			t.Errorf("missing %q in %q", want, diag)
 		}
 	}
 	for _, value := range []string{"John Doe", "Example Studio", "Example University"} {
-		checkPage(t, "my cv/demo/resume.html", value)
+		checkPage(t, "my cv/demo/resume-modern.html", value)
 	}
-	for _, p := range []string{"outside", "my cv/demo/resume.pdf", "my cv/demo/dist", "my cv/demo/index.html", "my cv/demo/master-resume.yaml"} {
+	checkPage(t, "my cv/demo/config.yaml", "formats: [html]")
+	checkPage(t, "my cv/demo/config.yaml", "# - name: word")
+	for _, p := range []string{"outside", "my cv/demo/resume-modern-docx.docx", "my cv/demo/resume-modern.pdf", "my cv/demo/dist", "my cv/demo/index.html", "my cv/demo/master-resume.yaml"} {
 		if _, err := os.Stat(p); !errors.Is(err, os.ErrNotExist) {
 			t.Fatalf("%s: %v", p, err)
 		}
@@ -64,14 +66,14 @@ func TestInitKeptPreview(t *testing.T) {
 	if err := os.Mkdir("demo", 0700); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"resume.html", "resume.pdf"} {
+	for _, name := range []string{"resume-modern.html", "resume-modern.pdf"} {
 		if err := os.WriteFile("demo/"+name, []byte("private"), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
 	code, out, diag := invoke("init", "demo")
 	if code != 0 || out != "Workspace ready: demo\n" || strings.Contains(diag, "first CV") || strings.Contains(diag, "private") ||
-		!strings.Contains(strings.Join(strings.Fields(diag), " "), "Created config.yaml, resume.yaml Kept resume.html, resume.pdf") {
+		!strings.Contains(strings.Join(strings.Fields(diag), " "), "Created config.yaml, resume.yaml Kept resume-modern.html, resume-modern.pdf") {
 		t.Fatal(code, out, diag)
 	}
 	if code, out, diag := invoke("init", "-q", "demo"); code != 0 || out != "Workspace ready: demo\n" || diag != "" {
@@ -82,9 +84,9 @@ func TestInitKeptPreview(t *testing.T) {
 func TestInitPDFReport(t *testing.T) {
 	var diag strings.Builder
 	f := feedback{out: &diag}
-	f.showInit("demo", workspace.Result{"resume.html": false, "resume.pdf": true})
+	f.showInit("demo", workspace.Result{"resume-modern.html": false, "resume-modern.pdf": true})
 	report := strings.Join(strings.Fields(diag.String()), " ")
-	if !strings.Contains(report, "Your first CV is ready! Created resume.pdf Kept resume.html") {
+	if !strings.Contains(report, "Your first CV is ready! Created resume-modern.pdf Kept resume-modern.html") {
 		t.Fatal(report)
 	}
 }
@@ -122,8 +124,9 @@ func TestInitSetup(t *testing.T) {
 			}
 		}
 		for _, dir := range []string{"demo", "auto"} {
-			checkPage(t, dir+"/resume.html", "John Doe")
-			checkPage(t, dir+"/resume.pdf", "%PDF-")
+			checkPage(t, dir+"/resume-modern.html", "John Doe")
+			checkPage(t, dir+"/config.yaml", "formats: [html, pdf]")
+			checkPage(t, dir+"/resume-modern.pdf", "%PDF-")
 		}
 	})
 }

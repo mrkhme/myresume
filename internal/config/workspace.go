@@ -15,15 +15,14 @@ import (
 
 // Workspace contains effective settings. File paths are resolved, HTTP paths are not.
 type Workspace struct {
+	original   []byte
 	ConfigFile string // Empty when no configuration file was read.
 	Version    int
 	Resume     struct{ Default string }
 	Templates  struct{ Default, Directory string }
-	Output     struct {
-		Directory string
-		Formats   []string // nil selects formats automatically at build time.
-	}
-	Server struct {
+	Output     struct{ Directory string }
+	Builds     []Build
+	Server     struct {
 		Host  string
 		Port  int
 		Cache bool
@@ -85,6 +84,7 @@ func Load(cwd, file string, overrides map[string]string) (Workspace, error) {
 	w := rawDefaults()
 	if err == nil {
 		w.ConfigFile = file
+		w.original = data
 		if err := w.decode(data); err != nil {
 			return Workspace{}, fmt.Errorf("%s: %w", file, err)
 		}
@@ -103,7 +103,6 @@ func (w *Workspace) options() map[string]any {
 		"templates.default":   &w.Templates.Default,
 		"templates.directory": &w.Templates.Directory,
 		"output.directory":    &w.Output.Directory,
-		"output.formats":      &w.Output.Formats,
 		"server.host":         &w.Server.Host,
 		"server.port":         &w.Server.Port,
 		"server.cache":        &w.Server.Cache,
@@ -147,12 +146,6 @@ func (w *Workspace) resolveOptions(cwd, base string, overrides map[string]string
 			raw, err = strconv.Atoi(value)
 		case *bool:
 			raw, err = strconv.ParseBool(value)
-		case *[]string:
-			var formats []any
-			for _, format := range strings.Split(value, ",") {
-				formats = append(formats, strings.TrimSpace(format))
-			}
-			raw = formats
 		}
 		if err != nil {
 			return fmt.Errorf("%s: %w", key, err)
@@ -188,6 +181,8 @@ func (w *Workspace) decode(data []byte) error {
 	fields := w.options()
 	for section, value := range root {
 		switch section {
+		case "builds":
+			continue
 		case "version":
 			if value != 1 {
 				return errors.New("version: expected integer 1")
@@ -211,7 +206,7 @@ func (w *Workspace) decode(data []byte) error {
 			return fmt.Errorf("%s: unknown field", section)
 		}
 	}
-	return nil
+	return w.decodeBuilds(root["builds"])
 }
 
 func (w *Workspace) decodePublications(value any) error {
@@ -277,20 +272,7 @@ func assign(path string, dest, value any) error {
 			return fmt.Errorf("%s: expected a boolean", path)
 		}
 		*field = b
-	case *[]string:
-		list, ok := value.([]any)
-		if !ok || len(list) == 0 {
-			return fmt.Errorf("%s: expected a non-empty list", path)
-		}
-		formats := make([]string, len(list))
-		for i, item := range list {
-			s, ok := item.(string)
-			if !ok || (s != "html" && s != "pdf" && s != "md") {
-				return fmt.Errorf("%s[%d]: expected html, pdf or md", path, i)
-			}
-			formats[i] = s
-		}
-		*field = formats
+
 	default:
 		return fmt.Errorf("%s: unknown field", path)
 	}

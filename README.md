@@ -91,15 +91,19 @@ Bij een nieuwe werkmap zonder Chromium toont `myresume init my-cv`
 welke bestanden klaarstaan. Bestaande bestanden staan apart onder `Kept`.
 
 ```text
-Your first CV is ready!
-  Created       config.yaml, resume.html, resume.yaml
+Workspace ready: my-cv
+
+🎉 Your first CV is ready!
+
+  Created       config.yaml, resume-modern.html, resume.yaml
   Work from     my-cv
+
   Edit          resume.yaml
   Rebuild       myresume build
   Live preview  myresume serve --watch
 ```
 
-Ga met `cd my-cv` naar de nieuwe map. Open `resume.html` om het voorbeeld
+Ga met `cd my-cv` naar de nieuwe map. Open `resume-modern.html` om het voorbeeld
 van John Doe te bekijken. Vul daarna
 je gegevens in `resume.yaml` in en vernieuw de uitvoer met `myresume build`.
 Bij herhaling vult `init` alleen ontbrekende onderdelen aan. Alleen als
@@ -107,11 +111,11 @@ Bij herhaling vult `init` alleen ontbrekende onderdelen aan. Alleen als
 voorbeeldbestanden. Bestaande bestanden blijven intact.
 
 Met `--setup` installeer of controleer je eerst Chromium voor je gebruikersaccount
-en krijg je ook `resume.pdf`. Mislukt de installatie, dan worden er geen
+en krijg je ook `resume-modern.pdf`. Mislukt de installatie, dan worden er geen
 startbestanden gemaakt.
 
-De werkmap bevat ook `resumes/`, `templates/`, `assets/images/`,
-en `assets/logos/`. Standaard werkt `init` offline, maakt geen
+De werkmap bevat ook `templates/`. Maak `resumes/` en `assets/` zelf aan
+als je ze nodig hebt. Standaard werkt `init` offline, maakt geen
 Git-repository aan en publiceert niets. Werk je in een bestaande Git-repository,
 controleer dan zelf de `.gitignore` voordat je persoonlijke gegevens toevoegt.
 
@@ -120,7 +124,7 @@ controleer dan zelf de `.gitignore` voordat je persoonlijke gegevens toevoegt.
 Voer `myresume doctor` uit in de werkmap of gebruik bijvoorbeeld
 `myresume doctor -c demo/config.yaml` vanuit de bovenliggende map.
 Het Engelse rapport toont de versie, configuratie, validatie van het
-standaard-CV, template, gekozen formaten en Chromium-installatie.
+standaard-CV, templates, uitvoerpaden, gekozen formaten en Chromium-installatie.
 De controle gebruikt dezelfde instellingen en omgevingsvariabelen als
 `myresume build` zonder argumenten en bereidt de uitvoer in het geheugen voor.
 
@@ -133,6 +137,12 @@ exitcode 1, een melding op stderr en `Skipped` bij afhankelijke controles.
 Het rapport blijft ook met `--quiet` op stdout staan.
 
 ## Meldingen en tips
+
+Als stdout en stderr beide naar een terminal gaan, scheiden witregels de
+groepen. De tip staat dan apart. Windows Terminal en Unix-terminals met een
+UTF-8-locale krijgen ook symbolen. Met `--no-color` blijven de witregels
+staan en verdwijnen de symbolen. Bij `--quiet` of omleiding van één kanaal
+vervallen de extra witregels en symbolen.
 
 `init`, `build` en `serve` tonen hun overzicht op stderr. Zo kun je de
 gewone uitvoer op stdout apart verwerken. Met `--quiet` (`-q`) zie je
@@ -188,7 +198,7 @@ cd demo
 myresume build --format html
 ```
 
-Open `resume.html` in je browser. HTML werkt zonder installatie van een
+Open `resume-modern.html` in je browser. HTML werkt zonder installatie van een
 renderer. Voer voor PDF eenmalig `myresume setup` uit met internettoegang.
 
 ```sh
@@ -198,14 +208,25 @@ myresume template list
 myresume build resume.yaml --format pdf --template modern
 ```
 
-Standaard schrijft `build` in de werkmap `resume.html` en voegt `resume.pdf`
-toe als de beheerde Chromium-installatie intact is. Leg voor vaste uitvoer
-bijvoorbeeld `formats: [html, pdf]` vast onder `output` in `config.yaml`.
+Met een configuratie voert `build` alle builds in volgorde uit. Kies er één
+met `myresume build --name default`. Een ander bronbestand geldt voor de
+hele selectie. Zo maakt `myresume build cv.nl.yaml --name default` onder
+meer `cv.nl-modern.html`. De naam bestaat uit de bron zonder laatste
+extensie, een streepje en de volledige templatenaam. Met `filename: profiel`
+vervang je die hele stam. Alle geselecteerde resultaten worden voorbereid
+voordat het eerste bestand wordt vervangen.
+
+Zonder configuratie of met `--template` of `--format` voer je één losse build
+uit. Laat je daarbij het formaat weg, dan krijg je HTML en bij een intacte
+Chromium-installatie ook PDF. Combineer deze vlaggen niet met `--name`.
+De build van `init` legt de beschikbare formaten vast. Voeg na een latere
+installatie van Chromium zelf `pdf` toe aan `formats`.
+
 Na afloop toont `build` het gebruikte configuratiebestand of de afwezigheid
 daarvan, de CV-bron, de template en de herkomst ervan, de formaten en de
 uitvoermap. `automatic` duidt op automatische formaatkeuze. Onder `Written`
 staan alleen bestanden van deze build. Met `-v` zie je ook of een eerdere
-`resume.pdf` is blijven staan. Een geslaagde `build -q` geeft geen uitvoer.
+`resume-modern.pdf` is blijven staan. Een geslaagde `build -q` geeft geen uitvoer.
 
 Elke build vervangt de gekozen bestanden. Een expliciete bron vervangt alleen
 het standaard-CV. De opdracht leest nog steeds de werkmapconfiguratie.
@@ -223,7 +244,7 @@ hulpfuncties gebruikt. Zie [statische export](docs/SITE.md).
 
 ### Markdown exporteren
 
-Kies een Markdown-template voor een bewerkbare `resume.md`. De eerste
+Kies een Markdown-template voor een bewerkbare `resume-modern-md.md`. De eerste
 twee voorbeelden werken zonder Chromium. Gebruik voor het tweede een eigen
 JSON-bestand. Voor PDF is eerst `myresume setup` nodig.
 
@@ -233,8 +254,7 @@ myresume build cv.json --template modern-md --format md,html
 myresume build --template modern-md --format md,html,pdf
 ```
 
-Je kunt ook `templates.default: modern-md` en `output.formats: [md]` instellen
-via de geneste sleutels in de configuratie hieronder. Met een HTML-template
+Met een HTML-template
 zoals `modern` geeft `md` een fout. Gebruik voor `site` en `serve` HTML-templates.
 
 Gebruik je nog een `.md` als CV-bron? Bewaar het origineel, neem de YAML-kop
@@ -250,10 +270,20 @@ basics:
 Pas de bronpaden in de configuratie, publicaties en scripts aan. Controleer
 met `myresume validate --all` en [werk oude templates bij](docs/TEMPLATES.md).
 
+## Word-documenten
+
+Maak met `myresume build --template classic-docx --format docx` een
+bewerkbare `resume-classic-docx.docx`. Voor een versie met kleuraccenten
+kun je de build `word` in de startconfiguratie activeren en
+`myresume build --name word` uitvoeren. Zie [Word-templates](docs/TEMPLATES.md#word-templates).
+
 ## Configuratie
 
-Met alleen `resume.yaml` werken `validate`, `build` en `serve`. De standaardwaarden
-gelden ook met alleen `version: 1` in `config.yaml`. Een expliciet gekozen
+Met alleen `resume.yaml` werken `validate`, `build` en `serve`. Elk
+configuratiebestand vereist een niet-lege lijst `builds`. Verwijder bij een
+upgrade `output.formats` en neem die formaten over in de build hieronder.
+Gebruik `filename: resume` om de oude uitvoernamen te behouden. De CLI
+migreert bestaande bestanden niet automatisch. Een expliciet gekozen
 configuratiebestand (`-c`) moet bestaan. Ongeldige configuratie geeft een fout.
 
 Zonder `publications` toont `myresume serve` de standaardbron met de gekozen
@@ -271,7 +301,10 @@ templates:
   directory: templates
 output:
   directory: .
-  # formats: [html, pdf]
+builds:
+  - name: default
+    template: modern
+    formats: [html]
 server:
   host: 127.0.0.1
   port: 8080
@@ -284,7 +317,7 @@ publications:
 
 ## Twee CV's lokaal publiceren
 
-Maak twee zelfstandige kopieën van het voorbeeld in `resumes/dev.yaml` en
+Maak eerst de map `resumes/` aan. Kopieer het voorbeeld naar `resumes/dev.yaml` en
 `resumes/public.yaml`. Pas per bestand de gegevens aan die je wilt delen.
 Vervang de hele lijst `publications` in de configuratie door het volgende blok.
 
@@ -322,8 +355,8 @@ over de bewaking, rendertijd en het gebruik van de PDF-cache.
 
 De lezer kiest per instelling eerst een expliciete CLI-waarde, daarna
 een omgevingsvariabele zoals `MYRESUME_TEMPLATES_DEFAULT`, de publicatie,
-de werkmap en ten slotte de standaardwaarde. Voor `MYRESUME_OUTPUT_FORMATS`
-scheid je formaten met komma's. Relatieve bestandspaden in de YAML beginnen
+de werkmap en ten slotte de standaardwaarde. `MYRESUME_OUTPUT_FORMATS` vervalt.
+De template van een benoemde build staat vast. Relatieve bestandspaden in de YAML beginnen
 bij de configuratiemap. Relatieve CLI- en omgevingspaden beginnen bij de
 map waar je de opdracht start.
 

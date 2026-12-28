@@ -5,6 +5,8 @@
 /resume.json
 /resume.md
 /resume.html
+/resume-*.html
+/resume-*.md
 /config.yaml
 /config.yml
 /resumes/

@@ -2,6 +2,7 @@
 package workspace
 
 import (
+	"bytes"
 	_ "embed"
 	"errors"
 	"fmt"
@@ -21,12 +22,12 @@ type Result map[string]bool
 
 // Init fills in missing entries only. Optional setup runs after preflight,
 // and preview runs only if this invocation created both YAML files.
-func Init(target string, setup func() error, preview func() (map[string][]byte, error)) (Result, error) {
+func Init(target string, setup func() (bool, error), preview func() (map[string][]byte, error)) (Result, error) {
 	if strings.TrimSpace(target) == "" {
 		return nil, errors.New("workspace path is required")
 	}
 	target = filepath.Clean(target)
-	dirs := []string{".", "resumes", "templates", "assets", "assets/images", "assets/logos"}
+	dirs := []string{".", "templates"}
 	files := []struct {
 		name string
 		data []byte
@@ -35,7 +36,6 @@ func Init(target string, setup func() error, preview func() (map[string][]byte, 
 		{"resume.yaml", exampleCV},
 	}
 
-	// Check parents before children so even a dangling assets link is rejected.
 	for _, name := range dirs {
 		if _, err := check(filepath.Join(target, name), true); err != nil {
 			return nil, err
@@ -50,7 +50,7 @@ func Init(target string, setup func() error, preview func() (map[string][]byte, 
 		fresh = fresh && !exists
 	}
 	result := Result{}
-	for _, name := range []string{"resume.html", "resume.pdf"} {
+	for _, name := range []string{"resume-modern.html", "resume-modern.pdf"} {
 		exists, err := check(filepath.Join(target, name), false)
 		if fresh && err != nil {
 			return nil, err
@@ -59,10 +59,16 @@ func Init(target string, setup func() error, preview func() (map[string][]byte, 
 			result[name] = false
 		}
 	}
+	var pdf bool
 	if setup != nil {
-		if err := setup(); err != nil {
+		var err error
+		pdf, err = setup()
+		if err != nil {
 			return nil, err
 		}
+	}
+	if pdf {
+		files[0].data = bytes.Replace(exampleConfig, []byte("formats: [html]"), []byte("formats: [html, pdf]"), 1)
 	}
 	if err := os.MkdirAll(target, 0700); err != nil {
 		return nil, err

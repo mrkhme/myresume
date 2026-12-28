@@ -16,7 +16,7 @@ func TestServe(t *testing.T) {
 	t.Chdir(t.TempDir())
 	t.Setenv("MYRESUME_SERVER_PORT", "8081")
 	t.Setenv("MYRESUME_SERVER_HOST", "127.0.0.1")
-	if err := os.WriteFile("config.yaml", []byte("server: {port: 8082}\npublications: []"), 0600); err != nil {
+	if err := os.WriteFile("config.yaml", []byte("builds: [{name: default, template: modern, formats: [html]}]\nserver: {port: 8082}\npublications: []"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	// An occupied port lets us verify the selected address without starting a server.

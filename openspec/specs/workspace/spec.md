@@ -19,12 +19,12 @@ De opdracht `myresume init` MUST precies één niet-leeg doelpad vereisen en ong
 - **THEN** wordt de huidige map zelf de werkmap
 
 ### Requirement: Lokale startbestanden
-De CLI MUST zonder installatie offline een werkmap kunnen maken met `config.yaml`, `resume.yaml`, `resumes/`, `templates/`, `assets/images/` en `assets/logos/`. Een nieuwe werkmap MUST meteen een voorbeeldbuild krijgen. Alleen met `--setup` mag init Chromium installeren. Init maakt geen Git-repository en start geen server.
+De CLI MUST zonder installatie offline een werkmap kunnen maken met `config.yaml`, `resume.yaml` en `templates/`. De CLI MUST het aanmaken van `resumes/`, `assets/` en hun submappen overslaan, ook met `--setup`. Een nieuwe werkmap MUST meteen een voorbeeldbuild krijgen. Alleen met `--setup` mag init Chromium installeren. Init maakt geen Git-repository en start geen server.
 
 #### Scenario: Nieuwe map met spaties
 - **WHEN** iemand zonder Chromium `myresume init "mijn cv/persoonlijk"` uitvoert
-- **THEN** ontstaan de bovenliggende mappen en startbestanden met een zelfstandige `resume.html` in de doelmap en eindigt de opdracht met code 0
-- **AND** blijven `dist/`, `master-resume.yaml`, `index.html` en `resume.pdf` afwezig
+- **THEN** ontstaan de bovenliggende mappen en startbestanden met een zelfstandige `resume-modern.html` in de doelmap en eindigt de opdracht met code 0
+- **AND** blijven `resumes/`, `assets/`, `dist/`, `master-resume.yaml`, `index.html` en `resume-modern.pdf` afwezig
 
 #### Scenario: Fictief voorbeeld
 - **WHEN** iemand `myresume init .` uitvoert in een lege map
@@ -33,34 +33,40 @@ De CLI MUST zonder installatie offline een werkmap kunnen maken met `config.yaml
 
 #### Scenario: PDF beschikbaar
 - **WHEN** iemand een nieuwe werkmap initialiseert met een intacte installatie of met geslaagde `--setup`
-- **THEN** verschijnen zowel `resume.html` als `resume.pdf` in de doelmap
+- **THEN** verschijnen zowel `resume-modern.html` als `resume-modern.pdf` in de doelmap
 
 #### Scenario: Ongeldige opties
 - **WHEN** iemand `init . --example` of `init . --empty` uitvoert
 - **THEN** weigert de CLI de optie vóór enige schrijfactie
 
 ### Requirement: Bestaande gegevens behouden
-Initialisatie MUST alleen ontbrekende onderdelen toevoegen en bestaande bestanden nooit overschrijven, ook niet met `--setup`. De voorbeeldbuild MUST alleen plaatsvinden als beide YAML-bestanden nieuw zijn en mag enkel ontbrekende uitvoer toevoegen.
+Initialisatie MUST alleen ontbrekende vereiste onderdelen toevoegen en bestaande bestanden nooit overschrijven, ook niet met `--setup`. De voorbeeldbuild MUST alleen plaatsvinden als beide YAML-bestanden nieuw zijn en mag enkel ontbrekende uitvoer toevoegen.
 
 #### Scenario: Opnieuw uitvoeren
-- **WHEN** iemand na eigen wijzigingen `init .` uitvoert in een werkmap zonder `resumes/`
-- **THEN** wordt de ontbrekende map aangemaakt en blijven de configuratie, het CV, bestaande HTML en PDF, de eigen `.gitignore` en andere bestanden byte voor byte behouden
+- **WHEN** iemand na eigen wijzigingen `init .` uitvoert in een werkmap zonder `templates/`, `resumes/` en `assets/`
+- **THEN** ontstaat alleen `templates/` en blijven de configuratie, het CV, bestaande HTML en PDF, de eigen `.gitignore` en andere bestanden byte voor byte behouden
+
+#### Scenario: Bestaande optionele paden
+- **WHEN** iemand `myresume init .` uitvoert met een bestand `resumes` en een map `assets/` met een eigen afbeelding
+- **THEN** slaagt de initialisatie en blijven beide bestanden byte voor byte behouden
+- **AND** ontstaan er geen extra mappen onder `assets/`
 
 #### Scenario: Conflicterend pad
 - **WHEN** een vereist mappad al een bestand is of een vereist bestandspad al een map is
 - **THEN** stopt de opdracht met een foutcode en het conflicterende pad op stderr voordat de CLI iets aanmaakt
 
 ### Requirement: Minimale configuratie
-De werkmapconfiguratie MUST standaard versie 1, bron `resume.yaml`, template `modern`, templatemap `templates`, uitvoermap `.`, automatische formaten, server `127.0.0.1:8080`, caching aan en de standaardbron op `/` gebruiken.
+De werkmapconfiguratie MUST standaard versie 1, bron `resume.yaml`, template `modern`, templatemap `templates`, uitvoermap `.`, de build `default` met template `modern` in nieuwe configuratiebestanden, server `127.0.0.1:8080`, caching aan en de standaardbron op `/` gebruiken.
 
 #### Scenario: Leesbare startconfiguratie
 - **WHEN** init een nieuw configuratiebestand schrijft
 - **THEN** staan deze instellingen expliciet in YAML met één publicatie op `/` voor `resume.yaml` met `modern`
-- **AND** licht commentaar de automatische keuze toe met een uitgecommentarieerd voorbeeld `formats: [html, pdf]`
+- **AND** bevat `builds` alleen de actieve build `default` met `formats: [html, pdf]` bij intact Chromium na eventuele setup en anders `formats: [html]`, plus een uitgecommentarieerd voorbeeld met `modern-md` en `[md]`
 
 #### Scenario: Geen configuratie of alleen een versienummer
-- **WHEN** de standaardconfiguratie ontbreekt of alleen `version: 1` bevat
-- **THEN** gelden alle standaardwaarden zonder dat het laden bestanden aanmaakt
+- **WHEN** het standaardconfiguratiebestand ontbreekt
+- **THEN** gelden de standaardwaarden met automatische formaatkeuze zonder dat het laden bestanden aanmaakt
+- **AND** een aanwezig bestand met alleen `version: 1` geeft een fout over ontbrekende `builds`
 
 #### Scenario: Expliciete instelling
 - **WHEN** de gebruiker `server.cache` op false zet
@@ -101,3 +107,14 @@ De configuratielezer MUST per publicatie een optioneel veld `expires` accepteren
 #### Scenario: Ongeldige invoer
 - **WHEN** de eerste publicatie een lege datum, een tijdstip of `"2027-02-29"` opgeeft
 - **THEN** stopt het laden met een fout die het configuratiebestand en `publications[0].expires` noemt
+
+### Requirement: Benoemde builds configureren
+Elk geladen configuratiebestand MUST een niet-lege lijst `builds` bevatten. Elke build MUST uitsluitend bestaan uit een unieke niet-lege `name`, een niet-lege `template`, een niet-lege lijst `formats` met verschillende ondersteunde formaten en optioneel `filename` als niet-lege veilige bestandsstam zonder pad. De CLI MUST `output.formats` afwijzen en bij fouten het bestand en het veldpad noemen.
+
+#### Scenario: Oude of lege configuratie
+- **WHEN** een bestand geen `builds`, een lege lijst of de oude sleutel `output.formats` bevat
+- **THEN** stopt het laden met een gerichte fout zonder het bestand te wijzigen
+
+#### Scenario: Ongeldige tweede build
+- **WHEN** de tweede build een bestaande naam herhaalt, `resume` toevoegt of `filename: ../cv` opgeeft
+- **THEN** noemt de fout respectievelijk `builds[1].name`, `builds[1].resume` of `builds[1].filename`

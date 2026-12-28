@@ -61,17 +61,21 @@ func templateCommand(f *feedback) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			_, err = fmt.Fprintln(cmd.OutOrStdout(), "Created template:", filepath.Join(dir, args[0]))
+			_, err = fmt.Fprintln(cmd.OutOrStdout(), f.symbol("✓")+"Created template:", filepath.Join(dir, args[0]))
 			if err == nil {
-				f.tip(fmt.Sprintf("Try myresume build --template %q", args[0]))
+				tip := fmt.Sprintf("Try myresume build --template %q", args[0])
+				if kind == "docx" || from == "modern-docx" || from == "classic-docx" {
+					tip += " --format docx"
+				}
+				f.tip(tip)
 			}
 			return err
 		},
 	}
-	create.Flags().StringVar(&kind, "type", "html", "Minimal template type (html with style.css, or md)")
-	create.Flags().StringVar(&from, "from", "", "Copy a built-in template (modern or modern-md) without --type")
+	create.Flags().StringVar(&kind, "type", "html", "Minimal template type (html with style.css, md or docx)")
+	create.Flags().StringVar(&from, "from", "", "Copy a built-in template (modern, modern-md, modern-docx or classic-docx) without --type")
 	create.MarkFlagsMutuallyExclusive("from", "type")
-	create.Flags().BoolVar(&flat, "flat", false, "Inline components in index.html or index.md")
+	create.Flags().BoolVar(&flat, "flat", false, "Inline components in index.html or index.md (no effect for docx)")
 	cmd.AddCommand(create)
 	return cmd
 }

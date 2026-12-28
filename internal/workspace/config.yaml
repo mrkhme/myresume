@@ -10,9 +10,17 @@ templates:
 
 output:
   directory: .
-  # Build HTML and add PDF automatically when Chromium is installed via myresume setup.
-  # Uncomment the next line to require both formats on every build.
-  # formats: [html, pdf]
+
+builds:
+  - name: default
+    template: modern
+    formats: [html]
+  # - name: markdown
+  #   template: modern-md
+  #   formats: [md]
+  # - name: word
+  #   template: modern-docx
+  #   formats: [docx]
 
 # Listen on this computer only.
 server:

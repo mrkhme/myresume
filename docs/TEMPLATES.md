@@ -1,13 +1,13 @@
 # CV-templates
 
-Kies het template met `templates.default` in `config.yaml`. De standaardnaam is
-`modern`. De eerste map met `<naam>/index.html` of `<naam>/index.md` wint, eerst in
+Kies de template per build met `template`. Voor een losse build geldt `templates.default` in `config.yaml`. De standaardnaam is
+`modern`. De eerste map met `<naam>/index.html`, `<naam>/index.md` of `<naam>/index.docx` wint, eerst in
 `templates.directory` (standaard `templates/` naast de configuratie), dan in
 `~/.myresume/templates/` en tot slot in de ingebouwde templates. Een onleesbaar
 of ongeldig gekozen bestand geeft een fout. De naam is één mapnaam.
 Het hoofdbestand bepaalt het type, ongeacht de naam. Een map zonder
-hoofdbestand wordt overgeslagen. Staan beide bestanden in één map, splits
-die dan over twee namen. Ook een lokaal HTML-template met de naam
+hoofdbestand wordt overgeslagen. Staan meerdere hoofdbestanden in één map, splits
+die dan over aparte namen. Ook een lokaal HTML-template met de naam
 `modern-md` heeft voorrang op het ingebouwde Markdown-template.
 
 Gebruik alleen vertrouwde templates. Ze hebben toegang tot het volledige CV en
@@ -149,6 +149,8 @@ basics:
 Werk ook scripts en verwijzingen in `config.yaml` bij, zoals in dit voorbeeld.
 
 ```yaml
+builds:
+  - {name: default, template: modern, formats: [html]}
 resume:
   default: cv.yaml
 publications:
@@ -204,10 +206,32 @@ voegt de waarde rechtstreeks in. Zo kun je een extra veld opnemen in
 {{end}}{{end}}
 ```
 
-Alleen `build` gebruikt Markdown-templates. Kies `md` voor `resume.md`,
-`html` voor `resume.html` en `pdf` voor `resume.pdf`, afzonderlijk of samen.
+Alleen `build` gebruikt Markdown-templates. Kies met `modern-md`
+`md` voor `resume-modern-md.md`, `html` voor `resume-modern-md.html`
+en `pdf` voor `resume-modern-md.pdf`, afzonderlijk of samen.
 Controleer de losse Markdown en gebruik vertrouwde templates. Andere lezers
 kunnen HTML uitvoeren of afbeeldingen laden. Myresume zet dezelfde CommonMark
 voor HTML en PDF om met vaste ingebouwde stijlen. Ruwe HTML blijft inactief,
 alleen absolute HTTPS-links werken en afbeeldingen worden niet geladen.
 Eigen CSS en `print.html` worden genegeerd. Alleen PDF vereist Chromium.
+
+## Word-templates
+
+```sh
+myresume template init brief --type docx
+myresume build --template brief --format docx
+myresume template init zakelijk --from classic-docx
+myresume build --template zakelijk --format docx
+myresume build --template modern-docx --format docx
+```
+
+Bewerk `templates/brief/index.docx` in Word. Een kopie met `--from`
+bevat het oorspronkelijke Word-bestand. Laat `--type` dan weg.
+Bij DOCX heeft `--flat` geen effect. Gebruik uitsluitend het expliciete
+formaat `docx`. Voor `serve` en `site` blijft HTML vereist.
+
+Modern zet de naam links en gebruikt blauwe koppen. Classic centreert de
+naam en gebruikt zwarte lijnen. Beide tonen naam, functietitel, contactgegevens,
+profiel, werkervaring met opsommingen, opleidingen, vaardigheden en talen.
+Eigen velden voeg je toe aan je lokale kopie. Zie [DOCX](DOCX.md) voor
+de veldpaden, blokken en veiligheidsgrenzen.

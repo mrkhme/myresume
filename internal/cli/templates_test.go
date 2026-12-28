@@ -43,7 +43,7 @@ skills: [{name: Typography}]
 				t.Fatal(args, diag)
 			}
 		}
-		built := read("resume.html")
+		built := read("resume-" + name + ".html")
 		page := read(name + "/index.html")
 		style := read(name + "/assets/1.css")
 		for _, value := range []string{"Alex", "**Designer**", "Studio", "Academy", "Typography"} {
@@ -67,7 +67,7 @@ skills: [{name: Typography}]
 
 func TestTemplateInit(t *testing.T) {
 	buildFixture(t)
-	const config = "templates: {directory: designs, default: modern}\n"
+	const config = "builds: [{name: default, template: modern, formats: [html]}]\ntemplates: {directory: designs, default: modern}\n"
 	buildFile(t, "cv/config.yaml", config)
 	buildFile(t, "templates/modern/index.md", "local")
 	for _, args := range [][]string{
@@ -159,7 +159,7 @@ func TestTemplateList(t *testing.T) {
 			t.Fatalf("got %d %q %q", code, out, diag)
 		}
 	}
-	check("modern html 1.0.0 builtin modern-md md 1.0.0 builtin")
+	check("classic-docx docx 1.0.0 builtin modern html 1.0.0 builtin modern-docx docx 1.0.0 builtin modern-md md 1.0.0 builtin")
 	for _, dir := range []string{filepath.Join(home, ".myresume", "templates", "modern"), filepath.Join(home, ".myresume", "templates", "brief"), filepath.Join(cwd, "templates", "modern")} {
 		if err := os.MkdirAll(dir, 0700); err != nil {
 			t.Fatal(err)
@@ -171,11 +171,11 @@ func TestTemplateList(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(cwd, "templates", "modern", "VERSION"), []byte("2.0\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	check("brief html - user modern html 2.0 workspace modern-md md 1.0.0 builtin")
+	check("brief html - user classic-docx docx 1.0.0 builtin modern html 2.0 workspace modern-docx docx 1.0.0 builtin modern-md md 1.0.0 builtin")
 	buildFile(t, "templates/brief/index.md", "{{")
 	buildFile(t, "templates/old-md/index.html", "{{")
 	buildFile(t, "templates/ignore/VERSION", "3")
-	check("brief md - workspace modern html 2.0 workspace modern-md md 1.0.0 builtin old-md html - workspace")
+	check("brief md - workspace classic-docx docx 1.0.0 builtin modern html 2.0 workspace modern-docx docx 1.0.0 builtin modern-md md 1.0.0 builtin old-md html - workspace")
 	buildFile(t, "templates/brief/index.html", "duplicate")
 	if code, out, diag := invoke("template", "list"); code == 0 || out != "" || !strings.Contains(diag, "brief") ||
 		!strings.Contains(diag, "index.html") || !strings.Contains(diag, "index.md") {

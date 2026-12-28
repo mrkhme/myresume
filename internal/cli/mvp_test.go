@@ -25,21 +25,23 @@ func TestMVP(t *testing.T) {
 	for _, key := range []string{"RESUME_DEFAULT", "OUTPUT_DIRECTORY", "OUTPUT_FORMATS", "TEMPLATES_DEFAULT", "TEMPLATES_DIRECTORY", "SERVER_CACHE"} {
 		t.Setenv("MYRESUME_"+key, "")
 	}
-	buildFile(t, "config.yaml", "publications:\n  - {path: /dev, resume: dev.yaml}\n  - {path: /public, resume: public.yaml, template: local}\n")
+	buildFile(t, "config.yaml", "builds: [{name: default, template: modern, formats: [html, pdf]}]\npublications:\n  - {path: /dev, resume: dev.yaml}\n  - {path: /public, resume: public.yaml, template: local}\n")
 	buildFile(t, "resume.yaml", "basics: {name: Private}")
 	buildFile(t, "templates/local/index.html", "<h1>{{.basics.name}}</h1>")
 	buildFile(t, "templates/local/print.html", "<title>Paper {{.basics.name}}</title><p>{{.basics.name}}</p>")
 	for _, name := range []string{"dev", "public"} {
 		buildFile(t, name+".yaml", "basics: {name: Example-"+name+"}")
+		stem := name + "-modern"
 		args := []string{"build", name + ".yaml"}
 		if name == "public" {
+			stem = name + "-local"
 			args = append(args, "--template", "local")
 		}
 		if code, _, diag := invoke(args...); code != 0 {
 			t.Fatal(diag)
 		}
-		checkPage(t, "resume.html", "Example-"+name)
-		checkPage(t, "resume.pdf", "%PDF-")
+		checkPage(t, stem+".html", "Example-"+name)
+		checkPage(t, stem+".pdf", "%PDF-")
 	}
 	w, err := config.Load(dir, "", nil)
 	if err != nil {
@@ -99,20 +101,20 @@ func TestMarkdownPDF(t *testing.T) {
 	buildFile(t, "cv.yaml", "basics: {name: Example, summary: '**Go**'}")
 	for _, formats := range []string{"md,html,pdf", "pdf"} {
 		if formats == "pdf" {
-			buildFile(t, "resume.md", "previous Markdown")
-			buildFile(t, "resume.html", "previous HTML")
-			buildFile(t, "resume.pdf", "previous PDF")
+			buildFile(t, "cv-modern-md.md", "previous Markdown")
+			buildFile(t, "cv-modern-md.html", "previous HTML")
+			buildFile(t, "cv-modern-md.pdf", "previous PDF")
 		}
 		if code, _, diag := invoke("build", "cv.yaml", "--template", "modern-md", "--format", formats); code != 0 {
 			t.Fatal(diag)
 		}
-		checkPage(t, "resume.pdf", "%PDF-")
+		checkPage(t, "cv-modern-md.pdf", "%PDF-")
 		if formats == "pdf" {
-			checkPage(t, "resume.md", "previous Markdown")
-			checkPage(t, "resume.html", "previous HTML")
+			checkPage(t, "cv-modern-md.md", "previous Markdown")
+			checkPage(t, "cv-modern-md.html", "previous HTML")
 		} else {
-			checkPage(t, "resume.md", "**Go**")
-			checkPage(t, "resume.html", "<strong>Go</strong>")
+			checkPage(t, "cv-modern-md.md", "**Go**")
+			checkPage(t, "cv-modern-md.html", "<strong>Go</strong>")
 		}
 	}
 }

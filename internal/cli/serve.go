@@ -81,6 +81,7 @@ func runServe(cmd *cobra.Command, f *feedback) error {
 	if f.level < slog.LevelError {
 		f.serveStatus(w, address, watch, chromium.Available())
 		handler.LogDetails()
+		f.separate()
 	}
 	if watch {
 		go handler.Watch(ctx, load)
@@ -106,6 +107,7 @@ func (f *feedback) serveStatus(w config.Workspace, address string, watch, pdf bo
 		{"Publications", strconv.Itoa(len(w.Publications))},
 		{"PDF cache", strconv.FormatBool(w.Server.Cache)},
 		{"Watch", strconv.FormatBool(watch)},
+		{},
 	}
 	now := time.Now()
 	active := 0
@@ -133,7 +135,7 @@ func (f *feedback) serveStatus(w config.Workspace, address string, watch, pdf bo
 	} else if !pdf {
 		downloads = "Unavailable. HTML is available. Run myresume setup for PDF."
 	}
-	rows = append(rows, [2]string{"PDF downloads", downloads})
+	rows = append(rows, [2]string{}, [2]string{"PDF downloads", downloads})
 	if f.level == slog.LevelDebug {
 		rows = append(rows, [2]string{"Chromium", fmt.Sprintf("%s (installed: %t)", chromium.Version, pdf)})
 		if watch {

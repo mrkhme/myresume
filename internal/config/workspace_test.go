@@ -46,7 +46,7 @@ func TestDefaults(t *testing.T) {
 	cv := filepath.Join(dir, "resume.yaml")
 	if w.Version != 1 || w.Resume.Default != cv || w.Templates.Default != "modern" ||
 		w.Templates.Directory != filepath.Join(dir, "templates") || w.Output.Directory != dir ||
-		w.Output.Formats != nil || w.Server.Port != 8080 || w.Server.Host != "127.0.0.1" || !w.Server.Cache ||
+		w.Builds != nil || w.Server.Port != 8080 || w.Server.Host != "127.0.0.1" || !w.Server.Cache ||
 		!reflect.DeepEqual(w.Publications, []Publication{{Path: "/", Resume: cv, Template: "modern"}}) {
 		t.Fatalf("defaults: %+v", w)
 	}
@@ -59,13 +59,18 @@ func TestDefaults(t *testing.T) {
 	if _, err := workspace.Init(dir, nil, nil); err != nil {
 		t.Fatal(err)
 	}
+	w.Builds = []Build{{Name: "default", Template: "modern", Formats: []string{"html"}}}
 	w.ConfigFile = filepath.Join(dir, "config.yaml")
+	w.original, err = os.ReadFile(w.ConfigFile)
+	if err != nil {
+		t.Fatal(err)
+	}
 	got, err := Load(dir, "", nil)
 	if err != nil || !reflect.DeepEqual(w, got) {
 		t.Fatalf("generated config: %+v %v", got, err)
 	}
 	writeConfig(t, dir, "version: 1")
-	if got, err := Load(dir, "", nil); err != nil || !reflect.DeepEqual(w, got) {
+	if got, err := Load(dir, "", nil); err == nil || !strings.Contains(err.Error(), "builds") {
 		t.Fatalf("minimal config: %+v %v", got, err)
 	}
 }
@@ -73,7 +78,7 @@ func TestDefaults(t *testing.T) {
 func TestDefaultPublication(t *testing.T) {
 	cleanEnv(t)
 	cwd, dir := t.TempDir(), t.TempDir()
-	path := writeConfig(t, dir, "resume: {default: cv.yaml}\ntemplates: {default: custom}")
+	path := writeConfig(t, dir, "builds: [{name: default, template: modern, formats: [html]}]\nresume: {default: cv.yaml}\ntemplates: {default: custom}")
 	w, err := Load(cwd, path, nil)
 	if err != nil || w.Output.Directory != dir || !reflect.DeepEqual(w.Publications, []Publication{
 		{Path: "/", Resume: filepath.Join(dir, "cv.yaml"), Template: "custom"},
@@ -92,7 +97,7 @@ func TestDefaultPublication(t *testing.T) {
 func TestPublicationExpiry(t *testing.T) {
 	cleanEnv(t)
 	dir := t.TempDir()
-	writeConfig(t, dir, "publications: [{path: /, resume: a, expires: '2028-02-29'}, {path: /dev, resume: b}]")
+	writeConfig(t, dir, "builds: [{name: default, template: modern, formats: [html]}]\npublications: [{path: /, resume: a, expires: '2028-02-29'}, {path: /dev, resume: b}]")
 	w, err := Load(dir, "", nil)
 	if err != nil {
 		t.Fatal(err)
@@ -106,13 +111,20 @@ func TestInvalidConfig(t *testing.T) {
 	cleanEnv(t)
 	dir := t.TempDir()
 	for _, tc := range []struct{ input, key string }{
+		{"builds: []", "builds"},
+		{"builds: [1]", "builds[0]"},
+		{"builds: [{name: a, template: x, formats: [html, html]}]", "builds[0].formats[1]"},
+		{"builds: [{name: a, template: x, formats: [rtf]}]", "builds[0].formats[0]"},
+		{"builds: [{name: a, template: x, formats: [md]}, {name: a, template: y, formats: [pdf]}]", "builds[1].name"},
+		{"builds: [{name: x, resume: y}]", "builds[0].resume"},
+		{"builds: [{name: a, template: x, formats: [pdf], filename: ../cv}]", "builds[0].filename"},
 		{"bad: [", ""}, {"---\nversion: 1\n---\nversion: 1", "document"},
 		{"version: 2", "version"}, {"version: '1'", "version"}, {"other: {}", "other"},
 		{"server: {prot: 80}", "server.prot"}, {"server: []", "server"},
 		{"server: {port: 0}", "server.port"}, {"server: {port: 65536}", "server.port"}, {"server: {port: '80'}", "server.port"},
 		{"server: {cache: 'false'}", "server.cache"}, {"server: {cache: null}", "server.cache"},
 		{"resume: {default: 1}", "resume.default"}, {"templates: {default: ''}", "templates.default"},
-		{"output: {formats: []}", "output.formats"}, {"output: {formats: [pdf, docx]}", "output.formats[1]"},
+		{"output: {formats: []}", "output.formats"}, {"output: {formats: [pdf, docx]}", "output.formats"},
 		{"publications: {}", "publications"}, {"publications: [{path: /}]", "publications[0].resume"},
 		{"publications: [{resume: data.yaml}]", "publications[0].path"},
 		{"publications: [{path: /, resume: a, foo: 2}]", "publications[0].foo"},
@@ -133,7 +145,7 @@ func TestInvalidConfig(t *testing.T) {
 func TestPrecedence(t *testing.T) {
 	cleanEnv(t)
 	dir := t.TempDir()
-	const data = `templates:
+	const data = "builds: [{name: default, template: modern, formats: [html]}]\n" + `templates:
   default: local
 server:
   cache: false
@@ -179,7 +191,7 @@ templates:
   directory: themes
 output:
   directory: generated
-  formats: [pdf]
+builds: [{name: x, template: modern, formats: [pdf]}]
 server:
   host: localhost
   port: 9000
@@ -191,17 +203,18 @@ publications:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if w.Resume.Default != filepath.Join(dir, "resumes/dev.yaml") || w.Publications[0].Resume != w.Resume.Default || w.Publications[0].Path != "/developer" || w.Templates.Directory != filepath.Join(dir, "themes") || w.Output.Directory != filepath.Join(dir, "generated") || w.Server.Port != 9000 || !reflect.DeepEqual(w.Output.Formats, []string{"pdf"}) {
+	if w.Resume.Default != filepath.Join(dir, "resumes/dev.yaml") || w.Publications[0].Resume != w.Resume.Default || w.Publications[0].Path != "/developer" || w.Templates.Directory != filepath.Join(dir, "themes") || w.Output.Directory != filepath.Join(dir, "generated") || w.Server.Port != 9000 || !reflect.DeepEqual(w.Builds[0].Formats, []string{"pdf"}) {
 		t.Fatalf("%+v", w)
 	}
 	t.Setenv("MYRESUME_TEMPLATES_DIRECTORY", "shared")
 	t.Setenv("MYRESUME_SERVER_PORT", "7777")
+	t.Setenv("MYRESUME_OUTPUT_FORMATS", "html,pdf")
 	out := t.TempDir()
-	w, err = Load(cwd, file, map[string]string{"resume.default": "other.yaml", "output.directory": out, "output.formats": "html,pdf"})
+	w, err = Load(cwd, file, map[string]string{"resume.default": "other.yaml", "output.directory": out})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if w.Resume.Default != filepath.Join(cwd, "other.yaml") || w.Publications[0].Resume != filepath.Join(dir, "resumes/dev.yaml") || w.Templates.Directory != filepath.Join(cwd, "shared") || w.Output.Directory != out || w.Server.Port != 7777 || len(w.Output.Formats) != 2 {
+	if w.Resume.Default != filepath.Join(cwd, "other.yaml") || w.Publications[0].Resume != filepath.Join(dir, "resumes/dev.yaml") || w.Templates.Directory != filepath.Join(cwd, "shared") || w.Output.Directory != out || w.Server.Port != 7777 || len(w.Builds[0].Formats) != 1 {
 		t.Fatalf("%+v", w)
 	}
 }

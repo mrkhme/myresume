@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"slices"
 
 	"github.com/mrkhme/myresume/internal/config"
 	"github.com/mrkhme/myresume/internal/server"
@@ -12,6 +13,10 @@ import (
 
 // Run executes one invocation and returns its process exit code.
 func Run(args []string, stdout, stderr io.Writer, build BuildInfo) int {
+	return run(args, stdout, stderr, build, terminal)
+}
+
+func run(args []string, stdout, stderr io.Writer, build BuildInfo, isTTY func(io.Writer) bool) int {
 	root := &cobra.Command{
 		Use:           "myresume",
 		Short:         "Manage and publish your CV",
@@ -24,11 +29,17 @@ func Run(args []string, stdout, stderr io.Writer, build BuildInfo) int {
 	flags := root.PersistentFlags()
 	flags.StringP("config", "c", "", "Path to workspace configuration (default config.yaml)")
 	flags.BoolP("verbose", "v", false, "Show debug diagnostics on stderr")
-	flags.BoolP("quiet", "q", false, "Suppress diagnostics except errors")
-	// All output is plain text, including when redirected.
-	flags.Bool("no-color", false, "Disable colored output")
-	f := &feedback{out: stderr, interactive: terminal(stdout) && terminal(stderr)}
+	f := &feedback{interactive: isTTY(stdout) && isTTY(stderr)}
+	flags.BoolVarP(&f.quiet, "quiet", "q", false, "Suppress diagnostics except errors")
+	flags.BoolVar(&f.noColor, "no-color", false, "Disable symbols and color, keeping terminal spacing")
+	if f.interactive {
+		stdout, stderr = terminalWriter{stdout, f}, terminalWriter{stderr, f}
+		defer f.separate()
+	}
+	f.out = stderr
+	parsed := false
 	root.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {
+		parsed = true
 		level, err := config.LogLevel(cmd.Flags())
 		if err != nil {
 			return err
@@ -44,7 +55,12 @@ func Run(args []string, stdout, stderr io.Writer, build BuildInfo) int {
 	root.SetOut(stdout)
 	root.SetErr(stderr)
 	if err := root.Execute(); err != nil {
-		fmt.Fprintf(stderr, "Error: %s\nRun 'myresume --help' for usage.\n", server.Redact(err.Error()))
+		// Cobra can reject an unknown command before parsing global flags.
+		if !parsed {
+			f.quiet = f.quiet || slices.Contains(args, "-q") || slices.Contains(args, "--quiet")
+			f.noColor = f.noColor || slices.Contains(args, "--no-color")
+		}
+		fmt.Fprintf(stderr, "%sError: %s\nRun 'myresume --help' for usage.\n", f.symbol("✗"), server.Redact(err.Error()))
 		return 1
 	}
 	return 0

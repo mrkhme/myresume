@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -9,11 +8,9 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/mrkhme/myresume/internal/chromium"
 	"github.com/mrkhme/myresume/internal/config"
-	"github.com/mrkhme/myresume/internal/render"
 	"github.com/mrkhme/myresume/internal/resume"
 	"github.com/spf13/cobra"
 )
@@ -21,13 +18,16 @@ import (
 func buildCommand(f *feedback) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "build [file]",
-		Short: "Build an HTML, PDF or Markdown CV offline",
-		Long:  "Build a YAML or JSON CV as resume.html and, when Chromium is installed, resume.pdf. Run myresume setup to install Chromium. Set output.formats or use --format to select files explicitly, for example --format html for HTML only. Markdown templates such as modern-md also support resume.md.",
+		Short: "Build HTML, PDF, Markdown or Word CVs offline",
+		Long:  "Build all configured CVs or select one with --name. An optional file replaces the source for every build. Without config or with --template or --format, build once as <source>-<template>.<format>. Automatic output is HTML plus PDF when Chromium is installed. Use --format html for HTML only or --template modern-docx --format docx for Word.",
 		Args:  cobra.MaximumNArgs(1),
 		RunE:  f.runBuild,
 	}
-	cmd.Flags().String("format", "", "Comma-separated output formats (md, html, pdf)")
+	cmd.Flags().String("format", "", "Comma-separated output formats (md, html, pdf, docx)")
 	cmd.Flags().String("template", "", "Template name")
+	cmd.Flags().String("name", "", "Run one configured build")
+	cmd.MarkFlagsMutuallyExclusive("name", "template")
+	cmd.MarkFlagsMutuallyExclusive("name", "format")
 	return cmd
 }
 
@@ -38,10 +38,8 @@ func loadBuild(cmd *cobra.Command, args []string) (config.Workspace, map[string]
 	}
 	file, _ := cmd.Flags().GetString("config")
 	overrides := map[string]string{}
-	for flag, key := range map[string]string{"template": "templates.default", "format": "output.formats"} {
-		if cmd.Flags().Changed(flag) {
-			overrides[key], _ = cmd.Flags().GetString(flag)
-		}
+	if cmd.Flags().Changed("template") {
+		overrides["templates.default"], _ = cmd.Flags().GetString("template")
 	}
 	if len(args) == 1 {
 		if strings.TrimSpace(args[0]) == "" {
@@ -83,63 +81,51 @@ func buildFormats(configured []string, available bool) []string {
 	return []string{"html"}
 }
 
-func prepareBuild(ctx context.Context, w config.Workspace, doc map[string]any) ([]output, render.Snapshot, error) {
-	formats := buildFormats(w.Output.Formats, w.Output.Formats == nil && chromium.Available())
-	page, err := render.PrepareBuild(w.Templates.Default, w.Templates.Directory, w.Resume.Default, doc, formats)
-	if err != nil {
-		return nil, page, err
-	}
-	var files []output
-	if slices.Contains(formats, "md") {
-		files = append(files, output{filepath.Join(w.Output.Directory, "resume.md"), page.Markdown})
-	}
-	if slices.Contains(formats, "html") {
-		files = append(files, output{filepath.Join(w.Output.Directory, "resume.html"), page.HTML})
-	}
-	if slices.Contains(formats, "pdf") {
-		pdf, err := chromium.PDF(ctx, page.Print)
-		if err != nil {
-			return nil, page, err
-		}
-		files = append(files, output{filepath.Join(w.Output.Directory, "resume.pdf"), pdf})
-	}
-	return files, page, nil
-}
-
 func (f *feedback) runBuild(cmd *cobra.Command, args []string) error {
 	w, doc, err := loadBuild(cmd, args)
 	if err != nil {
 		return err
 	}
-	start := time.Now()
-	files, page, err := prepareBuild(cmd.Context(), w, doc)
-	elapsed := time.Since(start)
+	builds, err := selectBuilds(cmd, w)
 	if err != nil {
 		return err
 	}
-	inputs := append([]string{w.ConfigFile}, page.Dependencies...)
-	for _, f := range files {
-		if err := checkOutput(f.path, inputs...); err != nil {
-			return err
-		}
+	results, err := planBuilds(w, builds, (len(builds) == 0 || builds[0].Formats == nil) && chromium.Available())
+	if err != nil {
+		return err
 	}
-	for _, f := range files {
-		if err := writeOutput(f.path, f.data); err != nil {
-			return err
+	if err := prepareBuilds(cmd.Context(), w, doc, results, true); err != nil {
+		return err
+	}
+	for _, r := range results {
+		for _, file := range r.files {
+			if err := writeOutput(file.path, file.data); err != nil {
+				return r.problem(err)
+			}
 		}
 	}
 	if f.level == slog.LevelError {
 		return nil
 	}
-	var names, formats []string
+	for _, r := range results {
+		f.separate()
+		f.reportBuild(cmd, w, r)
+	}
+	r := results[len(results)-1]
+	f.tip(buildTips(r.auto, slices.Contains(r.Formats, "pdf"), r.page.Type)...)
+	return nil
+}
+
+func (f *feedback) reportBuild(cmd *cobra.Command, w config.Workspace, r buildResult) {
+	files, page, elapsed := r.files, r.page, r.elapsed
+	var names []string
 	for _, file := range files {
 		cmd.Println(file.path)
 		names = append(names, filepath.Base(file.path))
-		formats = append(formats, strings.TrimPrefix(filepath.Ext(file.path), "."))
 	}
-	choice := strings.Join(formats, ", ")
-	auto := w.Output.Formats == nil
-	pdf := slices.Contains(formats, "pdf")
+	choice := strings.Join(r.Formats, ", ")
+	auto := r.auto
+	pdf := slices.Contains(r.Formats, "pdf")
 	if auto {
 		choice += " (automatic)"
 		if !pdf {
@@ -148,13 +134,16 @@ func (f *feedback) runBuild(cmd *cobra.Command, args []string) error {
 	}
 	rows := [][2]string{
 		{"Configuration", configLabel(w)}, {"CV", w.Resume.Default},
-		{"Template", w.Templates.Default + " (" + page.TemplateSource + ")"},
-		{"Formats", choice}, {"Output", w.Output.Directory}, {"Written", strings.Join(names, ", ")},
+		{"Template", r.Template + " (" + page.TemplateSource + ")"},
+		{"Formats", choice}, {"Output", w.Output.Directory}, {}, {"Written", strings.Join(names, ", ")},
+	}
+	if r.Name != "" {
+		rows = append([][2]string{{"Build", r.Name}}, rows...)
 	}
 	if f.level == slog.LevelDebug {
 		rows = append(rows, [2]string{"Render time", elapsed.String()})
 		if page.TemplatePath == "" {
-			rows = append(rows, [2]string{"Built-in", w.Templates.Default + "/index." + page.Type})
+			rows = append(rows, [2]string{"Built-in", r.Template + "/index." + page.Type})
 		}
 		for _, path := range page.LocalFiles {
 			rows = append(rows, [2]string{"Local file", path})
@@ -164,13 +153,12 @@ func (f *feedback) runBuild(cmd *cobra.Command, args []string) error {
 		}
 		if pdf {
 			rows = append(rows, [2]string{"Chromium", chromium.Version})
-		} else if info, err := os.Stat(filepath.Join(w.Output.Directory, "resume.pdf")); err == nil && info.Mode().IsRegular() {
-			rows = append(rows, [2]string{"Unchanged", "Existing resume.pdf may be out of date"})
+		} else if info, err := os.Stat(filepath.Join(w.Output.Directory, r.Stem(w.Resume.Default)+".pdf")); err == nil && info.Mode().IsRegular() {
+			rows = append(rows, [2]string{"Unchanged", "Existing " + r.Stem(w.Resume.Default) + ".pdf may be out of date"})
 		}
 	}
 	f.block("Your CV is ready!", rows...)
-	f.tip(buildTips(auto, pdf, page.Type)...)
-	return nil
+
 }
 
 func buildTips(auto, pdf bool, kind string) []string {
@@ -178,6 +166,9 @@ func buildTips(auto, pdf bool, kind string) []string {
 		return []string{"Run myresume setup to enable PDF output."}
 	}
 	tips := []string{"Explore templates with myresume template list."}
+	if kind == "docx" {
+		return append(tips, "Copy a Word template with myresume template init custom --from modern-docx.")
+	}
 	if kind == "md" {
 		return append(tips, "Export Markdown with --format md.")
 	}

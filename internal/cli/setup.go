@@ -16,7 +16,7 @@ func setupCommand(f *feedback) *cobra.Command {
 				return err
 			}
 			if quiet, _ := cmd.Flags().GetBool("quiet"); !quiet {
-				cmd.Printf("Chromium %s ready\n", chromium.Version)
+				cmd.Printf("%sChromium %s ready\n", f.symbol("✓"), chromium.Version)
 				f.tip("Build a PDF with myresume build --format pdf.")
 			}
 			return nil

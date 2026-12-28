@@ -13,25 +13,25 @@ func TestBuildFeedback(t *testing.T) {
 	buildFixture(t)
 	buildFile(t, "resume.yaml", "basics: {name: Private}")
 	code, out, diag := invoke("build")
-	if code != 0 || !strings.Contains(out, "resume.html") || !strings.Contains(diag, "No file") ||
+	if code != 0 || !strings.Contains(out, "resume-modern.html") || !strings.Contains(diag, "No file") ||
 		!strings.Contains(diag, "html (automatic)") || !strings.Contains(diag, "modern (builtin)") || strings.Contains(diag, "Tip:") {
 		t.Fatal(code, out, diag)
 	}
-	buildFile(t, "demo/config.yaml", "output: {directory: web, formats: [pdf]}")
+	buildFile(t, "demo/config.yaml", "output: {directory: web}\nbuilds: [{name: default, template: modern, formats: [pdf]}]")
 	buildFile(t, "demo/templates/modern/index.html", `<link href="{{style .basics.name}}">{{template "cv.html" .}}`)
 	buildFile(t, "demo/templates/modern/Private.css", "body{}")
 	buildFile(t, "demo/templates/modern/components/cv.html", "{{.basics.name}}")
-	buildFile(t, "demo/web/resume.pdf", "old")
+	buildFile(t, "demo/web/other-modern.pdf", "old")
 	buildFile(t, "other.yaml", "basics: {name: Private.css}")
 	args := []string{"build", "-c", "demo/config.yaml", "other.yaml", "--format", "html"}
 	code, out, diag = invoke(args...)
-	for _, want := range []string{filepath.Join("demo", "config.yaml"), "other.yaml", "modern (workspace)", "web", "resume.html"} {
-		if code != 0 || !strings.Contains(diag, want) || strings.Contains(diag, "resume.pdf") || strings.Contains(diag, "automatic") {
+	for _, want := range []string{filepath.Join("demo", "config.yaml"), "other.yaml", "modern (workspace)", "web", "other-modern.html"} {
+		if code != 0 || !strings.Contains(diag, want) || strings.Contains(diag, "other-modern.pdf") || strings.Contains(diag, "automatic") {
 			t.Fatal(code, out, diag)
 		}
 	}
 	code, verboseOut, verbose := invoke(append(args, "-v")...)
-	for _, want := range []string{"index.html", "cv.html", "Embedded assets", "Render time", "Existing resume.pdf"} {
+	for _, want := range []string{"index.html", "cv.html", "Embedded assets", "Render time", "Existing other-modern.pdf"} {
 		if code != 0 || !strings.Contains(verbose, want) || out != verboseOut || strings.Contains(diag+verbose, "Private") || strings.Contains(diag+verbose, "setup") {
 			t.Fatal(code, verboseOut, verbose)
 		}

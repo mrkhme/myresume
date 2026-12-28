@@ -2,9 +2,11 @@
 
 Start `myresume serve` in een map met `resume.yaml` en open [het CV](http://127.0.0.1:8080/). Zonder `publications` volgt de homepage de effectieve standaardbron en template. De door `init` gemaakte configuratie kiest expliciet `resume.yaml` en `modern`. Gebruik `publications: []` om alle routes uit te schakelen.
 
-Een eigen lijst vervangt de standaardroute. Maak twee zelfstandige CV's, bijvoorbeeld `resumes/dev.yaml` en `resumes/advies.yaml`. Stel in `config.yaml` de gewenste publicaties in.
+Een eigen lijst vervangt de standaardroute. Maak eerst de map `resumes/` aan. Kopieer `resume.yaml` bijvoorbeeld naar `resumes/dev.yaml` en `resumes/advies.yaml`. Stel in `config.yaml` de gewenste publicaties in.
 
 ```yaml
+builds:
+  - {name: default, template: modern, formats: [html]}
 server:
   host: 127.0.0.1
   port: 8080
