@@ -11,6 +11,8 @@ on:
       - go.mod
       - go.sum
   workflow_dispatch:
+  release:
+    types: [published]
   workflow_call:
     inputs:
       release_tag:
@@ -20,6 +22,9 @@ on:
 permissions:
   contents: read
 
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -27,17 +32,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Reject missing review
-        run: |
-          if RELEASE_TAG=v1.0.0 bash .github/scripts/check-runtime-release.sh; then exit 1; fi
+      - run: bash .github/scripts/test-runtime-release.sh
       - run: docker build -t myresume:dev .
       - run: docker build -f Dockerfile.runtime -t myresume:runtime .
       - run: bash .github/scripts/test-runtime.sh
       - name: Check release and redistribution approval
-        if: inputs.release_tag != ''
+        if: env.RELEASE_TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
           BROWSER_APPROVAL: ${{ vars.RUNTIME_BROWSER_APPROVAL }}
           BROWSER_EVIDENCE: ${{ vars.RUNTIME_BROWSER_EVIDENCE }}
         run: |
@@ -47,13 +49,11 @@ jobs:
 
   publish:
     needs: verify
-    if: inputs.release_tag != '' && github.event_name != 'pull_request'
+    if: github.event_name == 'release' || (inputs.release_tag != '' && github.event_name != 'pull_request')
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
-    env:
-      RELEASE_TAG: ${{ inputs.release_tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -64,15 +64,22 @@ jobs:
           docker build -f Dockerfile.runtime -t "$image" --build-arg VERSION="$RELEASE_TAG" \
             --build-arg COMMIT="$GITHUB_SHA" --build-arg BUILT="$(date -u +%FT%TZ)" .
           bash .github/scripts/test-runtime.sh "$image"
+          echo "IMAGE_ID=$(docker image inspect -f '{{.Id}}' "$image")" >> "$GITHUB_ENV"
           echo "IMAGE=$image" >> "$GITHUB_ENV"
       - name: Push and verify by digest
         env:
           GH_TOKEN: ${{ github.token }}
+          BROWSER_APPROVAL: ${{ vars.RUNTIME_BROWSER_APPROVAL }}
+          BROWSER_EVIDENCE: ${{ vars.RUNTIME_BROWSER_EVIDENCE }}
         run: |
+          bash .github/scripts/check-runtime-release.sh
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$RELEASE_TAG" --jq .sha)" = "$GITHUB_SHA"
+          test "$(docker image inspect -f '{{.Id}}' "$IMAGE")" = "$IMAGE_ID"
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$IMAGE"
           digest=$(docker inspect -f '{{index .RepoDigests 0}}' "$IMAGE")
           echo "$IMAGE $digest" >> "$GITHUB_STEP_SUMMARY"
           docker image rm "$IMAGE"
           docker pull "$digest"
+          test "$(docker image inspect -f '{{.Id}}' "$digest")" = "$IMAGE_ID"
           bash .github/scripts/test-runtime.sh "$digest"

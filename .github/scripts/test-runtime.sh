@@ -16,7 +16,7 @@ cleanup() {
 }
 trap cleanup EXIT
 printf 'basics: {name: ExampleStudio}\n' > "$work/dev.yaml"
-printf 'publications:\n  - {path: /dev, resume: dev.yaml}\n' > "$work/config.yaml"
+printf 'builds: [{name: default, template: modern, formats: [html]}]\npublications:\n  - {path: /dev, resume: dev.yaml}\n' > "$work/config.yaml"
 chmod 755 "$work"
 chmod 644 "$work"/*.yaml
 before=$(sha256sum "$work"/*.yaml)
@@ -44,3 +44,6 @@ container=$(docker run -d --mount "$mount" -e MYRESUME_SERVER_HOST=0.0.0.0 \
 address=$(docker port "$container" 8080/tcp)
 page=$(curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "http://$address/dev")
 grep -q ExampleStudio <<< "$page"
+[[ $(curl -sS -o /dev/null -w "%{http_code}" "http://$address/config.yaml") == 404 ]]
+curl -fsS --max-time 60 -o /dev/null "http://$address/dev/download"
+[[ $before == "$(sha256sum "$work"/*.yaml)" ]]
