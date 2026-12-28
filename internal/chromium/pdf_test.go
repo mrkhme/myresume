@@ -38,6 +38,9 @@ func TestPDFIntegration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if !Available() {
+		t.Fatal("PDF export changed the managed installation")
+	}
 	if !bytes.HasPrefix(pdf, []byte("%PDF-")) || len(pdf) < 1000 {
 		t.Fatal("invalid PDF")
 	}
