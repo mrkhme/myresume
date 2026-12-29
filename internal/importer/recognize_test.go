@@ -46,6 +46,13 @@ func TestSimpleRecognition(t *testing.T) {
 	}
 }
 
+func TestMixedRecognition(t *testing.T) {
+	checkRecognition(t, []Block{{Text: "LOOPBAAN: \nWriter bij Press\nmrt. 2020 – present\nAcademic background\nSchool\nSeptember 2015 – 2019"}},
+		`{"work":[{"position":"Writer","name":"Press","startDate":"2020-03"}],"education":[{"institution":"School","startDate":"2015-09","endDate":"2019"}]}`)
+	checkRecognition(t, []Block{{Text: "Experience\nAnalyst\tStudio\t2022-03\nDeveloper\tLab\t2018 – 2020\nEducation\nBachelor Science\t2010-09 – 2015\nCollege"}},
+		`{"work":[{"position":"Analyst","name":"Studio","startDate":"2022-03"},{"position":"Developer","name":"Lab","startDate":"2018","endDate":"2020"}],"education":[{"institution":"College","studyType":"Bachelor","area":"Science","startDate":"2010-09","endDate":"2015"}]}`)
+}
+
 func TestHeaderAndStudyArea(t *testing.T) {
 	checkRecognition(t, []Block{
 		{Text: "j@example.org", Source: "word/header1.xml:1"},
@@ -61,4 +68,18 @@ func TestRecognitionUncertain(t *testing.T) {
 		`{"work":[{"position":"Writer","name":"Press"},{"position":"Editor","name":"News"}]}`, "page 2: 2010 – 2012")
 	checkRecognition(t, []Block{{Text: "Experience\nWriter at Press\n04/05/2020 - 2024\n2020-13\n2022-02-29\n2024 - 2020"}, {Text: "2020", Review: true}},
 		`{"work":[{"position":"Writer","name":"Press"}]}`, "04/05/2020 - 2024", "2020-13", "2022-02-29", "2024 - 2020", "2020")
+}
+
+func TestRecognitionTable(t *testing.T) {
+	const jobs = `[{"position":"Writer","name":"Press","startDate":"2012","endDate":"2018"},{"position":"Editor","name":"News","startDate":"2020"}]`
+	checkRecognition(t, []Block{
+		{Text: "Experience"},
+		{Text: "Writer at Press", Table: 1, Row: 1, Col: 1}, {Text: "2012 – 2018", Table: 1, Row: 1, Col: 2},
+		{Text: "2020", Table: 1, Row: 2, Col: 1}, {Text: "Editor at News", Table: 1, Row: 2, Col: 2},
+	}, `{"work":`+jobs+"}")
+	checkRecognition(t, []Block{
+		{Text: "Skills", Table: 1, Row: 1, Col: 1}, {Text: "Werkervaring", Table: 1, Row: 1, Col: 2},
+		{Text: "SQL", Table: 1, Row: 2, Col: 1}, {Text: "Writer at Press\n2012 – 2018", Table: 1, Row: 2, Col: 2},
+		{Text: "Go", Table: 1, Row: 3, Col: 1}, {Text: "Editor at News\n2020", Table: 1, Row: 3, Col: 2},
+	}, `{"skills":[{"name":"SQL"},{"name":"Go"}],"work":`+jobs+"}")
 }

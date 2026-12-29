@@ -14,7 +14,7 @@ func section(text string) string {
 		return "contact"
 	case "profiel", "profile", "overmij", "aboutme", "summary", "samenvatting", "professionalsummary":
 		return "profile"
-	case "werk", "ervaring", "werkervaring", "professioneleervaring", "employment", "experience", "professionalexperience", "workexperience", "workhistory", "employmenthistory", "career":
+	case "werk", "ervaring", "werkervaring", "professioneleervaring", "loopbaan", "employment", "experience", "professionalexperience", "workexperience", "workhistory", "employmenthistory", "career":
 		return "work"
 	case "opleiding", "opleidingen", "onderwijs", "studies", "education", "academicbackground", "educationandtraining":
 		return "education"
@@ -96,8 +96,11 @@ func (r *recognition) read(lines []Block, key string) {
 		}
 		n := 1
 		if b.Table != 0 {
-			r.review(b)
-			lines = lines[1:]
+			for n < len(lines) && lines[n].Table == b.Table {
+				n++
+			}
+			key = r.table(lines[:n], key)
+			lines = lines[n:]
 			continue
 		}
 		if h := section(b.Text); h != "" {
@@ -114,6 +117,42 @@ func (r *recognition) read(lines []Block, key string) {
 		r.group(lines[:n], key)
 		lines = lines[n:]
 	}
+}
+
+func (r *recognition) table(lines []Block, key string) string {
+	headings := map[int]bool{}
+	columns := map[int][]Block{}
+	var order []int
+	for i, b := range lines {
+		lines[i].Table = 0
+		if !b.Review && section(b.Text) != "" {
+			headings[b.Col] = true
+		}
+		if columns[b.Col] == nil {
+			order = append(order, b.Col)
+		}
+		columns[b.Col] = append(columns[b.Col], lines[i])
+	}
+	if len(headings) > 1 {
+		for _, col := range order {
+			r.read(columns[col], key)
+		}
+		return key
+	}
+	for len(lines) > 0 {
+		n := 1
+		for n < len(lines) && lines[n].Row == lines[0].Row {
+			n++
+		}
+		for _, b := range lines[:n] {
+			if !b.Review && section(b.Text) != "" {
+				key = section(b.Text)
+			}
+		}
+		r.read(lines[:n], key)
+		lines = lines[n:]
+	}
+	return key
 }
 
 func (r *recognition) group(lines []Block, key string) {
