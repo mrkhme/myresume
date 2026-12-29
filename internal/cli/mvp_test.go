@@ -47,7 +47,7 @@ func TestMVP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler, err := server.New(w, chromium.PDF, chromium.Available(), log.Default())
+	handler, err := server.New(w, chromium.PDF, chromium.Available(), log.Default(), false)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -32,8 +32,34 @@ const downloadLink = `
 <a id="myresume-download" download href="URL"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Download PDF</a>
 `
 
-func withControls(page []byte, route string, download bool) []byte {
-	if !download {
+const versionHeader = "X-Myresume-Version"
+
+const reloadScript = `
+<script>
+(() => {
+  const header = "` + versionHeader + `", version = "VERSION";
+  async function check() {
+    try {
+      const response = await fetch(location.href, {
+        method: "HEAD", headers: {[header]: version}, cache: "no-store",
+        redirect: "error", referrerPolicy: "no-referrer", mode: "same-origin"
+      });
+      if (response.status === 404) return;
+      const next = response.headers.get(header);
+      if (response.ok && next && next !== version && response.headers.get("Content-Type")?.startsWith("text/html")) {
+        location.reload();
+        return;
+      }
+    } catch {} // Retry after a temporary network failure.
+    setTimeout(check, 1000);
+  }
+  setTimeout(check, 1000);
+})();
+</script>
+`
+
+func withControls(page []byte, route string, download bool, version string) []byte {
+	if !download && version == "" {
 		return page
 	}
 	// Only inspect trailing tags so scripts and comments stay intact.
@@ -43,8 +69,14 @@ func withControls(page []byte, route string, download bool) []byte {
 			end = bytes.TrimRight(end[:i], " \t\r\n\f")
 		}
 	}
-	href := (&url.URL{Path: DownloadPath(route)}).EscapedPath()
-	link := bytes.Replace([]byte(downloadLink), []byte("URL"), []byte(html.EscapeString(href)), 1)
+	var link, script []byte
+	if download {
+		href := (&url.URL{Path: DownloadPath(route)}).EscapedPath()
+		link = bytes.Replace([]byte(downloadLink), []byte("URL"), []byte(html.EscapeString(href)), 1)
+	}
+	if version != "" {
+		script = bytes.Replace([]byte(reloadScript), []byte("VERSION"), []byte(version), 1)
+	}
 	// Print can share the original backing array.
-	return bytes.Join([][]byte{page[:len(end)], link, page[len(end):]}, nil)
+	return bytes.Join([][]byte{page[:len(end)], link, script, page[len(end):]}, nil)
 }

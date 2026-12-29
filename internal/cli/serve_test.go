@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"net"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -36,6 +37,13 @@ func TestServe(t *testing.T) {
 		{[]string{"serve", "--port", "0"}, "server.port"},
 		{[]string{"serve", "--port", "65536"}, "server.port"},
 		{[]string{"serve", "extra"}, "extra"},
+		{[]string{"serve", "a", "b"}, "at most 1"},
+		{[]string{"serve", " "}, "resume.default"},
+		{[]string{"serve", "--host="}, "server.host"},
+		{[]string{"serve", "--template="}, "templates.default"},
+		{[]string{"serve", "--slug=/dev"}, "--slug"},
+		{[]string{"serve", "dev.yaml", "--slug="}, "invalid publication path"},
+		{[]string{"serve", "dev.yaml", "--slug=/../dev"}, "invalid publication path"},
 		{[]string{"serve", "--watch", "--port", port}, ln.Addr().String()},
 	} {
 		code, out, diag := invoke(tc.args...)
@@ -46,6 +54,66 @@ func TestServe(t *testing.T) {
 	code, out, diag := invoke("serve", "--help")
 	if code != 0 || !strings.Contains(out, "--port") || !strings.Contains(out, "--watch") || !strings.Contains(out, "server.download") || diag != "" {
 		t.Errorf("%d %q %q", code, out, diag)
+	}
+}
+
+func TestServeSelection(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	const file = "cv/config.yaml"
+	const first = `builds: [{name: default, template: modern, formats: [html]}]
+server: {download: true, cache: false}
+publications:
+  - {slug: /one, resume: old.yaml, template: ascii, expires: "2020-01-01", download: false}
+`
+	const both = first + "  - {slug: /two, resume: two.yaml, template: unicode}\n"
+	buildFile(t, file, first)
+	load := func(args ...string) config.Workspace {
+		t.Helper()
+		cmd := serveCommand(nil)
+		cmd.Flags().StringP("config", "c", "", "")
+		if err := cmd.ParseFlags(append([]string{"-c", file}, args...)); err != nil {
+			t.Fatal(err)
+		}
+		w, err := loadServe(cmd, dir, cmd.Flags().Args())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return w
+	}
+	w := load("--slug=/new")
+	p := w.Publications[0]
+	if p.Path != "/new" || p.Download || p.Template != "ascii" || p.Resume != filepath.Join(dir, "cv", "old.yaml") || p.ExpiresAt.Format(time.DateOnly) != "2020-01-02" || w.Server.Cache {
+		t.Fatal(p)
+	}
+	buildFile(t, file, both)
+	if code, _, diag := invoke("serve", "-c", file, "--slug=/new"); code == 0 || !strings.Contains(diag, "--slug") {
+		t.Fatal(code, diag)
+	}
+	w = load("dev.yaml", "--cache")
+	if len(w.Publications) != 1 || w.Publications[0] != (config.Publication{Path: "/", Resume: filepath.Join(dir, "dev.yaml"), Template: "modern", Download: true}) || !w.Server.Cache {
+		t.Fatal(w.Publications)
+	}
+	t.Setenv("MYRESUME_SERVER_HOST", "0.0.0.0")
+	t.Setenv("MYRESUME_SERVER_DOWNLOAD", "false")
+	t.Setenv("MYRESUME_SERVER_CACHE", "true")
+	t.Setenv("MYRESUME_TEMPLATES_DEFAULT", "ascii")
+	w = load("--template=modern", "--download", "--cache=false", "--host=127.0.0.1")
+	if len(w.Publications) != 2 || w.Server.Host != "127.0.0.1" || w.Server.Cache {
+		t.Fatal(w.Server, w.Publications)
+	}
+	for _, pub := range w.Publications {
+		if !pub.Download || pub.Template != "modern" {
+			t.Fatal(pub)
+		}
+	}
+	t.Setenv("MYRESUME_SERVER_DOWNLOAD", "true")
+	w = load("dev.yaml", "--slug=/team/dev", "--download=false", "--template=modern")
+	if len(w.Publications) != 1 || w.Publications[0] != (config.Publication{Path: "/team/dev", Resume: filepath.Join(dir, "dev.yaml"), Template: "modern"}) {
+		t.Fatal(w.Publications)
+	}
+	if data, err := os.ReadFile(file); err != nil || string(data) != both {
+		t.Fatal("configuration changed", err)
 	}
 }
 

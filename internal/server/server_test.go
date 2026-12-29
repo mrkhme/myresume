@@ -53,7 +53,7 @@ func request(s *Server, method, route string) *httptest.ResponseRecorder {
 
 func start(t *testing.T, w config.Workspace, calls *atomic.Int32) *Server {
 	t.Helper()
-	s, err := New(w, func(_ context.Context, b []byte) ([]byte, error) { calls.Add(1); return b, nil }, true, log.New(io.Discard, "", 0))
+	s, err := New(w, func(_ context.Context, b []byte) ([]byte, error) { calls.Add(1); return b, nil }, true, log.New(io.Discard, "", 0), false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,7 +221,7 @@ func TestTextWithoutPDF(t *testing.T) {
 		w.Publications[0].Download = enabled
 		s, err := New(w, func(context.Context, []byte) ([]byte, error) {
 			return nil, errors.New("no Chromium")
-		}, false, nil)
+		}, false, nil, false)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -241,7 +241,7 @@ func TestInvalidRoutes(t *testing.T) {
 	for _, paths := range [][2]string{{"/", "/download"}, {"/dev/download", "/dev"}, {"/dev", "/dev"}, {"/a/../b", "/dev"}, {"/b/", "/dev"}, {"relative", "/dev"}, {"/path?query", "/dev"}} {
 		w.Publications[0].Path = paths[0]
 		w.Publications[1].Path = paths[1]
-		if _, err := New(w, nil, false, nil); err == nil {
+		if _, err := New(w, nil, false, nil, false); err == nil {
 			t.Errorf("accepted %v", paths)
 		}
 	}
@@ -325,7 +325,7 @@ func TestRetryDownload(t *testing.T) {
 			return nil, errors.New("run myresume setup")
 		}
 		return b, nil
-	}, false, log.New(&logs, "", 0))
+	}, false, log.New(&logs, "", 0), false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -358,7 +358,7 @@ func TestWatchDefaultPublication(t *testing.T) {
 	}
 	s, err := New(w, func(context.Context, []byte) ([]byte, error) {
 		return nil, errors.New("missing renderer")
-	}, false, log.New(io.Discard, "", 0))
+	}, false, log.New(io.Discard, "", 0), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -510,7 +510,7 @@ func TestWatchComponents(t *testing.T) {
 			r := request(s, "GET", path)
 			want := content
 			if path == "/dev" {
-				want = string(withControls([]byte(content), path, true))
+				want = string(withControls([]byte(content), path, true, ""))
 			}
 			if r.Code != status || (status == 200 && r.Body.String() != want) {
 				t.Fatalf("%s: got %d %q, want %d %q", path, r.Code, r.Body.String(), status, want)

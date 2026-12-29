@@ -3,6 +3,7 @@ package server
 
 import (
 	"context"
+	"crypto/rand"
 	"fmt"
 	"log"
 	"log/slog"
@@ -25,6 +26,7 @@ type publication struct {
 	directory string
 	cache     bool
 	snapshot  render.Snapshot
+	version   string
 	files     map[string]fingerprint
 	elapsed   time.Duration
 	mu        sync.Mutex
@@ -55,6 +57,7 @@ type Server struct {
 	current   atomic.Pointer[routes]
 	pdf       func(context.Context, []byte) ([]byte, error)
 	available bool
+	watch     bool
 	logger    *log.Logger
 	Level     slog.Level
 	host      string
@@ -68,15 +71,15 @@ func (s *Server) logf(level slog.Level, format string, args ...any) {
 	}
 }
 
-func New(w config.Workspace, pdf func(context.Context, []byte) ([]byte, error), available bool, logger *log.Logger) (*Server, error) {
-	s := &Server{pdf: pdf, available: available, logger: logger, now: time.Now}
+func New(w config.Workspace, pdf func(context.Context, []byte) ([]byte, error), available bool, logger *log.Logger, watch bool) (*Server, error) {
+	s := &Server{pdf: pdf, available: available, logger: logger, now: time.Now, watch: watch}
 	if err := s.update(w, false); err != nil {
 		return nil, err
 	}
 	return s, nil
 }
 
-func (s *Server) update(w config.Workspace, watching bool) error {
+func (s *Server) update(w config.Workspace, refresh bool) error {
 	next := make(routes)
 	old := s.current.Load()
 	for _, p := range w.Publications {
@@ -99,20 +102,23 @@ func (s *Server) update(w config.Workspace, watching bool) error {
 			var err error
 			page, err = prepare(p, w.Templates.Directory, w.Server.Cache)
 			if err != nil {
-				if !watching {
+				if !refresh {
 					return fmt.Errorf("publication %q: %s", Redact(p.Path), Redact(err.Error()))
 				}
 				// Retry on the next poll without interrupting unrelated routes.
 				failure = err.Error()
 			} else if page.snapshot.Type == "html" {
-				page.snapshot.HTML = withControls(page.snapshot.HTML, p.Path, p.Download && s.available)
+				if s.watch {
+					page.version = rand.Text()
+				}
+				page.snapshot.HTML = withControls(page.snapshot.HTML, p.Path, p.Download && s.available, page.version)
 			}
 		}
 		next[p.Path] = route{page: page, expiresAt: p.ExpiresAt, failure: failure}
 		next[download] = route{page: page, download: true, disabled: !p.Download, expiresAt: p.ExpiresAt}
 	}
 	s.current.Store(&next)
-	if watching {
+	if refresh {
 		s.changes(old, next)
 		if w.Server.Host != s.host || w.Server.Port != s.port {
 			s.logf(slog.LevelInfo, "Listen address changed. Restart myresume serve to apply it.")
@@ -154,7 +160,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	match, ok := (*current)[r.URL.Path]
-	if !ok || match.disabled || Expired(match.expiresAt, s.now()) {
+	// A former HTML route may now be another publication's download.
+	if !ok || match.disabled || Expired(match.expiresAt, s.now()) || (match.download && r.Header.Get(versionHeader) != "") {
 		http.NotFound(w, r)
 		return
 	}
@@ -185,6 +192,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	} else {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if match.page.version != "" {
+			w.Header().Set(versionHeader, match.page.version)
+		}
 	}
 	w.Header().Set("Content-Length", fmt.Sprint(len(content)))
 	if r.Method == http.MethodGet {

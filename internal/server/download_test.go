@@ -49,7 +49,7 @@ func TestDownloadLink(t *testing.T) {
 func TestDownloadMarkup(t *testing.T) {
 	const before = "  <body><script>let s = '</body>';</script><!-- </body> -->"
 	const after = "\n</BODY>\n</HTML>\n"
-	got := string(withControls([]byte(before+after), `/a & "é"`, true))
+	got := string(withControls([]byte(before+after), `/a & "é"`, true, ""))
 	if !strings.HasPrefix(got, before) || !strings.HasSuffix(got, after) || !strings.Contains(got, `href="/a%20&amp;%20%22%C3%A9%22/download"`) {
 		t.Fatal(got)
 	}
