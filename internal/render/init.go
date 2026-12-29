@@ -26,6 +26,9 @@ func InitFrom(directory, name, source string, flat bool) error {
 	if !ok {
 		return fmt.Errorf("unknown built-in template %q", source)
 	}
+	if b.Type == "txt" {
+		return fmt.Errorf("fixed text template %q has no source to copy", source)
+	}
 	return createTemplate(directory, name, b.Name, b.Type, flat)
 }
 

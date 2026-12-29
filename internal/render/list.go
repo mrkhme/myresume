@@ -13,10 +13,12 @@ import (
 type Info struct{ Name, Type, Version, Source string }
 
 var builtins = []Info{
+	{"ascii", "txt", "1.0.0", "builtin"},
 	{"classic-docx", "docx", "1.0.0", "builtin"},
 	{"modern", "html", "1.0.0", "builtin"},
 	{"modern-docx", "docx", "1.0.0", "builtin"},
 	{"modern-md", "md", "1.0.0", "builtin"},
+	{"unicode", "txt", "1.0.0", "builtin"},
 }
 
 var entryTypes = []string{"html", "md", "docx"}
@@ -51,9 +53,16 @@ func entryPoint(dir string) (kind, path string, err error) {
 	return kind, path, nil
 }
 
-func (s *Snapshot) lookup(name, directory string) ([]byte, error) {
+// TemplateType resolves local overrides before planning automatic outputs.
+func TemplateType(name, directory string) (string, error) {
+	var s Snapshot
+	err := s.resolve(name, directory)
+	return s.Type, err
+}
+
+func (s *Snapshot) resolve(name, directory string) error {
 	if !validName(name) {
-		return nil, fmt.Errorf("invalid template name %q", name)
+		return fmt.Errorf("invalid template name %q", name)
 	}
 	for i, root := range roots(directory) {
 		dir := filepath.Join(root, name)
@@ -62,28 +71,38 @@ func (s *Snapshot) lookup(name, directory string) ([]byte, error) {
 		}
 		kind, path, err := entryPoint(dir)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if path != "" {
 			s.Type, s.TemplatePath = kind, path
 			s.TemplateSource = localSource(i)
 			s.LocalFiles = append(s.LocalFiles, path)
-			if kind == "docx" {
-				data, err := readWordFile(path)
-				if err != nil {
-					return nil, fmt.Errorf("template %q: %w", name, err)
-				}
-				return data, nil
-			}
-			return os.ReadFile(path)
+			return nil
 		}
 	}
 	if b, ok := builtin(name); ok {
 		s.Type = b.Type
 		s.TemplateSource = b.Source
-		return templateIndex(b.Name, b.Type, true, nil)
+		return nil
 	}
-	return nil, fmt.Errorf("template %q not found", name)
+	return fmt.Errorf("template %q not found", name)
+}
+
+func (s *Snapshot) lookup(name, directory string) ([]byte, error) {
+	if err := s.resolve(name, directory); err != nil || s.Type == "txt" {
+		return nil, err
+	}
+	if s.TemplatePath == "" {
+		return templateIndex(name, s.Type, true, nil)
+	}
+	if s.Type == "docx" {
+		data, err := readWordFile(s.TemplatePath)
+		if err != nil {
+			return nil, fmt.Errorf("template %q: %w", name, err)
+		}
+		return data, nil
+	}
+	return os.ReadFile(s.TemplatePath)
 }
 
 func builtin(name string) (Info, bool) {

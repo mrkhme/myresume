@@ -98,7 +98,9 @@ func (s *Server) details(p *publication) {
 		return
 	}
 	files := strings.Join(p.snapshot.LocalFiles, ", ")
-	if p.snapshot.TemplatePath == "" {
+	if p.snapshot.Type == "txt" {
+		files = "built-in " + p.source.Template + " (plain text)"
+	} else if p.snapshot.TemplatePath == "" {
 		files = "built-in " + p.source.Template + "/index.html"
 	}
 	s.logf(slog.LevelDebug, "Rendered %s in %s. Source: %s. Template files: %s. Embedded assets: %d", p.source.Path, p.elapsed, p.source.Resume, files, p.snapshot.EmbeddedFiles)

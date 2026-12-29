@@ -115,6 +115,7 @@ func TestTemplateInitRejectsInvalidTargets(t *testing.T) {
 		{"new", "--type", "pdf"}, {"new", "--type="},
 		{"--from", "modern"}, {"a", "b", "--from", "modern"}, {"sub/name", "--from", "modern"},
 		{"new", "--from="}, {"new", "--from", "unknown"},
+		{"new", "--from", "ascii"}, {"new", "--from", "unicode"}, {"new", "--type", "txt"},
 		{"new", "--from", "modern", "--type", "html"}, {"new", "--from", "modern-md", "--type", "md"},
 	} {
 		if code, out, diag := invoke(append([]string{"template", "init"}, args...)...); code == 0 || out != "" || diag == "" {
@@ -155,7 +156,7 @@ func TestTemplateList(t *testing.T) {
 	check := func(want string) {
 		t.Helper()
 		code, out, diag := invoke("template", "list")
-		if code != 0 || diag != "" || strings.Join(strings.Fields(out), " ") != "NAME TYPE VERSION SOURCE "+want {
+		if code != 0 || diag != "" || strings.Join(strings.Fields(out), " ") != "NAME TYPE VERSION SOURCE ascii txt 1.0.0 builtin "+want+" unicode txt 1.0.0 builtin" {
 			t.Fatalf("got %d %q %q", code, out, diag)
 		}
 	}

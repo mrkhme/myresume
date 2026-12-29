@@ -18,13 +18,13 @@ import (
 func buildCommand(f *feedback) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "build [file]",
-		Short: "Build HTML, PDF, Markdown or Word CVs offline",
-		Long:  "Build all configured CVs or select one with --name. An optional file replaces the source for every build. Without config or with --template or --format, build once as <source>-<template>.<format>. Automatic output is HTML plus PDF when Chromium is installed. Use --format html for HTML only or --template modern-docx --format docx for Word.",
+		Short: "Build HTML, PDF, Markdown, TXT or Word CVs offline",
+		Long:  "Build all configured CVs or select one with --name. An optional file replaces the source for every build. Without config or with --template or --format, build once as <source>-<template>.<format>. Text templates (unicode, ascii) default to TXT only. HTML and Markdown templates default to HTML plus PDF when Chromium is installed. Use --format html for HTML only or --template modern-docx --format docx for Word.",
 		Args:  cobra.MaximumNArgs(1),
 		RunE:  f.runBuild,
 	}
 	cmd.AddCommand(listBuildsCommand(f), addBuildCommand(f))
-	cmd.Flags().String("format", "", "Comma-separated output formats (md, html, pdf, docx)")
+	cmd.Flags().String("format", "", "Comma-separated output formats (md, txt, html, pdf, docx)")
 	cmd.Flags().String("template", "", "Template name")
 	cmd.Flags().String("name", "", "Run one configured build")
 	cmd.MarkFlagsMutuallyExclusive("name", "template")
@@ -70,16 +70,6 @@ func loadDocument(source string) (map[string]any, error) {
 type output struct {
 	path string
 	data []byte
-}
-
-func buildFormats(configured []string, available bool) []string {
-	if configured != nil {
-		return configured
-	}
-	if available {
-		return []string{"html", "pdf"}
-	}
-	return []string{"html"}
 }
 
 func (f *feedback) runBuild(cmd *cobra.Command, args []string) error {
@@ -129,7 +119,7 @@ func (f *feedback) reportBuild(cmd *cobra.Command, w config.Workspace, r buildRe
 	pdf := slices.Contains(r.Formats, "pdf")
 	if auto {
 		choice += " (automatic)"
-		if !pdf {
+		if !pdf && page.Type != "txt" {
 			choice += " — Chromium unavailable"
 		}
 	}
@@ -143,7 +133,7 @@ func (f *feedback) reportBuild(cmd *cobra.Command, w config.Workspace, r buildRe
 	}
 	if f.level == slog.LevelDebug {
 		rows = append(rows, [2]string{"Render time", elapsed.String()})
-		if page.TemplatePath == "" {
+		if page.TemplatePath == "" && page.Type != "txt" {
 			rows = append(rows, [2]string{"Built-in", r.Template + "/index." + page.Type})
 		}
 		for _, path := range page.LocalFiles {
@@ -163,10 +153,13 @@ func (f *feedback) reportBuild(cmd *cobra.Command, w config.Workspace, r buildRe
 }
 
 func (f *feedback) buildTips(auto, pdf bool, kind string, args []string) []string {
-	if auto && !pdf {
+	if auto && !pdf && kind != "txt" {
 		return []string{f.commandTip("Enable PDF output with ", "setup")}
 	}
 	tips := []string{f.commandTip("Explore templates with ", "template list")}
+	if kind == "txt" {
+		return append(tips, "Export text and HTML together with --format txt,html.")
+	}
 	if kind == "docx" {
 		return append(tips, f.commandTip("Copy a Word template with ", "template init custom --from modern-docx"))
 	}

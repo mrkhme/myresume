@@ -66,7 +66,7 @@ func TestAddBuildStyles(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		b := Build{Name: "é: a # b", Template: "modern-md", Formats: []string{"md"}, Filename: "2026"}
+		b := Build{Name: "é: a # b", Template: "ascii", Formats: []string{"txt", "md"}, Filename: "2026"}
 		if err := w.AddBuild(b); err != nil {
 			t.Fatal(orig, err)
 		}

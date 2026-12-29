@@ -23,7 +23,7 @@ func serveCommand(f *feedback) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "serve",
 		Short:   "Serve CVs and PDF downloads",
-		Long:    "Serve the default CV (resume.yaml) at http://127.0.0.1:8080/ unless publications are configured. Use publications: [] to disable all routes. With Chromium, append /download to the CV URL or use Download PDF on HTML pages. Downloads default to on. Set server.download globally or download per publication. Restart to pick up changes unless --watch is set. Host and port changes always require a restart.",
+		Long:    "Serve the default CV (resume.yaml) at http://127.0.0.1:8080/ unless publications are configured. Use publications: [] to disable all routes. The built-in ascii and unicode templates serve plain text. With Chromium, append /download to the CV URL or use Download PDF on HTML pages. Downloads default to on. Set server.download globally or download per publication. Restart to pick up changes unless --watch is set. Host and port changes always require a restart.",
 		Example: "  myresume serve\n  myresume serve --watch --port 8081",
 		Args:    cobra.NoArgs,
 		RunE:    func(cmd *cobra.Command, _ []string) error { return runServe(cmd, f) },
@@ -138,7 +138,7 @@ func (f *feedback) serveStatus(w config.Workspace, address string, watch, pdf bo
 	} else if !enabled {
 		downloads = "Disabled for all active publications."
 	} else if !pdf {
-		downloads = "Unavailable. HTML is available. Run myresume setup for PDF."
+		downloads = "Unavailable. Published CVs remain available. Run myresume setup for PDF."
 	}
 	rows = append(rows, [2]string{}, [2]string{"PDF downloads", downloads})
 	if f.level == slog.LevelDebug {

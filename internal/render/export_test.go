@@ -2,6 +2,8 @@ package render
 
 import (
 	"bytes"
+	"html"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -114,5 +116,48 @@ func TestInvalidMarkdownTemplates(t *testing.T) {
 		if err == nil || strings.Contains(err.Error(), "private") || s.Markdown != nil {
 			t.Errorf("accepted or leaked %q: %v %q", src, err, s.Markdown)
 		}
+	}
+}
+
+func TestFixedTextTemplates(t *testing.T) {
+	isolate(t)
+	dir := filepath.Join(t.TempDir(), "templates")
+	for _, name := range []string{"ascii", "unicode"} {
+		if err := InitFrom(dir, "copy", name, false); err == nil || !strings.Contains(err.Error(), "no source") {
+			t.Fatal("fixed template copy", err)
+		}
+		if _, err := os.Stat(dir); !os.IsNotExist(err) {
+			t.Fatal("created template directory", err)
+		}
+		if _, err := PrepareSite(name, dir, "", nil); err == nil {
+			t.Fatal("site accepted", name)
+		}
+		if err := CheckFormats(name, dir, []string{"docx"}); err == nil {
+			t.Fatal("accepted DOCX output", name)
+		}
+	}
+	put(t, filepath.Join(dir, "unicode", "index.html"), "local")
+	if kind, err := TemplateType("unicode", dir); kind != "html" || err != nil {
+		t.Fatal(kind, err)
+	}
+	for _, name := range []string{"unicode", "modern-md", "classic-docx"} {
+		if err := CheckFormats(name, dir, []string{"txt"}); err == nil {
+			t.Fatal("accepted TXT output", name)
+		}
+	}
+}
+
+func TestTextExports(t *testing.T) {
+	isolate(t)
+	doc := map[string]any{"basics": map[string]any{"name": "</pre><b> & ````"}}
+	s, err := PrepareBuild("unicode", t.TempDir(), "", doc, []string{"txt", "md", "html", "pdf"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(s.Text, []byte("</pre><b> & ````")) ||
+		string(s.Markdown) != "`````\n"+string(s.Text)+"`````\n" ||
+		!bytes.Contains(s.HTML, []byte("<pre>"+html.EscapeString(string(s.Text))+"</pre>")) ||
+		!bytes.Equal(s.HTML, s.Print) {
+		t.Fatalf("inconsistent exports: %s\n%s", s.Markdown, s.HTML)
 	}
 }

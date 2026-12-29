@@ -83,9 +83,9 @@ func (b Build) ValidateOutput() error {
 	}
 	for i, f := range b.Formats {
 		switch f {
-		case "html", "pdf", "md", "docx":
+		case "html", "pdf", "md", "txt", "docx":
 		default:
-			return fmt.Errorf("formats[%d]: expected html, pdf, md or docx", i)
+			return fmt.Errorf("formats[%d]: expected html, pdf, md, txt or docx", i)
 		}
 		if slices.Contains(b.Formats[:i], f) {
 			return fmt.Errorf("formats[%d]: duplicate format %s", i, f)

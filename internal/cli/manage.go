@@ -101,7 +101,7 @@ func addBuildCommand(f *feedback) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&b.Template, "template", "", "Template name")
-	cmd.Flags().String("format", "", "Comma-separated output formats (md, html, pdf, docx)")
+	cmd.Flags().String("format", "", "Comma-separated output formats (md, txt, html, pdf, docx)")
 	cmd.Flags().StringVar(&b.Filename, "filename", "", "Output filename without extension")
 	cmd.MarkFlagRequired("template")
 	cmd.MarkFlagRequired("format")

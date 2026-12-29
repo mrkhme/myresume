@@ -60,7 +60,20 @@ func planBuilds(w config.Workspace, builds []config.Build, available bool) ([]bu
 	targets := map[string]string{}
 	for i, b := range builds {
 		auto := b.Formats == nil
-		b.Formats = buildFormats(b.Formats, available)
+		if auto {
+			kind, err := render.TemplateType(b.Template, w.Templates.Directory)
+			if err != nil {
+				return nil, err
+			}
+			switch {
+			case kind == "txt":
+				b.Formats = []string{"txt"}
+			case available:
+				b.Formats = []string{"html", "pdf"}
+			default:
+				b.Formats = []string{"html"}
+			}
+		}
 		if err := b.ValidateOutput(); err != nil {
 			if b.Name == "" {
 				return nil, err
@@ -110,6 +123,8 @@ func prepareBuilds(ctx context.Context, w config.Workspace, doc map[string]any, 
 					r.files[j].data = r.page.HTML
 				case "md":
 					r.files[j].data = r.page.Markdown
+				case "txt":
+					r.files[j].data = r.page.Text
 				case "docx":
 					r.files[j].data = r.page.DOCX
 				case "pdf":

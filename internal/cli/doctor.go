@@ -71,7 +71,9 @@ func runDoctor(out io.Writer, file, version string, available bool) error {
 	if !available {
 		const advice = "PDF unavailable. Run myresume setup"
 		browser = advice
-		if len(w.Builds) == 0 {
+		if len(results) > 0 && !slices.ContainsFunc(results, func(r buildResult) bool { return r.page.Type != "txt" }) {
+			browser = "Not installed"
+		} else if len(w.Builds) == 0 {
 			browser = diagnostic(out, yellow, "⚠", "Warning: "+advice)
 		}
 		for _, b := range w.Builds {

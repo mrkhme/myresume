@@ -1,4 +1,4 @@
-// Package render turns a validated CV into HTML, Markdown or DOCX.
+// Package render turns a validated CV into text, HTML, Markdown or DOCX.
 package render
 
 import (
@@ -16,31 +16,31 @@ import (
 
 // Snapshot holds ready-to-use pages and paths for changes that affect them.
 type Snapshot struct {
-	HTML, Print, Markdown, DOCX []byte
-	Type                        string
-	TemplatePath                string
-	TemplateSource              string
-	LocalFiles                  []string // Selected template files, excluding CV images and lookup probes.
-	EmbeddedFiles               int
-	ComponentPaths              []string
-	Dependencies                []string
-	CSSFiles                    map[string][sha256.Size]byte // Original bytes before URL rewriting.
-	Assets                      map[string][]byte            // populated only for static sites
+	HTML, Print, Markdown, DOCX, Text []byte
+	Type                              string
+	TemplatePath                      string
+	TemplateSource                    string
+	LocalFiles                        []string // Selected template files, excluding CV images and lookup probes.
+	EmbeddedFiles                     int
+	ComponentPaths                    []string
+	Dependencies                      []string
+	CSSFiles                          map[string][sha256.Size]byte // Original bytes before URL rewriting.
+	Assets                            map[string][]byte            // populated only for static sites
 }
 
 // PrepareHTML renders only the screen template.
 func PrepareHTML(name, directory, sourcePath string, doc map[string]any) (Snapshot, error) {
-	return Snapshot{}.prepare(name, directory, sourcePath, doc, nil)
+	return Snapshot{}.prepare(name, directory, sourcePath, doc, nil, false)
 }
 
 // PrepareSite collects local files separately, with URLs relative to index.html.
 func PrepareSite(name, directory, sourcePath string, doc map[string]any) (Snapshot, error) {
-	return Snapshot{Assets: make(map[string][]byte)}.prepare(name, directory, sourcePath, doc, nil)
+	return Snapshot{Assets: make(map[string][]byte)}.prepare(name, directory, sourcePath, doc, nil, false)
 }
 
 // PrepareBuild renders the requested formats from a single template selection.
 func PrepareBuild(name, directory, sourcePath string, doc map[string]any, formats []string) (Snapshot, error) {
-	return Snapshot{}.prepare(name, directory, sourcePath, doc, formats)
+	return Snapshot{}.prepare(name, directory, sourcePath, doc, formats, false)
 }
 
 // CheckFormats checks a template selection without evaluating it against a CV.
@@ -53,10 +53,13 @@ func CheckFormats(name, directory string, formats []string) error {
 	return s.checkFormats(name, formats)
 }
 
-// A nil format list selects the HTML-only path used by publications.
+// A nil format list requires HTML. Publications also accept fixed text.
 func (s Snapshot) checkFormats(name string, formats []string) error {
-	if s.Type != "html" && formats == nil {
+	if formats == nil && s.Type != "html" {
 		return fmt.Errorf("template %q: expected an HTML template", name)
+	}
+	if s.Type != "txt" && slices.Contains(formats, "txt") {
+		return fmt.Errorf("template %q does not support txt output", name)
 	}
 	if s.Type == "docx" && !slices.Equal(formats, []string{"docx"}) {
 		return fmt.Errorf("template %q requires explicit docx output, got %v", name, formats)
@@ -70,7 +73,7 @@ func (s Snapshot) checkFormats(name string, formats []string) error {
 	return nil
 }
 
-func (s Snapshot) prepare(name, directory, sourcePath string, doc map[string]any, formats []string) (Snapshot, error) {
+func (s Snapshot) prepare(name, directory, sourcePath string, doc map[string]any, formats []string, publication bool) (Snapshot, error) {
 	if sourcePath != "" {
 		s.Dependencies = append(s.Dependencies, sourcePath)
 	}
@@ -78,8 +81,24 @@ func (s Snapshot) prepare(name, directory, sourcePath string, doc map[string]any
 	if err != nil {
 		return Snapshot{}, err
 	}
+	if publication && (s.Type == "html" || s.Type == "txt") {
+		formats = []string{s.Type, "pdf"}
+	}
 	if err := s.checkFormats(name, formats); err != nil {
 		return Snapshot{}, err
+	}
+	if s.Type == "txt" {
+		s.Text = plainText(name, doc)
+		if slices.Contains(formats, "md") {
+			s.Markdown = fencedText(s.Text)
+		}
+		if slices.Contains(formats, "pdf") || slices.Contains(formats, "html") {
+			s.Print = textPage(s.Text)
+			if slices.Contains(formats, "html") {
+				s.HTML = s.Print
+			}
+		}
+		return s, nil
 	}
 	if s.Type == "docx" {
 		s.DOCX, err = renderWord(data, doc)
@@ -109,13 +128,9 @@ func (s Snapshot) prepare(name, directory, sourcePath string, doc map[string]any
 	return s.preparePrint(name, sourcePath, doc)
 }
 
-// Prepare renders the screen and print versions of an HTML publication.
+// Prepare renders the screen and print versions of a publication.
 func Prepare(name, directory, sourcePath string, doc map[string]any) (Snapshot, error) {
-	s, err := PrepareHTML(name, directory, sourcePath, doc)
-	if err != nil {
-		return Snapshot{}, err
-	}
-	return s.preparePrint(name, sourcePath, doc)
+	return Snapshot{}.prepare(name, directory, sourcePath, doc, nil, true)
 }
 
 func (s Snapshot) preparePrint(name, sourcePath string, doc map[string]any) (Snapshot, error) {

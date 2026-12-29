@@ -74,8 +74,9 @@ func TestServeStatus(t *testing.T) {
 	out.Reset()
 	f.level = slog.LevelInfo
 	f.interactive = true
+	w.Publications[0].Template = "ascii"
 	f.serveStatus(w, "0.0.0.0:8080", false, false)
-	if !strings.Contains(out.String(), "myresume setup") || !strings.Contains(out.String(), "HTML") || strings.Contains(out.String(), "/download") || strings.Count(out.String(), "Tip:") != 1 {
+	if !strings.Contains(out.String(), "myresume setup") || !strings.Contains(out.String(), "ascii") || strings.Contains(out.String(), "HTML") || strings.Contains(out.String(), "/download") || strings.Count(out.String(), "Tip:") != 1 {
 		t.Fatal(out.String())
 	}
 	for _, publications := range [][]config.Publication{nil, w.Publications[3:]} {

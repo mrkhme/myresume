@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -9,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -16,6 +18,7 @@ import (
 	"time"
 
 	"github.com/mrkhme/myresume/internal/config"
+	"github.com/mrkhme/myresume/internal/render"
 )
 
 func write(t *testing.T, name, data string) {
@@ -152,6 +155,83 @@ func TestRoutes(t *testing.T) {
 	}
 	if calls.Load() != 0 {
 		t.Fatal("generated PDF before download")
+	}
+}
+
+func TestTextPublication(t *testing.T) {
+	w := workspace(t)
+	p := &w.Publications[0]
+	p.Path, p.Template = "/retro", "ascii"
+	p.ExpiresAt = time.Now().Add(time.Hour)
+	write(t, p.Resume, "basics: {name: Zoë}")
+	doc := map[string]any{"basics": map[string]any{"name": "Zoë"}}
+	build, err := render.PrepareBuild(p.Template, w.Templates.Directory, p.Resume, doc, []string{"txt", "pdf"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var calls atomic.Int32
+	s := start(t, w, &calls)
+	for _, method := range []string{"GET", "HEAD"} {
+		r := request(s, method, p.Path)
+		h := r.Header()
+		if r.Code != 200 || h.Get("Content-Type") != "text/plain; charset=utf-8" || h.Get("Content-Length") != strconv.Itoa(len(build.Text)) || h.Get("Content-Disposition") != "" {
+			t.Fatal(method, r.Code, h)
+		}
+		if method == "GET" && !bytes.Equal(r.Body.Bytes(), build.Text) || method == "HEAD" && r.Body.Len() != 0 {
+			t.Fatal(method, r.Body.String())
+		}
+	}
+	if !strings.Contains(request(s, "GET", w.Publications[1].Path).Body.String(), "Download PDF") || calls.Load() != 0 {
+		t.Fatal("expected HTML button and no PDF rendering")
+	}
+	for range 2 {
+		r := request(s, "GET", "/retro/download")
+		if r.Code != 200 || !bytes.Equal(r.Body.Bytes(), build.Print) || calls.Load() != 1 {
+			t.Fatal("expected cached print view")
+		}
+	}
+	write(t, p.Resume, "basics: {name: Joël}")
+	if err := s.update(w, true); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{p.Path, "/retro/download"} {
+		if !strings.Contains(request(s, "GET", path).Body.String(), "Joël") {
+			t.Fatal("stale response", path)
+		}
+	}
+	s.now = func() time.Time { return p.ExpiresAt }
+	if request(s, "GET", p.Path).Code != 404 || request(s, "GET", "/retro/download").Code != 404 {
+		t.Fatal("expired text publication available")
+	}
+	p.ExpiresAt = time.Time{}
+	p.Template = "modern"
+	if err := s.update(w, true); err != nil {
+		t.Fatal(err)
+	}
+	r := request(s, "GET", p.Path)
+	if r.Header().Get("Content-Type") != "text/html; charset=utf-8" || !strings.Contains(r.Body.String(), "Download PDF") {
+		t.Fatal("expected HTML after template switch")
+	}
+}
+
+func TestTextWithoutPDF(t *testing.T) {
+	w := workspace(t)
+	w.Publications[0].Template = "unicode"
+	for _, enabled := range []bool{true, false} {
+		w.Publications[0].Download = enabled
+		s, err := New(w, func(context.Context, []byte) ([]byte, error) {
+			return nil, errors.New("no Chromium")
+		}, false, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := 404
+		if enabled {
+			want = 503
+		}
+		if request(s, "GET", "/dev").Code != 200 || request(s, "GET", "/dev/download").Code != want {
+			t.Fatal("unexpected download status", enabled)
+		}
 	}
 }
 

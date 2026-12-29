@@ -100,3 +100,36 @@ pre { white-space: pre-wrap }
 	page.WriteString("</main>\n</body>\n</html>\n")
 	return page.Bytes(), nil
 }
+
+func textPage(text []byte) []byte {
+	var page bytes.Buffer
+	page.WriteString(`<!doctype html>
+<meta charset="utf-8">
+<title>CV</title>
+<style>
+pre { font: 16px/1.35 Consolas, "Liberation Mono", monospace; font-variant-ligatures: none }
+@page { size: A4; margin: 15mm }
+@media print {
+  body, pre { margin: 0 }
+  pre { font-size: 10pt }
+}
+</style>
+<pre>`)
+	template.HTMLEscape(&page, text)
+	page.WriteString("</pre>\n")
+	return page.Bytes()
+}
+
+func fencedText(text []byte) []byte {
+	longest, run := 2, 0
+	for _, b := range text {
+		if b == '`' {
+			run++
+			longest = max(longest, run)
+		} else {
+			run = 0
+		}
+	}
+	fence := strings.Repeat("`", longest+1)
+	return []byte(fence + "\n" + string(text) + fence + "\n")
+}
