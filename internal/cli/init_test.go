@@ -14,9 +14,9 @@ import (
 func TestInitArguments(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)
-	for _, args := range [][]string{{"init"}, {"init", ""}, {"init", " "}, {"init", "first", "second"}} {
+	for _, args := range [][]string{{"init", ""}, {"init", " "}, {"init", "first", "second"}} {
 		code, out, diag := invoke(args...)
-		if code == 0 || out != "" || !strings.Contains(diag, "myresume init <directory>") {
+		if code == 0 || out != "" || !strings.Contains(diag, "myresume init [directory]") {
 			t.Errorf("%q: %d %q %q", args, code, out, diag)
 		}
 	}
@@ -84,7 +84,7 @@ func TestInitKeptPreview(t *testing.T) {
 func TestInitPDFReport(t *testing.T) {
 	var diag strings.Builder
 	f := feedback{out: &diag}
-	f.showInit("demo", workspace.Result{"resume-modern.html": false, "resume-modern.pdf": true})
+	f.showInit("demo", "resume.yaml", workspace.Result{"resume-modern.html": false, "resume-modern.pdf": true})
 	report := strings.Join(strings.Fields(diag.String()), " ")
 	if !strings.Contains(report, "Your first CV is ready! Created resume-modern.pdf Kept resume-modern.html") {
 		t.Fatal(report)
@@ -107,6 +107,15 @@ func TestInitSetup(t *testing.T) {
 			t.Fatal(code, diag)
 		}
 		if _, err := os.Stat("demo"); !errors.Is(err, os.ErrNotExist) {
+			t.Fatal(err)
+		}
+	})
+	t.Run("shared failed download", func(t *testing.T) {
+		buildFixture(t)
+		if code, _, diag := invoke("init", "--setup"); code == 0 || (!strings.Contains(diag, "offline test") && !strings.Contains(diag, "renderer unavailable")) {
+			t.Fatal(code, diag)
+		}
+		if _, err := os.Stat("resume.yaml"); !errors.Is(err, os.ErrNotExist) {
 			t.Fatal(err)
 		}
 	})

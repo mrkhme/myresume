@@ -138,3 +138,14 @@ Bij conversie naar HTML en PDF MUST de renderer CommonMark-opmaak behouden, ruwe
 #### Scenario: Ongeldige export
 - **WHEN** de bron leeg, onbekend of uitsluitend lokaal is, `--type` expliciet is opgegeven, de doelnaam ontbreekt, meervoudig of ongeldig is of het doel al bestaat
 - **THEN** stopt de opdracht met een foutcode zonder bestanden aan te maken of te wijzigen
+
+### Requirement: Exportlocatie bevestigen
+Bij `myresume template init <naam> --from <bron>` MUST de CLI de effectieve `templates.directory` gebruiken en na succes op stdout het absolute pad van de aangemaakte templatemap tonen. Bij een fout MUST de succesmelding uitblijven.
+
+#### Scenario: Gedeelde export
+- **WHEN** iemand met de globale standaardconfiguratie `myresume template init zakelijk --from modern` uitvoert
+- **THEN** staat de kopie in `~/.myresume/templates/zakelijk/` en toont de melding het volledige pad met de gebruikersmap uitgeschreven
+
+#### Scenario: Eigen templatemap
+- **WHEN** de lokale of expliciet gekozen configuratie `ontwerpen` als templatemap gebruikt
+- **THEN** verschijnt de export onder `ontwerpen` naast dat configuratiebestand en vermeldt de melding dat absolute doelpad

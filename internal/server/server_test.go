@@ -228,6 +228,9 @@ func TestRetryDownload(t *testing.T) {
 
 func TestWatchDefaultPublication(t *testing.T) {
 	dir := t.TempDir()
+	t.Setenv("HOME", dir)
+	t.Setenv("USERPROFILE", dir)
+	t.Setenv("MYRESUME_SERVER_DOWNLOAD", "")
 	t.Setenv("MYRESUME_RESUME_DEFAULT", "")
 	t.Setenv("MYRESUME_TEMPLATES_DEFAULT", "")
 	t.Setenv("MYRESUME_TEMPLATES_DIRECTORY", "")

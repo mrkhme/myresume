@@ -19,6 +19,9 @@ func TestExecutable(t *testing.T) {
 	if output, err := exec.Command("go", "build", "-o", exe, ".").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, output)
 	}
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
 	t.Run("offline validation", func(t *testing.T) {
 		server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 			t.Error("attempted to load external schema")
@@ -59,7 +62,6 @@ func TestExecutable(t *testing.T) {
 		{"--help", 0, "myresume"},
 		{"version", 0, "myresume dev"},
 		{"bad-command", 1, "bad-command"},
-		{"init", 1, "init <directory>"},
 	} {
 		t.Run(tc.arg, func(t *testing.T) {
 			cmd := exec.Command(exe, tc.arg)
@@ -84,22 +86,31 @@ func TestExecutable(t *testing.T) {
 		})
 	}
 
-	for _, target := range []string{".", "my cv"} {
+	for _, target := range []string{"", ".", "my cv"} {
 		t.Run("init "+target, func(t *testing.T) {
 			cwd, home := t.TempDir(), t.TempDir()
-			cmd := exec.Command(exe, "init", target)
+			cmd := exec.Command(exe, "init")
+			if target != "" {
+				cmd.Args = append(cmd.Args, target)
+			}
 			cmd.Dir = cwd
 			cmd.Env = append(os.Environ(), "HOME="+home, "USERPROFILE="+home)
 			var diag strings.Builder
 			cmd.Stderr = &diag
 			out, err := cmd.Output()
-			if err != nil || string(out) != "Workspace ready: "+target+"\n" ||
+			if err != nil || string(out) != "Workspace ready: "+filepath.Clean(target)+"\n" ||
 				!strings.Contains(diag.String(), "Your first CV is ready!") || strings.Contains(diag.String(), "Tip:") {
 				t.Fatalf("init: %v %s %s", err, out, diag.String())
 			}
 			data, err := os.ReadFile(filepath.Join(cwd, target, "resume.yaml"))
 			if err != nil || !strings.Contains(string(data), "John Doe") {
 				t.Fatalf("CV: %s %v", data, err)
+			}
+			if target == "" {
+				if _, err := os.Stat(filepath.Join(home, ".myresume", "config.yaml")); err != nil {
+					t.Fatal(err)
+				}
+				return
 			}
 			if files, err := os.ReadDir(home); err != nil || len(files) != 0 {
 				t.Fatalf("home: %v %v", files, err)

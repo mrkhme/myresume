@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -40,9 +41,7 @@ func runDoctor(out io.Writer, file, version string, available bool) error {
 	w, err := config.Load(cwd, file, nil)
 	settings := configLabel(w)
 	if err != nil {
-		if file == "" {
-			file = "config.yaml"
-		}
+		file = cmp.Or(file, w.ConfigFile, "config.yaml")
 		settings = "Failed: " + file
 		// Keep file errors, but parser diagnostics may include the original source line.
 		if _, ok := errors.AsType[*os.PathError](err); !ok {

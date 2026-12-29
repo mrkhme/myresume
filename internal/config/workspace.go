@@ -17,6 +17,7 @@ import (
 type Workspace struct {
 	original   []byte
 	ConfigFile string // Empty when no configuration file was read.
+	RawResume  string // Effective resume.default before path cleaning, for safe initialization.
 	Version    int
 	Resume     struct{ Default string }
 	Templates  struct{ Default, Directory string }
@@ -52,14 +53,13 @@ func rawDefaults() Workspace {
 func Defaults(dir string) Workspace {
 	w := rawDefaults()
 	w.resolvePaths(dir)
-	w.defaultPublication()
+	w.UseDefaultPublication()
 	return w
 }
 
-func (w *Workspace) defaultPublication() {
-	if w.Publications == nil {
-		w.Publications = []Publication{{Path: "/", Resume: w.Resume.Default, Template: w.Templates.Default}}
-	}
+// UseDefaultPublication replaces the publication list with the effective defaults.
+func (w *Workspace) UseDefaultPublication() {
+	w.Publications = []Publication{{Path: "/", Resume: w.Resume.Default, Template: w.Templates.Default}}
 }
 
 func resolve(dir, name string) string {
@@ -69,30 +69,64 @@ func resolve(dir, name string) string {
 	return filepath.Join(dir, name)
 }
 
+// GlobalFile returns the user's shared configuration path without creating it.
+func GlobalFile() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Abs(filepath.Join(home, ".myresume", "config.yaml"))
+}
+
+func automaticFile(cwd string) (string, error) {
+	// A broken link is a selected configuration that must fail when read.
+	local := filepath.Join(cwd, "config.yaml")
+	if _, err := os.Lstat(local); !errors.Is(err, os.ErrNotExist) {
+		return local, err
+	}
+	global, err := GlobalFile()
+	if err != nil {
+		return "", err
+	}
+	_, err = os.Lstat(global)
+	if errors.Is(err, os.ErrNotExist) {
+		return "", nil
+	}
+	return global, err
+}
+
 // Load reads only the selected workspace. Pass an empty file for automatic
 // config.yaml lookup and only explicitly set CLI options, keyed by config path.
 func Load(cwd, file string, overrides map[string]string) (Workspace, error) {
-	explicit := file != ""
-	if !explicit {
-		file = "config.yaml"
-	}
-	file = resolve(cwd, file)
-	data, err := os.ReadFile(file)
-	if err != nil && (explicit || !errors.Is(err, os.ErrNotExist)) {
-		return Workspace{}, err
+	base := cwd
+	if file != "" {
+		file = resolve(cwd, file)
+		base = filepath.Dir(file)
+	} else {
+		var err error
+		file, err = automaticFile(cwd)
+		if err != nil {
+			return Workspace{ConfigFile: file}, err
+		}
 	}
 	w := rawDefaults()
-	if err == nil {
+	if file != "" {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			return Workspace{ConfigFile: file}, err
+		}
 		w.ConfigFile = file
 		w.original = data
 		if err := w.decode(data); err != nil {
-			return Workspace{}, fmt.Errorf("%s: %w", file, err)
+			return Workspace{ConfigFile: file}, fmt.Errorf("%s: %w", file, err)
 		}
 	}
-	if err := w.resolveOptions(cwd, filepath.Dir(file), overrides); err != nil {
-		return Workspace{}, err
+	if err := w.resolveOptions(cwd, base, overrides); err != nil {
+		return Workspace{ConfigFile: file}, err
 	}
-	w.defaultPublication()
+	if w.Publications == nil {
+		w.UseDefaultPublication()
+	}
 	return w, nil
 }
 
@@ -110,9 +144,13 @@ func (w *Workspace) options() map[string]any {
 }
 
 func (w *Workspace) resolvePaths(base string) {
+	w.RawResume = w.Resume.Default
 	w.Resume.Default = resolve(base, w.Resume.Default)
-	w.Templates.Directory = resolve(base, w.Templates.Directory)
 	w.Output.Directory = resolve(base, w.Output.Directory)
+	if w.ConfigFile != "" {
+		base = filepath.Dir(w.ConfigFile)
+	}
+	w.Templates.Directory = resolve(base, w.Templates.Directory)
 }
 
 func (w *Workspace) resolveOptions(cwd, base string, overrides map[string]string) error {
@@ -133,6 +171,9 @@ func (w *Workspace) resolveOptions(cwd, base string, overrides map[string]string
 			continue
 		}
 		value := v.GetString(key)
+		if key == "resume.default" {
+			w.RawResume = value
+		}
 		switch key {
 		case "resume.default", "templates.directory", "output.directory":
 			if strings.TrimSpace(value) != "" {

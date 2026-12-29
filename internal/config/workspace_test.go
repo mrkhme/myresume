@@ -13,6 +13,9 @@ import (
 
 func cleanEnv(t *testing.T) {
 	t.Helper()
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
 	var w Workspace
 	for key := range w.options() {
 		t.Setenv("MYRESUME_"+strings.ToUpper(strings.ReplaceAll(key, ".", "_")), "")
@@ -222,4 +225,85 @@ publications:
 	if w.Resume.Default != filepath.Join(cwd, "other.yaml") || w.Publications[0].Resume != filepath.Join(dir, "resumes/dev.yaml") || w.Templates.Directory != filepath.Join(cwd, "shared") || w.Output.Directory != out || w.Server.Port != 7777 || len(w.Builds[0].Formats) != 1 {
 		t.Fatalf("%+v", w)
 	}
+}
+
+func TestAutomaticConfig(t *testing.T) {
+	cleanEnv(t)
+	shared := filepath.Join(os.Getenv("HOME"), ".myresume")
+	if err := os.Mkdir(shared, 0700); err != nil {
+		t.Fatal(err)
+	}
+	const builds = "builds: [{name: default, template: modern, formats: [html]}]\n"
+	global := writeConfig(t, shared, builds+`server: {port: 9090}
+resume: {default: cv.yaml}
+templates: {directory: themes}
+output: {directory: out}
+publications: [{slug: /dev, resume: resumes/dev.yaml}]
+`)
+	cwd := t.TempDir()
+	for _, dir := range []string{cwd, t.TempDir()} {
+		w, err := Load(dir, "", nil)
+		if err != nil || w.ConfigFile != global || w.Server.Port != 9090 ||
+			w.RawResume != "cv.yaml" || w.Resume.Default != filepath.Join(dir, "cv.yaml") ||
+			w.Templates.Directory != filepath.Join(shared, "themes") || w.Output.Directory != filepath.Join(dir, "out") ||
+			len(w.Publications) != 1 || w.Publications[0].Resume != filepath.Join(dir, "resumes/dev.yaml") {
+			t.Fatalf("automatic: %+v %v", w, err)
+		}
+	}
+	w, err := Load(cwd, global, nil)
+	if err != nil || w.Resume.Default != filepath.Join(shared, "cv.yaml") || w.Output.Directory != filepath.Join(shared, "out") ||
+		w.Publications[0].Resume != filepath.Join(shared, "resumes/dev.yaml") {
+		t.Fatalf("explicit: %+v %v", w, err)
+	}
+	t.Run("overrides", func(t *testing.T) {
+		t.Setenv("MYRESUME_RESUME_DEFAULT", "../env.yaml")
+		t.Setenv("MYRESUME_TEMPLATES_DIRECTORY", "personal")
+		w, err := Load(cwd, "", nil)
+		if err != nil || w.RawResume != "../env.yaml" || w.Templates.Directory != filepath.Join(cwd, "personal") {
+			t.Fatal(w, err)
+		}
+		w, err = Load(cwd, "", map[string]string{"resume.default": "flag.yaml"})
+		if err != nil || w.RawResume != "flag.yaml" || w.Resume.Default != filepath.Join(cwd, "flag.yaml") {
+			t.Fatal(w, err)
+		}
+	})
+	abs := filepath.Join(t.TempDir(), "source.yaml")
+	writeConfig(t, shared, builds+"resume: {default: '"+strings.ReplaceAll(abs, "'", "''")+"'}")
+	if w, err := Load(cwd, "", nil); err != nil || w.Resume.Default != abs || w.RawResume != abs {
+		t.Fatal(w, err)
+	}
+	checkError := func(file, want string) {
+		t.Helper()
+		w, err := Load(cwd, file, nil)
+		if err == nil || !strings.Contains(err.Error(), want) || w.ConfigFile != want {
+			t.Fatalf("expected error for %s, got %q %v", want, w.ConfigFile, err)
+		}
+	}
+	checkError("config.yaml", filepath.Join(cwd, "config.yaml"))
+	local := writeConfig(t, cwd, "invalid")
+	checkError("", local)
+	writeConfig(t, cwd, builds)
+	writeConfig(t, shared, builds+"server: {port: 9090}")
+	if w, err := Load(cwd, "", nil); err != nil || w.ConfigFile != local || w.Server.Port != 8080 {
+		t.Fatal(w, err)
+	}
+	explicit := writeConfig(t, t.TempDir(), builds+"server: {port: 7070}")
+	if w, err := Load(cwd, explicit, nil); err != nil || w.ConfigFile != explicit || w.Server.Port != 7070 {
+		t.Fatal(w, err)
+	}
+	cwd = t.TempDir()
+	t.Run("dangling", func(t *testing.T) {
+		link := filepath.Join(cwd, "config.yaml")
+		if err := os.Symlink(filepath.Join(cwd, "missing"), link); err != nil {
+			t.Skip(err)
+		}
+		checkError("", link)
+	})
+	cwd = t.TempDir()
+	writeConfig(t, shared, "invalid")
+	checkError("", global)
+	if err := os.Mkdir(filepath.Join(cwd, "config.yaml"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	checkError("", filepath.Join(cwd, "config.yaml"))
 }

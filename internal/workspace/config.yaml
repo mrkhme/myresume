@@ -1,6 +1,6 @@
 version: 1
 
-# Paths are relative to this file.
+# Templates are relative to this file. With shared settings, CVs and output use the current directory.
 resume:
   default: resume.yaml
 
@@ -28,6 +28,7 @@ server:
   port: 8080
   cache: true
 
+# Local publications
 # Update this route when changing the published CV or template.
 # Replace the entire list with publications: [] to disable all routes.
 publications:

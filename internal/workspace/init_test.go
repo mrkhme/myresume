@@ -61,6 +61,9 @@ func TestInit(t *testing.T) {
 	if !strings.Contains(got["config.yaml"], "formats: [html]") {
 		t.Fatal("missing example for fixed formats")
 	}
+	if !strings.Contains(got["config.yaml"], "- slug: /") || strings.Contains(got["config.yaml"], "path:") {
+		t.Fatal("expected a homepage with slug only")
+	}
 	var cv struct {
 		Basics                             map[string]string
 		Work, Education, Skills, Languages []map[string]any
@@ -219,5 +222,74 @@ func TestInitFailureOrder(t *testing.T) {
 	got := tree(t, dir)
 	if got["config.yaml"] == "" || got["resume.yaml"] == "" {
 		t.Fatal("missing source files after preview error")
+	}
+}
+
+func TestShared(t *testing.T) {
+	t.Chdir(t.TempDir())
+	home := t.TempDir()
+	w := Shared{Config: filepath.Join(home, "config.yaml"), Templates: filepath.Join(home, "themes"), Source: "cv/job.yaml", Output: "out", Stem: "job-modern"}
+	if err := os.Mkdir("out", 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile("out/job-modern.html", []byte("keep"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := w.Init(func() (bool, error) { return true, nil }, func() (map[string][]byte, error) {
+		return map[string][]byte{"job-modern.html": []byte("new"), "job-modern.pdf": []byte("pdf")}, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	global, local := tree(t, home), tree(t, ".")
+	if len(global) != 3 || strings.Contains(global["config.yaml"], "publications") || !strings.Contains(global["config.yaml"], "formats: [html, pdf]") || local["cv/job.yaml"] != string(exampleCV) || local["out/job-modern.html"] != "keep" || local["out/job-modern.pdf"] != "pdf" {
+		t.Fatal("incorrect shared layout")
+	}
+	if err := os.Remove("out/job-modern.pdf"); err != nil {
+		t.Fatal(err)
+	}
+	delete(local, "out/job-modern.pdf")
+	if _, err := w.Init(nil, unexpectedPreview); err != nil || !reflect.DeepEqual(local, tree(t, ".")) || !reflect.DeepEqual(global, tree(t, home)) {
+		t.Fatal("changed on repeat", err)
+	}
+}
+
+func TestSharedPreflight(t *testing.T) {
+	for _, name := range []string{"absolute", "parent", "link", "output", "templates", "config", "source", "local", "overlap"} {
+		t.Run(name, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			home := t.TempDir()
+			w := Shared{Config: filepath.Join(home, "config.yaml"), Templates: filepath.Join(home, "templates"), Source: "cv/job.yaml", Output: "out", Stem: "job-modern"}
+			var err error
+			switch name {
+			case "absolute":
+				w.Source = filepath.Join(home, "job.yaml")
+			case "parent":
+				w.Source = "../job.yaml"
+			case "link":
+				if err = os.Symlink(home, "cv"); err != nil {
+					t.Skip(err)
+				}
+			case "output":
+				err = os.MkdirAll("out/job-modern.pdf", 0700)
+			case "templates":
+				err = os.WriteFile(w.Templates, nil, 0600)
+			case "config":
+				err = os.Mkdir(w.Config, 0700)
+			case "source":
+				err = os.WriteFile("cv", nil, 0600)
+			case "overlap":
+				w.Output = w.Source
+			case "local":
+				w.Source = "config.yaml"
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			local, global := tree(t, "."), tree(t, home)
+			if _, err := w.Init(func() (bool, error) { t.Fatal("setup before preflight"); return false, nil }, preview); err == nil || !reflect.DeepEqual(local, tree(t, ".")) || !reflect.DeepEqual(global, tree(t, home)) {
+				t.Fatal("unsafe init", err)
+			}
+		})
 	}
 }

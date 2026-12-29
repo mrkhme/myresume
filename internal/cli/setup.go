@@ -9,7 +9,7 @@ func setupCommand(f *feedback) *cobra.Command {
 	return &cobra.Command{
 		Use:   "setup",
 		Short: "Install or verify the pinned Chromium PDF renderer",
-		Long:  "Install Chromium for this user or verify an existing installation. Run myresume build afterwards to generate a PDF, or use myresume init <directory> --setup for a new workspace.",
+		Long:  "Install Chromium for this user or verify an existing installation. Run myresume build afterwards to generate a PDF, or use myresume init [directory] --setup for a new workspace.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if err := chromium.Setup(cmd.Context()); err != nil {

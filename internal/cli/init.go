@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -17,13 +18,13 @@ import (
 func initCommand(f *feedback) *cobra.Command {
 	var setup bool
 	cmd := &cobra.Command{
-		Use:     "init <directory>",
+		Use:     "init [directory]",
 		Short:   "Create a CV workspace without replacing existing files",
-		Long:    "Create resume.yaml and config.yaml without replacing existing files. When both are new, preview John Doe in resume-modern.html and, if Chromium is installed, resume-modern.pdf. Run myresume build to refresh the preview.",
-		Example: "  myresume init ./my-cv\n  myresume init .\n  myresume init ./demo --setup",
+		Long:    "Without a directory, share settings and templates in ~/.myresume and create a CV here. Use init . or init <directory> for a standalone workspace. Preview a new CV as HTML and, when Chromium is available, PDF.",
+		Example: "  myresume init\n  myresume init ./my-cv\n  myresume init .\n  myresume init ./demo --setup",
 		Args: func(cmd *cobra.Command, args []string) error {
-			if len(args) != 1 || strings.TrimSpace(args[0]) == "" {
-				return fmt.Errorf("expected exactly one directory. Usage: %s", cmd.UseLine())
+			if len(args) > 1 || len(args) == 1 && strings.TrimSpace(args[0]) == "" {
+				return fmt.Errorf("expected at most one directory. Usage: %s", cmd.UseLine())
 			}
 			return nil
 		},
@@ -38,17 +39,34 @@ func initCommand(f *feedback) *cobra.Command {
 				available = chromium.Available()
 				return available, nil
 			}
-			preview := func() (map[string][]byte, error) {
-				return initialPreview(cmd.Context(), args[0], available)
+			target := "."
+			if len(args) > 0 {
+				target = args[0]
 			}
-			result, err := workspace.Init(args[0], install, preview)
+			w := config.Defaults(target)
+			var result workspace.Result
+			preview := func() (map[string][]byte, error) { return initialPreview(cmd.Context(), w, available) }
+			var err error
+			if len(args) > 0 {
+				result, err = workspace.Init(target, install, preview)
+			} else {
+				w, err = sharedWorkspace()
+				if err != nil {
+					return err
+				}
+				layout := workspace.Shared{
+					Config: w.ConfigFile, Source: w.RawResume, Templates: w.Templates.Directory,
+					Output: w.Output.Directory, Stem: config.Build{Template: w.Templates.Default}.Stem(w.Resume.Default),
+				}
+				result, err = layout.Init(install, preview)
+			}
 			if err != nil {
 				return err
 			}
-			if _, err := fmt.Fprintf(cmd.OutOrStdout(), "Workspace ready: %s\n", args[0]); err != nil {
+			if _, err := fmt.Fprintf(cmd.OutOrStdout(), "Workspace ready: %s\n", target); err != nil {
 				return err
 			}
-			f.showInit(args[0], result)
+			f.showInit(target, filepath.Clean(w.RawResume), result)
 			return nil
 		},
 	}
@@ -56,7 +74,31 @@ func initCommand(f *feedback) *cobra.Command {
 	return cmd
 }
 
-func (f *feedback) showInit(target string, result workspace.Result) {
+func sharedWorkspace() (config.Workspace, error) {
+	if _, err := os.Lstat("config.yaml"); err == nil {
+		return config.Workspace{}, fmt.Errorf("local config.yaml exists. Use myresume init .")
+	} else if !os.IsNotExist(err) {
+		return config.Workspace{}, err
+	}
+	w, err := config.Load(".", "", nil)
+	if err != nil {
+		return config.Workspace{}, err
+	}
+	if w.ConfigFile == "" {
+		w.ConfigFile, err = config.GlobalFile()
+		if err != nil {
+			return config.Workspace{}, err
+		}
+		if os.Getenv("MYRESUME_TEMPLATES_DIRECTORY") == "" {
+			w.Templates.Directory = filepath.Join(filepath.Dir(w.ConfigFile), "templates")
+		}
+	}
+	// The example always uses the HTML template, independent of named builds.
+	w.Templates.Default = "modern"
+	return w, nil
+}
+
+func (f *feedback) showInit(target, source string, result workspace.Result) {
 	var created, kept []string
 	for _, name := range slices.Sorted(maps.Keys(result)) {
 		if result[name] {
@@ -73,11 +115,11 @@ func (f *feedback) showInit(target string, result workspace.Result) {
 	if len(kept) > 0 {
 		rows = append(rows, [2]string{"Kept", strings.Join(kept, ", ")})
 	}
-	if result["resume-modern.html"] || result["resume-modern.pdf"] {
+	if slices.ContainsFunc(created, func(path string) bool { return strings.HasSuffix(path, ".html") || strings.HasSuffix(path, ".pdf") }) {
 		title = "Your first CV is ready!"
 		rows = append(rows,
 			[2]string{"Work from", target},
-			[2]string{}, [2]string{"Edit", "resume.yaml"},
+			[2]string{}, [2]string{"Edit", source},
 			[2]string{"Rebuild", "myresume build"},
 			[2]string{"Live preview", "myresume serve --watch"},
 		)
@@ -87,8 +129,7 @@ func (f *feedback) showInit(target string, result workspace.Result) {
 	f.block(title, rows...)
 }
 
-func initialPreview(ctx context.Context, target string, available bool) (map[string][]byte, error) {
-	w := config.Defaults(target)
+func initialPreview(ctx context.Context, w config.Workspace, available bool) (map[string][]byte, error) {
 	doc, err := loadDocument(w.Resume.Default)
 	if err != nil {
 		return nil, err
