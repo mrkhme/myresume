@@ -2,7 +2,10 @@ package importer
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"github.com/mrkhme/myresume/internal/resume"
+	"os"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -41,5 +44,53 @@ func TestExclusiveImport(t *testing.T) {
 	}
 	if err := writeNew(filepath.Join(t.TempDir(), "missing", "out.yaml"), nil); err == nil {
 		t.Fatal("missing parent")
+	}
+}
+
+func TestLegacyProtection(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "test.DOC")
+	data := make([]byte, 512)
+	copy(data, []byte{0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1})
+	if err := os.WriteFile(path, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, mode := range []string{"failed", "cancel", "timeout", "symlink", "invalid", "missing"} {
+		t.Run(mode, func(t *testing.T) {
+			var tmp string
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			_, err := convertDOC(ctx, path, func(ctx context.Context, dir string) error {
+				tmp = dir
+				if _, ok := ctx.Deadline(); !ok {
+					t.Fatal("no deadline")
+				}
+				out := filepath.Join(dir, "cv.docx")
+				switch mode {
+				case "failed":
+					return errors.New("sensitive")
+				case "cancel":
+					cancel()
+				case "timeout":
+					return context.DeadlineExceeded
+				case "symlink":
+					if err := os.Symlink(path, out); err != nil {
+						t.Skip(err)
+					}
+				case "invalid":
+					return os.WriteFile(out, data, 0600)
+				}
+				return nil
+			})
+			if err != errDOC || tmp == "" {
+				t.Fatal(err)
+			}
+			if _, err := os.Stat(tmp); !os.IsNotExist(err) {
+				t.Fatal("temporary files remain")
+			}
+		})
+	}
+	t.Setenv("PATH", t.TempDir())
+	if _, err := readDOC(t.Context(), path); err != errDOC {
+		t.Fatal(err)
 	}
 }

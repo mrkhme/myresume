@@ -47,4 +47,10 @@ func TestImportCommand(t *testing.T) {
 	if code, out, diag := invoke("import", "input.docx", "-o", "quiet.yml", "-q"); code != 0 || out+diag != "" {
 		t.Fatal(out, diag)
 	}
+	if err := os.WriteFile("old.doc", []byte("private"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if code, out, diag := invoke("import", "old.doc", "-o", "old.yaml"); code == 0 || out != "" || strings.Contains(diag, "private") || !strings.Contains(diag, "DOCX") {
+		t.Fatal(out, diag)
+	}
 }

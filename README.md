@@ -198,6 +198,9 @@ Een DOCX mag maximaal 16 MiB groot zijn met maximaal 512 onderdelen en
 32 MiB uitgepakte inhoud. De lezer begrenst de XML-diepte op 128 en het
 aantal elementen op 200.000. Hij volgt geen externe relaties.
 
+Voor [oudere Word-bestanden](docs/IMPORT.md) zijn extra lokale
+hulpmiddelen nodig.
+
 ## Een YAML-CV bewerken
 
 ```sh
