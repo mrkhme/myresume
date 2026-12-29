@@ -55,6 +55,34 @@ Het script activeert geen automatische RTK-hook. Je kunt de melding
 over `rtk init -g` negeren. Gebruik gewone Git- en Go-opdrachten voor
 volledige uitvoer.
 
+## Voorbeelden genereren
+
+Bouw de dev-binary in de repository. Kies daarna zelf de map voor de
+voorbeelden, bijvoorbeeld een lege map buiten de repository.
+
+```powershell
+go build -o bin/ ./cmd/myresume
+$voorbeelden = (Resolve-Path ./tools/generate-examples.ps1).Path
+Set-Location -LiteralPath 'D:\Temp'
+& $voorbeelden
+```
+
+Onder `./myresume-examples/` vind je twee zelfstandige werkmappen met
+`resume.yaml`, `config.yaml` en benoemde builds. In `builtin` staan de
+resultaten van de zes ingebouwde templates. In `full-config/templates`
+staan elf bewerkbare varianten, inclusief de CSS van de HTML-templates.
+De uitvoer staat naast het CV. Het script gebruikt je bestaande Chromium.
+Ontbreekt die, dan krijg je de overige formaten en exitcode 1.
+
+Voer `& $voorbeelden` opnieuw uit om de uitvoer te vernieuwen met je eigen
+aanpassingen. Behoud de lokale paden en de buildnamen `rm027-builtin-ascii`
+en `rm027-local-html` waaraan het script de mappen herkent.
+
+**Met `& $voorbeelden -Force` verwijder je beide voorbeeldmappen inclusief
+eigen bestanden en wijzigingen** en maak je ze opnieuw aan. Onbekende
+werkmappen en links worden geweigerd. Test dit vanuit de repository met
+`./tools/test-generate-examples.ps1` in een tijdelijk profiel zonder Chromium.
+
 ## Go en tests
 
 Gebruik Go 1.27 met de laatste patch. Bouw vanuit de repository en open

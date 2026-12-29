@@ -184,11 +184,12 @@ met de URL een online gepubliceerd CV kan lezen.
 
 ### Ontwikkeling, tests en releases
 
-- [ ] **RM-027** Een PowerShell-script maken dat in één keer de meest gangbare
-      configuraties van `myresume` test. Laat het script via de CLI meerdere
-      werkmappen met fictieve CV's aanmaken en per configuratie HTML en PDF
-      genereren. Geef één overzicht met de testresultaten en links naar de
-      bestanden om de uitvoer te bekijken en te vergelijken.
+- [x] **RM-027** Met `tools/generate-examples.ps1` vanuit de huidige map
+      zelfstandige voorbeelden genereren via de bestaande CLI. Gebruik het
+      voorbeeld-CV, alle ingebouwde templates, lokale templatevarianten met
+      bijbehorende CSS en benoemde builds voor alle ondersteunde formaten.
+      Behoud eigen aanpassingen aan bron, configuratie en templates. Laat
+      `-Force` alleen de gegenereerde voorbeeldmappen opnieuw aanmaken.
 - [x] **RM-028** Aparte Go-module, lokale Git-repository en VS Code-taken inrichten.
 - [x] **RM-029** Nederlandstalige Conventional Commits voor VS Code Copilot configureren
       en een eerste Release Please-configuratie voor SemVer opstellen.
