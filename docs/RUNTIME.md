@@ -41,6 +41,14 @@ De herbouw met de nieuwe buildconfiguratie stopte tijdens setup wegens
 onvoldoende schijfruimte op de Docker-host. Herhaal de volledige proef
 op een geschikte host vóór vrijgave.
 
+Een tweede proef gebruikte een alleen-lezen bind-mount en de actuele
+Linux-binary als aparte alleen-lezen koppeling in het bestaande image.
+Er was nog 525 MB vrij op de Docker-host. De offline client en curl op
+de host bevestigden beide de HTML, de 404 en de 503. De bestandscontroles
+slaagden. `unshare -Ur true` als UID 10001 gaf `Operation not permitted`.
+De proef controleert ook bij een mislukte eerste PDF de hostroutes en
+eindigt dan met een fout. Een volledige nieuwe imagebuild blijft nodig.
+
 ## Een eigen werkmap gebruiken
 
 Voer dit uit vanuit een [werkmap met publicaties](SERVE.md). Controleer eerst
@@ -87,16 +95,24 @@ de beoordeling opnieuw plaatsvinden.
 
 Voor [Chrome Headless Shell 159.0.8154.112 voor linux64](https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux64/chrome-headless-shell-linux64.zip)
 met ZIP-SHA-256 `698e182d4e1144476a76e1453057a7cd8b4a5532270ff8813942df620b02a802`
-ontbreekt een goedgekeurd distributiebesluit. Het bestand `ABOUT` in de
-installatie verwijst naar de Google Chrome-voorwaarden. Het archief bevat
-ook `LICENSE.headless_shell`. Laat de beheerder de voorwaarden voor het
-volledige archief en de vereiste vermeldingen vastleggen. Test de controle
+is de uitkomst **herdistributie niet aangetoond, publicatie geblokkeerd**.
+Het meegeleverde `ABOUT` verwijst naar de Chrome-voorwaarden. De
+[aanvullende Chrome-voorwaarden](https://www.google.com/chrome/terms/)
+onderscheiden uitvoerbare code en opensourcebroncode. De
+[Google-voorwaarden](https://policies.google.com/terms?hl=nl&gl=nl)
+beperken distributie en erkennen voorrang van toepasselijke opensourcelicenties.
+`LICENSE.headless_shell` noemt onder meer voorwaarden voor verspreiding van
+Chromium in binaire vorm. Daaruit blijkt onvoldoende dat het volledige
+Google-archief in een publiek containerimage mag worden verspreid.
+Voor vrijgave moet een beheerder de grondslag voor het volledige archief
+en de vereiste vermeldingen vastleggen en goedkeuren. Test de controle
 lokaal met `bash .github/scripts/test-runtime-release.sh`.
 
 De publicatiejob test de releasebuild vóór het inloggen bij GHCR. De
 jobsamenvatting vermeldt `ghcr.io/<eigenaar>/<repository>:<versie>` en de
-digest. Na de push haalt de job het image op via de digest, vergelijkt de
-image-ID met die uit de proef en herhaalt de proef. Controleer die uitkomst
+digest. Na de push haalt `verify-pull` de releasetag op een schone runner
+op met leesrechten. De job vergelijkt de digest en de image-ID met de
+gepubliceerde en geteste versie en herhaalt de proef op digest. Controleer die uitkomst
 voordat je de versie gebruikt. Voor herstel
 gebruik je in het startcommando een eerder geteste verwijzing in de vorm
 `ghcr.io/<eigenaar>/<repository>@sha256:<digest>`.

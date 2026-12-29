@@ -8,6 +8,6 @@
 
 ## 2. Distributie
 
-- [ ] 2.1 Leg de beoordeling van herdistributie voor de exacte browserbuild vast met bron, versie en controlesom. Test dat ontbrekend of afwijkend bewijs publicatie verhindert.
+- [x] 2.1 Leg de beoordeling van herdistributie voor de exacte browserbuild vast met bron, versie en controlesom. Test dat ontbrekend of afwijkend bewijs publicatie verhindert.
 - [x] 2.2 Koppel GHCR aan de releaseworkflow. Controleer met proefruns dat alleen een geteste releasetag met goedkeuring het geteste image mag publiceren en dat een mislukte proef publicatie blokkeert.
 - [ ] 2.3 Documenteer versie en digest. Controleer na vrijgave met een schone pull dat de digest overeenkomt en de offline proef opnieuw slaagt.

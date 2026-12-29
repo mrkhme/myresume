@@ -54,6 +54,9 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      image_id: ${{ steps.push.outputs.image_id }}
+      digest: ${{ steps.push.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -66,7 +69,8 @@ jobs:
           bash .github/scripts/test-runtime.sh "$image"
           echo "IMAGE_ID=$(docker image inspect -f '{{.Id}}' "$image")" >> "$GITHUB_ENV"
           echo "IMAGE=$image" >> "$GITHUB_ENV"
-      - name: Push and verify by digest
+      - name: Push the tested image
+        id: push
         env:
           GH_TOKEN: ${{ github.token }}
           BROWSER_APPROVAL: ${{ vars.RUNTIME_BROWSER_APPROVAL }}
@@ -78,8 +82,29 @@ jobs:
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$IMAGE"
           digest=$(docker inspect -f '{{index .RepoDigests 0}}' "$IMAGE")
-          echo "$IMAGE $digest" >> "$GITHUB_STEP_SUMMARY"
-          docker image rm "$IMAGE"
-          docker pull "$digest"
-          test "$(docker image inspect -f '{{.Id}}' "$digest")" = "$IMAGE_ID"
-          bash .github/scripts/test-runtime.sh "$digest"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "image_id=$IMAGE_ID" >> "$GITHUB_OUTPUT"
+
+  verify-pull:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify the release tag and digest on a clean runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+          IMAGE_ID: ${{ needs.publish.outputs.image_id }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$RELEASE_TAG"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull "$image"
+          test "$(docker image inspect -f '{{index .RepoDigests 0}}' "$image")" = "$DIGEST"
+          test "$(docker image inspect -f '{{.Id}}' "$DIGEST")" = "$IMAGE_ID"
+          bash .github/scripts/test-runtime.sh "$DIGEST"
+          echo "$image $DIGEST" >> "$GITHUB_STEP_SUMMARY"
