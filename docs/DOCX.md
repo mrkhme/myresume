@@ -111,10 +111,14 @@ tabelrijen, lokale kopieën en afwijzing van onveilige invoer.
 De [oorspronkelijke proef](../tools/docx/docx_test.go) blijft los uitvoerbaar
 met `go test ./tools/docx`.
 
-Op Windows/amd64 genereerde de dev-binary met beide ontwerpen een kort
-voorbeeld en een fictief CV met 80 banen. In de XML van beide lange
-documenten stond ook de laatste baan. In geen van de vier documenten
-bleven in de hoofdtekst veldmarkeringen achter.
+Op Windows/amd64 bouwde de dev-binary met beide ontwerpen fictieve CV's
+met één en met 80 banen. De XML bevatte de laatste functie, twee
+lijstitems per baan en geen resterende veldmarkeringen. De naamstijl
+lijnde links uit bij Modern en centreerde bij Classic. Bij beide had de
+sectiekop de instelling `keepNext` om bij de volgende alinea te blijven.
+In een lokale kopie van Modern voegden we de voorbeeldtabel rechtstreeks
+aan de XML toe. Beide builds behielden de koprij en gaven de twee
+vaardigheden met hun niveau in bronvolgorde weer.
 
 Op de gebruikte Windows-machine was Microsoft Word niet geïnstalleerd.
 De volgende handmatige controle staat open voor beide ontwerpen en de
