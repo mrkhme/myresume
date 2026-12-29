@@ -25,7 +25,7 @@ func TestMVP(t *testing.T) {
 	for _, key := range []string{"RESUME_DEFAULT", "OUTPUT_DIRECTORY", "OUTPUT_FORMATS", "TEMPLATES_DEFAULT", "TEMPLATES_DIRECTORY", "SERVER_CACHE"} {
 		t.Setenv("MYRESUME_"+key, "")
 	}
-	buildFile(t, "config.yaml", "builds: [{name: default, template: modern, formats: [html, pdf]}]\npublications:\n  - {path: /dev, resume: dev.yaml}\n  - {path: /public, resume: public.yaml, template: local}\n")
+	buildFile(t, "config.yaml", "builds: [{name: default, template: modern, formats: [html, pdf]}]\npublications:\n  - {slug: /dev, resume: dev.yaml}\n  - {slug: /public, resume: public.yaml, template: local}\n")
 	buildFile(t, "resume.yaml", "basics: {name: Private}")
 	buildFile(t, "templates/local/index.html", "<h1>{{.basics.name}}</h1>")
 	buildFile(t, "templates/local/print.html", "<title>Paper {{.basics.name}}</title><p>{{.basics.name}}</p>")

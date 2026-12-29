@@ -31,6 +31,6 @@ server:
 # Update this route when changing the published CV or template.
 # Replace the entire list with publications: [] to disable all routes.
 publications:
-  - path: /
+  - slug: /
     resume: resume.yaml
     template: modern

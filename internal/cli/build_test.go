@@ -231,7 +231,7 @@ func TestMarkdownBuildFailuresPreserveOutput(t *testing.T) {
 func TestMarkdownTemplateIsBuildOnly(t *testing.T) {
 	buildFixture(t)
 	buildFile(t, "resume.yaml", "basics: {name: Alex}")
-	buildFile(t, "config.yaml", "templates: {default: modern-md}\nbuilds: [{name: text, template: modern-md, formats: [md]}]\npublications: [{path: /cv, resume: resume.yaml}]")
+	buildFile(t, "config.yaml", "templates: {default: modern-md}\nbuilds: [{name: text, template: modern-md, formats: [md]}]\npublications: [{slug: /cv, resume: resume.yaml}]")
 	for _, args := range [][]string{{"site", "--output", "web"}, {"serve", "--port", occupiedPort(t)}} {
 		if code, _, diag := invoke(args...); code == 0 || !strings.Contains(diag, "modern-md") {
 			t.Fatal(args, code, diag)

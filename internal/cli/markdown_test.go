@@ -27,7 +27,7 @@ func TestRejectMarkdownCV(t *testing.T) {
 	buildFile(t, "resume.yaml", "basics: {name: Example}")
 	buildFile(t, "resumes/cv.md", "**private**")
 	buildFile(t, "cv-modern.html", "previous")
-	buildFile(t, "config.yaml", "builds: [{name: default, template: modern, formats: [html]}]\nserver: {host: 127.0.0.1}\npublications: [{path: /dev, resume: resumes/cv.md}]")
+	buildFile(t, "config.yaml", "builds: [{name: default, template: modern, formats: [html]}]\nserver: {host: 127.0.0.1}\npublications: [{slug: /dev, resume: resumes/cv.md}]")
 	for _, args := range [][]string{
 		{"validate", "resumes/cv.md"},
 		{"validate", "--all"},

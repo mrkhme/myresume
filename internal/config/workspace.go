@@ -222,8 +222,18 @@ func (w *Workspace) decodePublications(value any) error {
 		if !ok {
 			return fmt.Errorf("%s: expected a mapping", prefix)
 		}
+		route := "slug"
+		_, slug := fields["slug"]
+		if _, legacy := fields["path"]; legacy {
+			if slug {
+				return fmt.Errorf("%s: cannot combine slug and path", prefix)
+			}
+			route = "path"
+		} else if !slug {
+			return fmt.Errorf("%s.slug: required", prefix)
+		}
 		var p Publication
-		dest := map[string]*string{"path": &p.Path, "resume": &p.Resume, "template": &p.Template}
+		dest := map[string]any{route: &p.Path, "resume": &p.Resume, "template": &p.Template}
 		for key, val := range fields {
 			if key == "expires" {
 				date, _ := val.(string)
@@ -234,15 +244,12 @@ func (w *Workspace) decodePublications(value any) error {
 				p.ExpiresAt = day.AddDate(0, 0, 1)
 				continue
 			}
-			if dest[key] == nil {
-				return fmt.Errorf("%s.%s: unknown field", prefix, key)
-			}
 			if err := assign(prefix+"."+key, dest[key], val); err != nil {
 				return err
 			}
 		}
 		if !strings.HasPrefix(p.Path, "/") {
-			return fmt.Errorf("%s.path: expected a route starting with /", prefix)
+			return fmt.Errorf("%s.%s: expected a route starting with /", prefix, route)
 		}
 		if p.Resume == "" {
 			return fmt.Errorf("%s.resume: required", prefix)

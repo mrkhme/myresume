@@ -77,7 +77,7 @@ func TestValidateAll(t *testing.T) {
 	if err := os.MkdirAll("cv/resumes/sub", 0700); err != nil {
 		t.Fatal(err)
 	}
-	write("cv/config.yaml", "builds: [{name: default, template: modern, formats: [html]}]\nresume:\n  default: personal.yml\npublications:\n  - path: /a\n    resume: resumes/one.yaml\n  - path: /b\n    resume: ../other.json")
+	write("cv/config.yaml", "builds: [{name: default, template: modern, formats: [html]}]\nresume:\n  default: personal.yml\npublications:\n  - slug: /a\n    resume: resumes/one.yaml\n  - slug: /b\n    resume: ../other.json")
 	for _, file := range []string{"cv/personal.yml", "cv/resumes/one.yaml", "cv/resumes/sub/two.JSON", "other.json"} {
 		write(file, "{}")
 	}

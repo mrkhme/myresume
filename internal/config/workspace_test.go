@@ -97,7 +97,7 @@ func TestDefaultPublication(t *testing.T) {
 func TestPublicationExpiry(t *testing.T) {
 	cleanEnv(t)
 	dir := t.TempDir()
-	writeConfig(t, dir, "builds: [{name: default, template: modern, formats: [html]}]\npublications: [{path: /, resume: a, expires: '2028-02-29'}, {path: /dev, resume: b}]")
+	writeConfig(t, dir, "builds: [{name: default, template: modern, formats: [html]}]\npublications: [{slug: /, resume: a, expires: '2028-02-29'}, {slug: /dev, resume: b}]")
 	w, err := Load(dir, "", nil)
 	if err != nil {
 		t.Fatal(err)
@@ -125,12 +125,17 @@ func TestInvalidConfig(t *testing.T) {
 		{"server: {cache: 'false'}", "server.cache"}, {"server: {cache: null}", "server.cache"},
 		{"resume: {default: 1}", "resume.default"}, {"templates: {default: ''}", "templates.default"},
 		{"output: {formats: []}", "output.formats"}, {"output: {formats: [pdf, docx]}", "output.formats"},
-		{"publications: {}", "publications"}, {"publications: [{path: /}]", "publications[0].resume"},
-		{"publications: [{resume: data.yaml}]", "publications[0].path"},
-		{"publications: [{path: /, resume: a, foo: 2}]", "publications[0].foo"},
-		{"publications: [{path: /, resume: a, expires: ''}]", "publications[0].expires"},
-		{"publications: [{path: /, resume: a, expires: '2027-02-29'}]", "publications[0].expires"},
-		{"publications: [{path: /, resume: a, expires: 2027-02-28T00:00:00Z}]", "publications[0].expires"},
+		{"publications: {}", "publications"}, {"publications: [{slug: /}]", "publications[0].resume"},
+		{"publications: [{resume: data.yaml}]", "publications[0].slug: required"},
+		{"publications: [{slug: null, path: /, resume: a}]", "publications[0]: cannot combine slug and path"},
+		{"publications: [{slug: /, path: /, resume: a}]", "publications[0]: cannot combine slug and path"},
+		{"publications: [{slug: developer, resume: a}]", "publications[0].slug"},
+		{"publications: [{path: developer, resume: a}]", "publications[0].path"},
+		{"publications: [{slug: null, resume: a}]", "publications[0].slug"},
+		{"publications: [{slug: /, resume: a, foo: 2}]", "publications[0].foo"},
+		{"publications: [{slug: /, resume: a, expires: ''}]", "publications[0].expires"},
+		{"publications: [{slug: /, resume: a, expires: '2027-02-29'}]", "publications[0].expires"},
+		{"publications: [{slug: /, resume: a, expires: 2027-02-28T00:00:00Z}]", "publications[0].expires"},
 	} {
 		t.Run(tc.input, func(t *testing.T) {
 			path := writeConfig(t, dir, tc.input)
@@ -152,7 +157,7 @@ server:
 publications:
   - path: /
     resume: cv.yaml
-  - path: /developer
+  - slug: /developer
     resume: resumes/dev.yaml
     template: custom
 `
@@ -196,7 +201,7 @@ server:
   host: localhost
   port: 9000
 publications:
-  - path: /developer
+  - slug: /developer
     resume: resumes/dev.yaml
 `)
 	w, err := Load(cwd, "cv/config.yaml", nil)

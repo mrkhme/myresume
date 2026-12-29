@@ -255,7 +255,7 @@ func TestWatchDefaultPublication(t *testing.T) {
 		root, download, other int
 	}{
 		{"publications: []", 404, 404, 404},
-		{"publications: [{path: /other, resume: other.yaml}]", 404, 404, 200},
+		{"publications: [{slug: /other, resume: other.yaml}]", 404, 404, 200},
 		{"resume: {default: other.yaml}", 200, 503, 404},
 	} {
 		write(t, filepath.Join(dir, "config.yaml"), "builds: [{name: default, template: modern, formats: [html]}]\n"+step.data)
