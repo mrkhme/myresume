@@ -144,7 +144,7 @@ func (f *feedback) serveStatus(w config.Workspace, address string, watch, pdf bo
 	}
 	f.block("Your server is ready!", rows...)
 	if !watch {
-		f.tip("Run myresume serve --watch to reload changes automatically.")
+		f.tip(f.commandTip("Update served CVs when files change with ", "serve --watch"))
 	} else {
 		var tips []string
 		if len(w.Publications) < 2 {

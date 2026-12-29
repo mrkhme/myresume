@@ -1,8 +1,12 @@
 package cli
 
-import "syscall"
+import "golang.org/x/sys/windows"
 
-func isTerminal(fd uintptr) bool {
+func terminalMode(fd uintptr) (tty, ansi bool) {
 	var mode uint32
-	return syscall.GetConsoleMode(syscall.Handle(fd), &mode) == nil
+	if windows.GetConsoleMode(windows.Handle(fd), &mode) != nil {
+		return false, false
+	}
+	const required = windows.ENABLE_PROCESSED_OUTPUT | windows.ENABLE_VIRTUAL_TERMINAL_PROCESSING
+	return true, mode&required == required
 }

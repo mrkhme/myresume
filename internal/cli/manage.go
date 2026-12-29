@@ -23,7 +23,7 @@ func configuredWorkspace(cmd *cobra.Command) (config.Workspace, error) {
 	return config.Load(cwd, file, nil)
 }
 
-func listBuildsCommand() *cobra.Command {
+func listBuildsCommand(f *feedback) *cobra.Command {
 	return &cobra.Command{
 		Use:   "list",
 		Short: "List configured builds and output filenames without extensions",
@@ -38,9 +38,27 @@ func listBuildsCommand() *cobra.Command {
 			for _, b := range w.Builds {
 				fmt.Fprintf(out, "%s\t%s\t%s\t%s\n", b.Name, b.Template, strings.Join(b.Formats, ","), b.Stem(w.Resume.Default))
 			}
-			return out.Flush()
+			if err := out.Flush(); err != nil {
+				return err
+			}
+			f.tip(f.buildListTips(w.Builds)...)
+			return nil
 		},
 	}
+}
+
+func (f *feedback) buildListTips(builds []config.Build) []string {
+	if len(builds) == 0 {
+		return []string{
+			f.commandTip("Run ", "build add --help"),
+			f.commandTip("Explore templates with ", "template list"),
+		}
+	}
+	tips := []string{f.commandTip("Run all builds with ", "build")}
+	for _, b := range builds {
+		tips = append(tips, f.commandTip("Run ", "build --name %s", b.Name))
+	}
+	return tips
 }
 
 func addBuildCommand(f *feedback) *cobra.Command {
@@ -75,7 +93,10 @@ func addBuildCommand(f *feedback) *cobra.Command {
 			if err := w.AddBuild(b); err != nil {
 				return err
 			}
-			cmd.Println(f.symbol("✓")+"Added build:", b.Name)
+			if _, err := fmt.Fprintln(cmd.OutOrStdout(), f.symbol("✓")+"Added build:", b.Name); err != nil {
+				return err
+			}
+			f.tip(f.commandTip("Run ", "build --name %s", b.Name))
 			return nil
 		},
 	}

@@ -87,19 +87,27 @@ De CLI MUST bij `init`, `build` en `serve` compacte uitgelijnde Engelse blokken 
 - **THEN** toont de CLI `ander.yaml`, `modern` uit de werkmap en alleen HTML als resultaat, zonder installatietip
 
 ### Requirement: Server en downloadadres
-`serve` MUST na succesvol luisteren adres, configuratie, aantal publicaties, paden, templates, verloopstatus, cache, bewaking en PDF-status tonen. Bij beschikbare downloads MUST de status altijd uitleggen dat de gebruiker `/download` aan het publicatiepad toevoegt. De controle MUST zonder PDF-generatie werken.
+`serve` MUST na succesvol luisteren adres, configuratie, aantal publicaties, paden, templates, verloopstatus, cache, bewaking en PDF-status tonen. Bij beschikbare downloads MUST de status uitleggen dat de gebruiker `/download` aan het publicatiepad toevoegt. De CLI MUST alleen downloadadressen tonen voor actieve publicaties met ingeschakelde downloads en beschikbaar Chromium. De controle MUST zonder PDF-generatie werken.
 
 #### Scenario: Homepage en eigen pad
-- **WHEN** Chromium aanwezig is en `/` en `/developer` actief zijn
+- **WHEN** Chromium aanwezig is en `/` en `/developer` actief zijn met downloads ingeschakeld
 - **THEN** vermeldt de status generatie op aanvraag met `/download` en `/developer/download`, ook zonder tips
 
 #### Scenario: Geen renderer
-- **WHEN** een actieve publicatie zonder Chromium wordt aangeboden
+- **WHEN** een actieve publicatie met ingeschakelde downloads zonder Chromium wordt aangeboden
 - **THEN** meldt de CLI dat PDF ontbreekt en noemt `myresume setup` terwijl HTML beschikbaar blijft
 
 #### Scenario: Geen actieve publicaties
 - **WHEN** de lijst leeg is of alle publicaties verlopen zijn
 - **THEN** meldt de CLI dat geen publicaties actief zijn en belooft geen downloads
+
+#### Scenario: Gemengde instellingen
+- **WHEN** Chromium aanwezig is en van de actieve publicaties `/a` en `/b` alleen de tweede downloads toestaat
+- **THEN** toont de status alleen `/b/download` als downloadadres en meldt bij `/a` dat downloads uitstaan
+
+#### Scenario: Bewust uitgeschakeld
+- **WHEN** alle actieve publicaties downloads uitschakelen en Chromium ontbreekt
+- **THEN** meldt de status dat downloads uitstaan zonder installatieadvies
 
 ### Requirement: Veranderingen tijdens het serveren
 `serve --watch` MUST wijzigingen, toevoeging, verwijdering, verlies van PDF-cache, uitval en herstel gericht melden zonder identieke meldingen per controle te herhalen. Een gewijzigd luisteradres MUST een herstartadvies opleveren.
@@ -109,7 +117,7 @@ De CLI MUST bij `init`, `build` en `serve` compacte uitgelijnde Engelse blokken 
 - **THEN** meldt de server de fout en daarna eenmaal het herstel zonder andere publicaties als vernieuwd te melden
 
 ### Requirement: Afwisselende tips
-De CLI MUST alleen bij interactief succes maximaal één passende Engelse tip per opdracht tonen. Praktische hulp krijgt voorrang. Bij meerdere gelijkwaardige tips MUST de keuze kunnen wisselen zonder opgeslagen geschiedenis. Hulp, versie, fouten en stille uitvoer blijven vrij van tips.
+De CLI MUST alleen bij interactief succes maximaal één passende Engelse tip per opdracht tonen. Praktische hulp krijgt voorrang. Bij meerdere gelijkwaardige tips MUST de keuze kunnen wisselen zonder opgeslagen geschiedenis. Hulp, versie, fouten en stille uitvoer blijven vrij van tips. Vervolgopdrachten MUST de gekozen configuratie respecteren en mogen geen onveilige shellinvoer of afgeschermde gegevens bevatten.
 
 #### Scenario: Automatische uitvoer zonder PDF
 - **WHEN** een interactieve standaardbuild door ontbrekend Chromium alleen HTML schrijft
@@ -118,6 +126,28 @@ De CLI MUST alleen bij interactief succes maximaal één passende Engelse tip pe
 #### Scenario: Gevorderd gebruik
 - **WHEN** een interactieve standaardbuild met HTML en PDF slaagt
 - **THEN** kan de tip onder meer wijzen op `myresume template list` of `myresume site --output website`
+
+#### Scenario: Build toegevoegd
+- **WHEN** de gebruiker interactief de build `website` toevoegt met `-c cv/config.yaml`
+- **THEN** verwijst de tip naar `myresume build --name website -c cv/config.yaml`
+
+#### Scenario: Builds bekijken
+- **WHEN** `build list` interactief slaagt
+- **THEN** kan de tip wisselen tussen alle builds uitvoeren en een getoonde build met `--name` kiezen
+- **AND** bij een lege lijst wisselt de keuze tussen `myresume build add --help` en `myresume template list`
+
+#### Scenario: Templates proberen
+- **WHEN** `template list` interactief de HTML-template `modern` en Markdown-template `modern-md` toont
+- **THEN** kan de tip wisselen tussen `myresume build --template modern --format html` en `myresume build --template modern-md --format md`
+- **AND** blijft de tabel op stdout ongewijzigd en verschijnt de tip op stderr
+
+#### Scenario: Volledige werkmap gecontroleerd
+- **WHEN** `validate --all` interactief slaagt
+- **THEN** kan de tip wisselen tussen `myresume build` en `myresume doctor`
+
+#### Scenario: Ongeschikte argumenten
+- **WHEN** een naam of pad shellcode zou kunnen uitvoeren of afgeschermde gegevens zou onthullen
+- **THEN** geeft de CLI een algemene tip zonder die waarde
 
 ### Requirement: Witruimte in de terminal
 Wanneer stdout en stderr beide naar een terminal gaan, MUST de CLI bij zichtbare uitvoer precies één lege regel tussen opdracht en uitvoer en één vóór de volgende prompt tonen. Dit geldt ook voor hulp, versie en fouten. Actieblokken MUST één lege regel na de titel, tussen inhoudelijke groepen en vóór een eventuele tip tonen. Aansluitende scheidingen vallen samen. Bij `--quiet` of omleiding van een van beide kanalen MUST beide kanalen hun bestaande uitvoer behouden.
@@ -153,3 +183,20 @@ De CLI MUST bij geschikte interactieve uitvoer 🎉 voor de eerste voorbeeldbuil
 #### Scenario: Tip met en zonder symbolen
 - **WHEN** dezelfde interactieve opdracht een tip geeft in een geschikte terminal, met `--no-color` of met `TERM=dumb`
 - **THEN** begint de tip respectievelijk met `💡 Tip:`, `Tip:` en `Tip:` en blijft de witruimte in alle drie gevallen gelijk
+
+### Requirement: Volledige meldingen in kleur
+De CLI MUST in een geschikte interactieve kleurenterminal de volledige foutmelding rood en de volledige waarschuwing geel tonen, inclusief eventueel symbool, label en uitleg. De kleur MUST eindigen bij de melding. Bij omleiding van een van beide kanalen, `--quiet`, `--no-color`, een niet-lege `NO_COLOR`, `TERM=dumb` of onzekere kleurondersteuning MUST de CLI kleurcodes weglaten.
+
+#### Scenario: Fout bij onbekende opdracht
+- **WHEN** de gebruiker in een geschikte kleurenterminal een onbekende opdracht invoert
+- **THEN** is de hele foutmelding rood en heeft de aparte hulpregel de gewone terminalkleur
+- **AND** blijven uitvoerkanaal en exitcode gelijk
+
+#### Scenario: Diagnose
+- **WHEN** `doctor` in een geschikte kleurenterminal een waarde met `Warning:` of `Failed:` toont
+- **THEN** is de volledige waarde respectievelijk geel of rood en behouden de kolomnamen en overige waarden hun gewone kleur
+
+#### Scenario: Alleen kleur uitzetten
+- **WHEN** de gebruiker in dezelfde terminal `NO_COLOR=1` instelt
+- **THEN** blijven tekst, symbolen en witruimte gelijk en ontbreken kleurcodes
+- **AND** bij `--no-color` verdwijnen ook de symbolen

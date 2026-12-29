@@ -80,7 +80,7 @@ func TestInteractiveTips(t *testing.T) {
 		{true, true, "html", []string{"myresume template list", "myresume site --output website"}},
 		{false, false, "md", []string{"myresume template list", "--format md"}},
 	} {
-		tips := buildTips(tc.auto, tc.pdf, tc.kind)
+		tips := f.buildTips(tc.auto, tc.pdf, tc.kind, nil)
 		for _, want := range tc.want {
 			if len(tips) != len(tc.want) || !strings.Contains(strings.Join(tips, " "), want) {
 				t.Fatal(tips)
@@ -95,7 +95,7 @@ func TestInteractiveTips(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer file.Close()
-	if terminal(file) || diag.Len() != 0 {
+	if tty, ansi := terminal(file); tty || ansi || diag.Len() != 0 {
 		t.Fatal("tip in quiet mode or redirected output treated as terminal")
 	}
 }

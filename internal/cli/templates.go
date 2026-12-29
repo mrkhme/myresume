@@ -39,7 +39,11 @@ func templateCommand(f *feedback) *cobra.Command {
 			for _, t := range list {
 				fmt.Fprintf(out, "%s\t%s\t%s\t%s\n", t.Name, t.Type, t.Version, t.Source)
 			}
-			return out.Flush()
+			if err := out.Flush(); err != nil {
+				return err
+			}
+			f.tip(f.templateListTips(list)...)
+			return nil
 		},
 	})
 	var flat bool
@@ -63,11 +67,11 @@ func templateCommand(f *feedback) *cobra.Command {
 			}
 			_, err = fmt.Fprintln(cmd.OutOrStdout(), f.symbol("✓")+"Created template:", filepath.Join(dir, args[0]))
 			if err == nil {
-				tip := fmt.Sprintf("Try myresume build --template %q", args[0])
+				command := "build --template %s"
 				if kind == "docx" || from == "modern-docx" || from == "classic-docx" {
-					tip += " --format docx"
+					command += " --format docx"
 				}
-				f.tip(tip)
+				f.tip(f.commandTip("Try ", command, args[0]))
 			}
 			return err
 		},
@@ -78,4 +82,12 @@ func templateCommand(f *feedback) *cobra.Command {
 	create.Flags().BoolVar(&flat, "flat", false, "Inline components in index.html or index.md (no effect for docx)")
 	cmd.AddCommand(create)
 	return cmd
+}
+
+func (f *feedback) templateListTips(list []render.Info) []string {
+	var tips []string
+	for _, t := range list {
+		tips = append(tips, f.commandTip("Try ", "build --template %s --format %s", t.Name, t.Type))
+	}
+	return tips
 }

@@ -22,13 +22,7 @@ func validateCommand(f *feedback) *cobra.Command {
 		Long:  "Validate a YAML or JSON CV against embedded JSON Resume " + resume.SchemaVersion + ". Without a file, use resume.default from the optional config.yaml (default: resume.yaml). An explicit file bypasses workspace configuration. Use --all to check the full workspace.",
 		Args:  cobra.MaximumNArgs(1),
 		PostRun: func(cmd *cobra.Command, args []string) {
-			next := "myresume build"
-			if len(args) == 1 {
-				next += fmt.Sprintf(" -- %q", args[0])
-			} else if file, _ := cmd.Flags().GetString("config"); file != "" {
-				next += fmt.Sprintf(" -c %q", file)
-			}
-			f.tip("Build your CV with " + next)
+			f.tip(f.validateTips(all, args)...)
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var path string
@@ -68,6 +62,14 @@ func validateCommand(f *feedback) *cobra.Command {
 	}
 	cmd.Flags().BoolVar(&all, "all", false, "Check the default CV, publication sources and YAML/JSON files under resumes/")
 	return cmd
+}
+
+func (f *feedback) validateTips(all bool, args []string) []string {
+	tips := []string{f.sourceTip("Build your CV with ", "build", args)}
+	if all {
+		tips = append(tips, f.commandTip("Check your environment with ", "doctor"))
+	}
+	return tips
 }
 
 func validateWorkspace(cmd *cobra.Command, base string, w config.Workspace) error {

@@ -30,6 +30,9 @@ func doctorCommand(build BuildInfo) *cobra.Command {
 }
 
 func runDoctor(out io.Writer, file, version string, available bool) error {
+	failed := func(value string) string {
+		return diagnostic(out, red, "", "Failed: "+value)
+	}
 	cwd, err := os.Getwd()
 	if err != nil {
 		return err
@@ -42,7 +45,7 @@ func runDoctor(out io.Writer, file, version string, available bool) error {
 	settings := configLabel(w)
 	if err != nil {
 		file = cmp.Or(file, w.ConfigFile, "config.yaml")
-		settings = "Failed: " + file
+		settings = failed(file)
 		// Keep file errors, but parser diagnostics may include the original source line.
 		if _, ok := errors.AsType[*os.PathError](err); !ok {
 			err = fmt.Errorf("check configuration %s and MYRESUME environment settings", file)
@@ -52,7 +55,7 @@ func runDoctor(out io.Writer, file, version string, available bool) error {
 		results, planErr = planBuilds(w, w.Builds, available)
 		doc, err = loadDocument(w.Resume.Default)
 		if err != nil {
-			cv = "Failed: " + w.Resume.Default
+			cv = failed(w.Resume.Default)
 		} else {
 			cv = "Valid: " + w.Resume.Default
 			if planErr == nil {
@@ -69,11 +72,11 @@ func runDoctor(out io.Writer, file, version string, available bool) error {
 		const advice = "PDF unavailable. Run myresume setup"
 		browser = advice
 		if len(w.Builds) == 0 {
-			browser = "Warning: " + advice
+			browser = diagnostic(out, yellow, "⚠", "Warning: "+advice)
 		}
 		for _, b := range w.Builds {
 			if slices.Contains(b.Formats, "pdf") {
-				browser = "Failed: " + advice
+				browser = failed(advice)
 				if err == nil {
 					err = fmt.Errorf("build %q: %s", b.Name, advice)
 				}
@@ -90,7 +93,7 @@ func runDoctor(out io.Writer, file, version string, available bool) error {
 		if doc == nil {
 			template = "Skipped"
 		} else if r.err != nil {
-			template = "Failed: " + r.Template
+			template = failed(r.Template)
 		}
 		rows = append(rows, [2]string{"Template", template}, [2]string{"Formats", strings.Join(r.Formats, ", ")})
 		for _, f := range r.files {

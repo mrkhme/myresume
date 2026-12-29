@@ -23,7 +23,7 @@ func buildCommand(f *feedback) *cobra.Command {
 		Args:  cobra.MaximumNArgs(1),
 		RunE:  f.runBuild,
 	}
-	cmd.AddCommand(listBuildsCommand(), addBuildCommand(f))
+	cmd.AddCommand(listBuildsCommand(f), addBuildCommand(f))
 	cmd.Flags().String("format", "", "Comma-separated output formats (md, html, pdf, docx)")
 	cmd.Flags().String("template", "", "Template name")
 	cmd.Flags().String("name", "", "Run one configured build")
@@ -113,7 +113,7 @@ func (f *feedback) runBuild(cmd *cobra.Command, args []string) error {
 		f.reportBuild(cmd, w, r)
 	}
 	r := results[len(results)-1]
-	f.tip(buildTips(r.auto, slices.Contains(r.Formats, "pdf"), r.page.Type)...)
+	f.tip(f.buildTips(r.auto, slices.Contains(r.Formats, "pdf"), r.page.Type, args)...)
 	return nil
 }
 
@@ -162,18 +162,18 @@ func (f *feedback) reportBuild(cmd *cobra.Command, w config.Workspace, r buildRe
 
 }
 
-func buildTips(auto, pdf bool, kind string) []string {
+func (f *feedback) buildTips(auto, pdf bool, kind string, args []string) []string {
 	if auto && !pdf {
-		return []string{"Run myresume setup to enable PDF output."}
+		return []string{f.commandTip("Enable PDF output with ", "setup")}
 	}
-	tips := []string{"Explore templates with myresume template list."}
+	tips := []string{f.commandTip("Explore templates with ", "template list")}
 	if kind == "docx" {
-		return append(tips, "Copy a Word template with myresume template init custom --from modern-docx.")
+		return append(tips, f.commandTip("Copy a Word template with ", "template init custom --from modern-docx"))
 	}
 	if kind == "md" {
 		return append(tips, "Export Markdown with --format md.")
 	}
-	return append(tips, "Export a static site with myresume site --output website.")
+	return append(tips, f.sourceTip("Export a static site with ", "site --output website", args))
 }
 
 func checkOutput(target string, inputs ...string) error {

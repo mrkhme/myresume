@@ -19,6 +19,8 @@ type feedback struct {
 	out            io.Writer
 	level          slog.Level
 	interactive    bool
+	ansi           bool
+	configFile     string
 	quiet, noColor bool
 
 	mu    sync.Mutex
@@ -78,9 +80,32 @@ func (f *feedback) symbol(s string) string {
 	return ""
 }
 
-func terminal(w io.Writer) bool {
+func terminal(w io.Writer) (tty, ansi bool) {
 	file, ok := w.(*os.File)
-	return ok && isTerminal(file.Fd())
+	if !ok {
+		return false, false
+	}
+	return terminalMode(file.Fd())
+}
+
+const (
+	red    = "\x1b[31m"
+	yellow = "\x1b[33m"
+)
+
+func diagnostic(out io.Writer, color, symbol, message string) string {
+	message = server.Redact(message)
+	w, ok := out.(terminalWriter)
+	if !ok || w.quiet || w.noColor || os.Getenv("TERM") == "dumb" {
+		return message
+	}
+	if symbol != "" {
+		message = w.symbol(symbol) + message
+	}
+	if w.ansi && os.Getenv("NO_COLOR") == "" {
+		return color + message + "\x1b[0m"
+	}
+	return message
 }
 
 func configLabel(w config.Workspace) string {
@@ -110,9 +135,6 @@ func writeBlock(out io.Writer, title string, rows ...[2]string) {
 		if gap {
 			w.separate()
 			gap = false
-		}
-		if interactive && row[0] == "Chromium" && strings.HasPrefix(row[1], "Warning:") {
-			row[1] = w.symbol("⚠") + row[1]
 		}
 		fmt.Fprintf(out, "  %-*s  %s\n", width, server.Redact(row[0]), server.Redact(row[1]))
 	}

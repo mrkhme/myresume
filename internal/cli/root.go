@@ -7,7 +7,6 @@ import (
 	"slices"
 
 	"github.com/mrkhme/myresume/internal/config"
-	"github.com/mrkhme/myresume/internal/server"
 	"github.com/spf13/cobra"
 )
 
@@ -16,7 +15,7 @@ func Run(args []string, stdout, stderr io.Writer, build BuildInfo) int {
 	return run(args, stdout, stderr, build, terminal)
 }
 
-func run(args []string, stdout, stderr io.Writer, build BuildInfo, isTTY func(io.Writer) bool) int {
+func run(args []string, stdout, stderr io.Writer, build BuildInfo, detect func(io.Writer) (tty, ansi bool)) int {
 	root := &cobra.Command{
 		Use:           "myresume",
 		Short:         "Manage and publish your CV",
@@ -27,9 +26,11 @@ func run(args []string, stdout, stderr io.Writer, build BuildInfo, isTTY func(io
 	}
 	root.CompletionOptions.DisableDefaultCmd = true
 	flags := root.PersistentFlags()
-	flags.StringP("config", "c", "", "Path to workspace configuration (default config.yaml)")
+	outTTY, outANSI := detect(stdout)
+	errTTY, errANSI := detect(stderr)
+	f := &feedback{interactive: outTTY && errTTY, ansi: outANSI && errANSI}
+	flags.StringVarP(&f.configFile, "config", "c", "", "Path to workspace configuration (config.yaml, then ~/.myresume/config.yaml)")
 	flags.BoolP("verbose", "v", false, "Show debug diagnostics on stderr")
-	f := &feedback{interactive: isTTY(stdout) && isTTY(stderr)}
 	flags.BoolVarP(&f.quiet, "quiet", "q", false, "Suppress diagnostics except errors")
 	flags.BoolVar(&f.noColor, "no-color", false, "Disable symbols and color, keeping terminal spacing")
 	if f.interactive {
@@ -57,10 +58,14 @@ func run(args []string, stdout, stderr io.Writer, build BuildInfo, isTTY func(io
 	if err := root.Execute(); err != nil {
 		// Cobra can reject an unknown command before parsing global flags.
 		if !parsed {
-			f.quiet = f.quiet || slices.Contains(args, "-q") || slices.Contains(args, "--quiet")
-			f.noColor = f.noColor || slices.Contains(args, "--no-color")
+			flags.ParseErrorsAllowlist.UnknownFlags = true
+			if flags.Parse(args) != nil {
+				f.quiet = f.quiet || slices.Contains(args, "-q") || slices.Contains(args, "--quiet")
+				f.noColor = f.noColor || slices.Contains(args, "--no-color")
+			}
 		}
-		fmt.Fprintf(stderr, "%sError: %s\nRun 'myresume --help' for usage.\n", f.symbol("✗"), server.Redact(err.Error()))
+		fmt.Fprintln(stderr, diagnostic(stderr, red, "✗", "Error: "+err.Error()))
+		fmt.Fprintln(stderr, "Run 'myresume --help' for usage.")
 		return 1
 	}
 	return 0

@@ -17,11 +17,11 @@ func unicodeTerminal(t *testing.T) {
 
 func runTerminal(stdout, stderr bool, args ...string) (int, string, string) {
 	var out, diag strings.Builder
-	code := run(args, &out, &diag, BuildInfo{"dev", "unknown", "unknown"}, func(w io.Writer) bool {
+	code := run(args, &out, &diag, BuildInfo{"dev", "unknown", "unknown"}, func(w io.Writer) (bool, bool) {
 		if w == &out {
-			return stdout
+			return stdout, false
 		}
-		return stderr
+		return stderr, false
 	})
 	return code, out.String(), diag.String()
 }
@@ -65,7 +65,7 @@ func TestTerminalFeedback(t *testing.T) {
 	show := func(args ...string) string {
 		t.Helper()
 		var screen strings.Builder
-		if code := run(args, &screen, &screen, BuildInfo{Version: "dev"}, func(io.Writer) bool { return true }); code != 0 {
+		if code := run(args, &screen, &screen, BuildInfo{Version: "dev"}, func(io.Writer) (bool, bool) { return true, false }); code != 0 {
 			t.Fatal(code, screen.String())
 		}
 		return screen.String()

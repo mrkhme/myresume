@@ -2,9 +2,23 @@
 
 package cli
 
-import "golang.org/x/sys/unix"
+import (
+	"os"
+	"strings"
 
-func isTerminal(fd uintptr) bool {
+	"golang.org/x/sys/unix"
+)
+
+func terminalMode(fd uintptr) (tty, ansi bool) {
 	_, err := unix.IoctlGetWinsize(int(fd), unix.TIOCGWINSZ)
-	return err == nil
+	if err != nil {
+		return false, false
+	}
+	term := os.Getenv("TERM")
+	family, _, _ := strings.Cut(term, "-")
+	switch family {
+	case "ansi", "xterm", "screen", "tmux", "linux", "rxvt", "alacritty", "foot", "wezterm":
+		return true, true
+	}
+	return true, strings.HasSuffix(term, "-256color")
 }
