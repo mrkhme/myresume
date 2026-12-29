@@ -177,6 +177,26 @@ bijvoorbeeld `myresume build --template modern-md --format md`.
 Na `validate --all` verwijst de tip naar `myresume build` of `myresume doctor`.
 Bij gevoelige waarden of onveilige shelltekens krijg je een algemene tip.
 
+## Een bestaand CV importeren
+
+Kies een nieuwe bestandsnaam. De import werkt lokaal zonder werkmap.
+
+```sh
+myresume import cv.docx -o nieuw.yaml
+myresume validate nieuw.yaml
+myresume edit nieuw.yaml
+```
+
+Bekijk de herkende velden en vergelijk functies en
+datums met de bron. Validatie controleert de structuur. Onduidelijke tekst
+staat in afzonderlijke `# REVIEW: `-regels. Deze kunnen persoonsgegevens
+bevatten en verdwijnen bij omzetting naar JSON. Loop ze na in de editor
+voordat je de YAML deelt. De import overschrijft geen bestanden.
+
+Een DOCX mag maximaal 16 MiB groot zijn met maximaal 512 onderdelen en
+32 MiB uitgepakte inhoud. De lezer begrenst de XML-diepte op 128 en het
+aantal elementen op 200.000. Hij volgt geen externe relaties.
+
 ## Een YAML-CV bewerken
 
 ```sh

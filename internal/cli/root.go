@@ -50,7 +50,7 @@ func run(args []string, stdout, stderr io.Writer, build BuildInfo, detect func(i
 		logger.Debug("Running command", "command", cmd.CommandPath())
 		return nil
 	}
-	root.AddCommand(buildCommand(f), doctorCommand(build), editCommand(), initCommand(f), serveCommand(f),
+	root.AddCommand(buildCommand(f), doctorCommand(build), editCommand(), importCommand(f), initCommand(f), serveCommand(f),
 		setupCommand(f), siteCommand(), templateCommand(f), validateCommand(f), versionCommand(build))
 	root.SetArgs(append([]string{}, args...))
 	root.SetOut(stdout)
