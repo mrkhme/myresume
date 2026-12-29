@@ -23,15 +23,22 @@ func Load(path string) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
+	if ext == ".json" {
+		return decode(path, data, readJSON)
+	}
+	return DecodeYAML(path, data)
+}
+
+// DecodeYAML uses path for diagnostics without reading the source on disk.
+func DecodeYAML(path string, data []byte) (map[string]any, error) {
+	return decode(path, data, readYAML)
+}
+
+func decode(path string, data []byte, read func([]byte) (any, error)) (map[string]any, error) {
 	if len(bytes.TrimSpace(data)) == 0 {
 		return nil, fmt.Errorf("%s: empty document", path)
 	}
-	var value any
-	if ext == ".json" {
-		value, err = readJSON(data)
-	} else {
-		value, err = readYAML(data)
-	}
+	value, err := read(data)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}

@@ -392,6 +392,16 @@ met de URL een online gepubliceerd CV kan lezen.
       overzicht van de CV's waarin je per publicatie de beschikbaarheid kunt
       in- of uitschakelen en een template kunt kiezen.
 
+- [ ] **RM-105** Beproef `myresume edit [bestand]` als lichte lokale editor
+      in dezelfde executable. Toon YAML met syntaxiskleuren naast een live
+      HTML-voorbeeld in een systeem-WebView. Houd de UI en Go-logica
+      gescheiden volgens MVC. Sla expliciet op en maak alleen via de PDF-knop
+      een PDF. Toets op alle vijf bouwdoelen of de CLI zonder grafische
+      omgeving blijft werken en streef naar maximaal 2 MiB extra per build.
+      Houd de editor los van het publicatiebeheer uit RM-093.
+      Inventariseer de overige functies van OpenResume en beoordeel per
+      functie de meerwaarde en haalbaarheid voor lokaal gebruik in myresume.
+
 - [ ] **RM-094** Onderzoeken of een externe Git-repository de ingebouwde templates als
       standaardbron kan vervangen. Behoud de voorrang van lokale templates
       en zorg dat geïnstalleerde templates offline bruikbaar blijven.

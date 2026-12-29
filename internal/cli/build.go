@@ -32,10 +32,10 @@ func buildCommand(f *feedback) *cobra.Command {
 	return cmd
 }
 
-func loadBuild(cmd *cobra.Command, args []string) (config.Workspace, map[string]any, error) {
+func sourceWorkspace(cmd *cobra.Command, args []string) (config.Workspace, error) {
 	cwd, err := os.Getwd()
 	if err != nil {
-		return config.Workspace{}, nil, err
+		return config.Workspace{}, err
 	}
 	file, _ := cmd.Flags().GetString("config")
 	overrides := map[string]string{}
@@ -44,11 +44,15 @@ func loadBuild(cmd *cobra.Command, args []string) (config.Workspace, map[string]
 	}
 	if len(args) == 1 {
 		if strings.TrimSpace(args[0]) == "" {
-			return config.Workspace{}, nil, errors.New("expected a file path")
+			return config.Workspace{}, errors.New("expected a file path")
 		}
 		overrides["resume.default"] = args[0]
 	}
-	w, err := config.Load(cwd, file, overrides)
+	return config.Load(cwd, file, overrides)
+}
+
+func loadBuild(cmd *cobra.Command, args []string) (config.Workspace, map[string]any, error) {
+	w, err := sourceWorkspace(cmd, args)
 	if err != nil {
 		return config.Workspace{}, nil, err
 	}

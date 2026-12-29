@@ -22,6 +22,29 @@ func TestExecutable(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
+	if runtime.GOOS == "linux" {
+		t.Run("CLI without desktop", func(t *testing.T) {
+			t.Setenv("DISPLAY", "")
+			t.Setenv("WAYLAND_DISPLAY", "")
+			t.Setenv("GDK_BACKEND", "x11")
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, "resume.yaml"), []byte("{}"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			for _, args := range [][]string{{"version"}, {"--help"}, {"validate"}, {"build", "--format", "html"}, {"edit"}} {
+				cmd := exec.Command(exe, args...)
+				cmd.Dir = dir
+				out, err := cmd.CombinedOutput()
+				if args[0] == "edit" {
+					if err == nil || !strings.Contains(string(out), "edit requires") {
+						t.Fatalf("expected a desktop error, got %v: %s", err, out)
+					}
+				} else if err != nil {
+					t.Fatalf("%v: %v: %s", args, err, out)
+				}
+			}
+		})
+	}
 	t.Run("offline validation", func(t *testing.T) {
 		server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 			t.Error("attempted to load external schema")

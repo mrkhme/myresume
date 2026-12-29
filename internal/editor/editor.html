@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' data:; img-src data:; font-src data:; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<title>myresume</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0; height:100vh; display:grid; grid-template-rows:auto 1fr auto; font:14px system-ui,sans-serif; color:#183444}
+header,footer {display:flex; align-items:center; gap:14px; padding:12px 18px}
+header {border-bottom:1px solid #d5dfe6}
+strong {font-size:18px; letter-spacing:-.6px}
+#file {overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#state {margin-right:auto; font-size:12px; color:#536874}
+button,input {font:inherit; padding:7px 14px; border:1px solid #b6c7d0; border-radius:6px; background:white; color:inherit}
+button {cursor:pointer; white-space:nowrap; font-weight:600}
+button:hover {background:#eef4f8}
+.primary {background:#006e65; color:white; border-color:#006e65}
+.primary:hover {background:#00574f}
+button:disabled {opacity:.6; cursor:default}
+main {display:grid; grid-template-columns:43% 57%; min-height:0}
+section {position:relative; background:#112532}
+textarea,pre {margin:0; position:absolute; inset:0; width:100%; height:100%; overflow:auto; border:0; resize:none; padding:20px; white-space:pre; font:14px/1.65 Consolas,monospace; font-variant-ligatures:none; tab-size:2}
+pre {color:#e0eaf0; scrollbar-width:none}
+pre::-webkit-scrollbar {display:none}
+textarea {background:transparent; color:transparent; caret-color:white}
+textarea:focus-visible {outline:2px solid #45b7ac; outline-offset:-2px}
+textarea::selection {background:#508cb988}
+.key {color:#75e3ce}
+.comment {color:#9db5c7}
+.marker {color:#ffca85}
+aside {min-width:0; padding:16px; background:#e5ebef}
+iframe {display:block; border:0; background:white; width:100%; height:100%; box-shadow:0 2px 7px #13293922}
+footer {border-top:1px solid #d5dfe6; padding-block:8px; font-size:13px; overflow-wrap:anywhere; max-height:22vh; overflow:auto}
+#status {color:#006e65}
+#status.invalid,#notice {color:#a82b22}
+dialog {border:0; border-radius:10px; color:inherit; padding:24px}
+dialog::backdrop {background:#10273a66}
+input {display:block; margin:12px 0; width:100%}
+@media (forced-colors:active) {pre {display:none} textarea {color:CanvasText; background:Canvas}}
+</style>
+<header>
+  <strong>myresume</strong><span id="file"></span><span id="state"></span>
+  <button id="pdf">Export PDF</button><button class="primary" id="save">Save</button>
+</header>
+<main>
+  <section><pre id="colors" aria-hidden="true"></pre><textarea id="source" aria-label="YAML" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" readonly></textarea></section>
+  <aside><iframe title="CV preview" sandbox="" referrerpolicy="no-referrer"></iframe></aside>
+</main>
+<footer role="status"><span id="status">Opening…</span><span id="notice"></span></footer>
+<dialog><form method="dialog">
+  <label>New PDF filename next to the YAML file<input id="target" required></label>
+  <button value="export" class="primary">Export</button> <button value="cancel" formnovalidate>Cancel</button>
+</form></dialog>
+<script>
+(() => {
+  const el = id => document.getElementById(id)
+  const source = el('source'), colors = el('colors'), frame = document.querySelector('iframe')
+  const dialog = document.querySelector('dialog'), status = el('status')
+  let timer, changed = false, saving = false, revision = 0
+  function post(action, name) {
+    const text = ['preview','save','pdf'].includes(action) ? source.value : undefined
+    const raw = '__SESSION__' + JSON.stringify({action, text, name, revision})
+    if (window.editorRequest) window.editorRequest(raw).then(reply => window.receive(JSON.parse(reply)))
+    else window.webkit.messageHandlers.editor.postMessage(raw)
+  }
+  function sync() {
+    colors.scrollTop = source.scrollTop
+    colors.scrollLeft = source.scrollLeft
+  }
+  function paint() {
+    // Highlight block keys, list markers and comments. Go parses the actual YAML.
+    const fragment = document.createDocumentFragment()
+    for (const line of source.value.split('\n')) {
+      const [,indent,dash,key,tail] = /^(\s*)(-\s+)?([^#:\s][^:]*:(?=\s|$))?(.*)$/.exec(line)
+      fragment.append(indent)
+      for (const [type,part] of [['marker',dash],['key',key],[tail.startsWith('#')?'comment':'',tail]]) {
+        if (!part) continue
+        const span = document.createElement('span')
+        span.className = type
+        span.textContent = part
+        fragment.append(span)
+      }
+      fragment.append('\n')
+    }
+    colors.replaceChildren(fragment)
+    sync()
+  }
+  source.onscroll = sync
+  source.oninput = () => {
+    revision++
+    if (!changed) post('dirty')
+    changed = true
+    el('state').textContent = 'Unsaved'
+    paint()
+    clearTimeout(timer)
+    timer = setTimeout(() => post('preview'), 250)
+  }
+  el('save').onclick = () => {
+    if (saving || source.readOnly) return
+    saving = true
+    changed = false
+    post('save')
+  }
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault()
+      if (!dialog.open) el('save').click()
+    }
+  })
+  el('pdf').onclick = () => {
+    dialog.returnValue = ''
+    dialog.showModal()
+    el('target').select()
+  }
+  dialog.onclose = () => {
+    if (dialog.returnValue === 'export') {
+      el('pdf').disabled = true
+      post('pdf', el('target').value)
+    }
+  }
+  window.receive = r => {
+    if (r.action === 'load') {
+      source.value = r.text || ''
+      source.readOnly = false
+      el('file').textContent = r.name
+      el('target').value = r.name.replace(/\.ya?ml$/i,'.pdf')
+      paint()
+      source.focus()
+      post('preview')
+    } else if (r.action === 'preview') {
+      if ((r.revision || 0) !== revision) return
+      status.classList.toggle('invalid', !!r.error)
+      status.textContent = r.error || 'Valid CV'
+      if (!r.error) frame.srcdoc = r.html || ''
+    } else if (r.action === 'save') {
+      saving = false
+      changed ||= !!r.error
+      el('state').textContent = changed ? 'Unsaved' : 'Saved'
+      el('notice').textContent = r.error || ''
+    } else if (r.action === 'pdf') {
+      el('pdf').disabled = false
+      el('notice').textContent = r.error || 'Created ' + r.name
+    }
+  }
+  post('load')
+})()
+</script>
+</html>

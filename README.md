@@ -177,6 +177,27 @@ bijvoorbeeld `myresume build --template modern-md --format md`.
 Na `validate --all` verwijst de tip naar `myresume build` of `myresume doctor`.
 Bij gevoelige waarden of onveilige shelltekens krijg je een algemene tip.
 
+## Een YAML-CV bewerken
+
+```sh
+myresume edit
+myresume edit resumes/dev.yaml --template modern
+```
+
+De experimentele editor opent het standaard-CV of het opgegeven YAML-bestand
+in een eigen venster. Links bewerk je de tekst, rechts zie je het HTML-voorbeeld.
+Bij een fout blijft het laatst geldige voorbeeld staan. **Save** of Ctrl+S
+(op macOS ook Cmd+S) bewaart de tekst, ook als die nog ongeldig is. Bij een
+externe wijziging weigert de editor het bestand te overschrijven.
+
+**Export PDF** maakt van de huidige geldige tekst een nieuw PDF-bestand naast
+het CV. Kies een vrije bestandsnaam. De YAML blijft ongewijzigd. Alleen voor
+PDF-export heb je de renderer van `myresume setup` nodig.
+
+Het venster vereist een desktop met WebView2 op Windows, WebKit op macOS
+of GTK 3 en WebKitGTK 4.1 (vanaf 2.40) op Linux. De overige opdrachten
+werken zonder grafische omgeving. De Linux-binary vereist glibc.
+
 ## Een CV controleren
 
 Vanuit de werkmap controleer je standaard `resume.yaml`.
