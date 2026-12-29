@@ -187,6 +187,7 @@ myresume validate nieuw.yaml
 myresume edit nieuw.yaml
 ```
 
+Hetzelfde werkt voor [PDF met een tekstlaag](docs/PDF-IMPORT.md).
 Bekijk de herkende velden en vergelijk functies en
 datums met de bron. Validatie controleert de structuur. Onduidelijke tekst
 staat in afzonderlijke `# REVIEW: `-regels. Deze kunnen persoonsgegevens

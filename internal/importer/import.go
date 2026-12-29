@@ -43,8 +43,10 @@ func Import(ctx context.Context, path, target string, opts Options) (int, error)
 	switch ext {
 	case ".docx":
 		blocks, err = readDOCX(path)
+	case ".pdf":
+		blocks, err = readPDF(ctx, path, false)
 	default:
-		return 0, errors.New("expected a .docx file")
+		return 0, errors.New("expected a .docx or .pdf file")
 	}
 	if err != nil {
 		return 0, err
