@@ -12,7 +12,7 @@ kunnen draaien zonder externe diensten.
 - Eén installatie kan met verschillende onafhankelijke werkmappen werken.
   Elke werkmap kan later aan een eigen Git-repository worden gekoppeld.
 - De gebruikersmap `~/.myresume/` bevat `bin/` voor de renderer, `cache/`
-  en gedeelde `templates/`. De persoonlijke werkmap bevat `config.yaml`,
+  en optioneel gedeelde `config.yaml` en `templates/`. Een zelfstandige werkmap bevat `config.yaml`,
   `resume.yaml` en `templates/`. De mappen `resumes/` en `assets/` zijn optioneel.
 
 - Go met Cobra voor de CLI en Viper voor de applicatieconfiguratie.
@@ -20,11 +20,13 @@ kunnen draaien zonder externe diensten.
   beheert Chromium voor PDF-export, zonder handmatige installatie van een
   browser, driver of pakketbeheerder. Alleen een expliciete installatieopdracht
   mag afhankelijkheden downloaden. Ook een HTTP-verzoek mag dit nooit starten.
-- De MVP gebruikt alleen een werkmapconfiguratie. Per instelling geldt
+- De CLI kiest één expliciete, lokale of gedeelde configuratie. Per instelling geldt
   de eerste opgegeven waarde in deze volgorde: expliciete CLI-vlag,
   omgevingsvariabele met prefix `MYRESUME_`, publicatie, werkmap en
   ingebouwde standaardwaarde. Overrides wijzigen geen bestanden.
 - Relatieve paden in `config.yaml` beginnen bij de map van dat bestand.
+  Bij automatisch gekozen gedeelde instellingen beginnen bronnen en uitvoer
+  in de huidige map.
   CLI-paden beginnen bij de huidige werkdirectory, CV-afbeeldingen bij
   de map van het CV en templatebestanden bij de templatemap. Absolute
   paden zijn ook toegestaan.
@@ -72,16 +74,16 @@ De server luistert
 op `127.0.0.1:8080` met caching aan. Zonder `publications` staat het
 standaard-CV op `/`. Met `publications: []` zijn alle routes uitgeschakeld.
 
-Voor publicatie volstaan `path` en `resume`. Een eigen `template` is optioneel.
+Voor publicatie volstaan `slug` en `resume`. Een eigen `template` is optioneel.
 Publicaties krijgen geen apart naamveld. De CLI selecteert CV's op bestand.
 
 ```yaml
 builds:
   - {name: default, template: modern, formats: [html]}
 publications:
-  - path: /
+  - slug: /
     resume: resumes/public.yaml
-  - path: /developer
+  - slug: /developer
     resume: resumes/developer.yaml
 ```
 
@@ -109,7 +111,7 @@ Volg bij het specificeren en implementeren de [afspraken voor agents](../AGENTS.
 
 | Onderdeel | Wat kan parallel? | Wat moet vooraf vaststaan? |
 |---|---|---|
-| HTML-build en Chromium-installatie | Twee agents kunnen de voorstellen en later de implementaties onafhankelijk uitwerken. | HTML werkt zonder Chromium. Alleen `setup` en `init <map> --setup` mogen Chromium downloaden. |
+| HTML-build en Chromium-installatie | Twee agents kunnen de voorstellen en later de implementaties onafhankelijk uitwerken. | HTML werkt zonder Chromium. Alleen `setup` en `init [map] --setup` mogen Chromium downloaden. |
 | HTML-build | Eén agent verzorgt de CLI en opslag, een andere de renderer en het template. | Spreek af welke CV-gegevens de renderer ontvangt en hoe die HTML en fouten teruggeeft. |
 | Templateoverzicht en PDF-export | De voorstellen kunnen tegelijk worden geschreven. | Deel de zoekvolgorde voor templates. Voor PDF zijn ook de printweergave en de locatie van Chromium nodig. |
 | CLI-vlaggen | Werk elke vlag uit met de opdracht die de waarde gebruikt. | Koppel `--template` aan templatekeuze, `--format` aan formaatkeuze en `--port` aan de server. |
@@ -119,8 +121,8 @@ Volg bij het specificeren en implementeren de [afspraken voor agents](../AGENTS.
 - [x] **RM-001** Met `myresume version` de geïnstalleerde versie van de CLI tonen.
 
 - [x] **RM-002** Met `myresume init <map>` een persoonlijke werkmap initialiseren.
-      Vereis precies één doelpad. Gebruik `myresume init .` voor de huidige
-      map. Toon bij een ontbrekend pad de gebruiksinstructie, stop met een
+      Geef een doelpad op voor lokale instellingen. Gebruik `myresume init .` voor de huidige
+      map. Toon bij een leeg of dubbel opgegeven pad de gebruiksinstructie, stop met een
       foutcode en maak geen bestanden of mappen aan.
 - [x] **RM-003** Laat `myresume init` voorlopig geen `resumes/`, `assets/` of bijbehorende
       submappen aanmaken. Laat bestaande mappen en bestanden ongemoeid.
@@ -220,7 +222,7 @@ met de URL een online gepubliceerd CV kan lezen.
       HTML en PDF zonder externe downloads. Controleer voor publicatie
       of herdistributie van de gekozen browserbuild is toegestaan.
       De [runtimebuild en testworkflow](RUNTIME.md) zijn voorbereid.
-      De containerproef, distributiebeoordeling en publicatie staan nog open.
+      De PDF-proef, toestemming voor herdistributie en publicatie staan nog open.
 
 ### Installatiebeheer na de MVP
 
@@ -231,10 +233,10 @@ met de URL een online gepubliceerd CV kan lezen.
 
 ### Werkmapbeheer na de MVP
 
-- [ ] **RM-043** Laat `myresume init` een standaardwerkmap in `~/.myresume/` aanmaken
-      met `config.yaml` en de standaardtemplate in `templates/`. Maak
-      `resume.yaml` aan in de huidige werkdirectory. Werk uit hoe dit
-      samengaat met `myresume init <map>` en bestaande lokale configuraties.
+- [x] **RM-043** Deel via `myresume init` de instellingen en templatemap in
+      `~/.myresume/`. Houd het CV en de uitvoer per map gescheiden. Laat
+      templates ingebouwd tot export en gebruik bij een lokale configuratie
+      `myresume init .`.
 - [ ] **RM-044** Een gekozen werkmap kunnen leegmaken, inclusief CV-bestanden, lokale
       templates en gegenereerde uitvoer. Laat vooraf zien welke bestanden
       verdwijnen en vraag om bevestiging. Verken een passende opdrachtnaam
@@ -242,6 +244,8 @@ met de URL een online gepubliceerd CV kan lezen.
 
 ### 2. Documenten en templates
 
+- [x] **RM-097** [Lokale lettertypen en achtergronden](TEMPLATES.md#lettertypen-en-achtergronden)
+      via CSS insluiten en meenemen in de statische site.
 - [ ] **RM-045** Een eenvoudige YAML-editor voor offline en online gebruik verkennen,
       bijvoorbeeld met een voorbeeldvenster naast de editor dat het CV
       na elke wijziging automatisch ververst.
@@ -250,7 +254,16 @@ met de URL een online gepubliceerd CV kan lezen.
       JSON Resume-schema en alle toegestane extra velden behoudt.
 - [ ] **RM-047** Onderzoeken hoe bestaande thema's van JSON Resume als templates
       in myresume kunnen worden gebruikt.
-- [ ] **RM-048** Met `myresume build` een CV als platte tekst (`.txt`) kunnen exporteren.
+- [x] **RM-048** Met de ingebouwde templates `unicode` en `ascii` een CV als
+      platte tekst (`.txt`) exporteren. Gebruik dezelfde uitgelijnde tabellen
+      en lijsten met respectievelijk Unicode- en ASCII-kaders. Behoud de
+      uitlijning ook bij export naar HTML, PDF en Markdown. Ondersteun
+      benoemde builds. Laat `serve` beide teksttemplates altijd als
+      `text/plain; charset=utf-8` aanbieden. Kies voor HTML een HTML-template.
+- [ ] **RM-104** Toon in de CLI een tabel met de ondersteunde uitvoerformaten
+      per template, bijvoorbeeld via `myresume template formats`. Vermeld bij
+      een ongeldige combinatie welke formaten de gekozen template ondersteunt.
+      Gebruik hiervoor dezelfde regels als bij de validatie van builds.
 - [ ] **RM-049** Word-documenten (`.docx`) naar Markdown (`.md`) kunnen omzetten,
       bijvoorbeeld met MarkItDown.
 - [ ] **RM-050** Word-documenten (`.docx`) naar PDF (`.pdf`) kunnen omzetten.
@@ -291,7 +304,9 @@ met de URL een online gepubliceerd CV kan lezen.
       met `build list` en `build add`. Behoud YAML-opmerkingen en bestaande
       instellingen. Vereist RM-099 en kan parallel met RM-096.
 - [ ] **RM-102** Later per benoemde build een eigen CV-bron kunnen kiezen.
-- [ ] **RM-059** Voeg live reload toe aan `myresume serve --watch`. Ververs de geopende
+- [x] **RM-098** Kies bij [serve](SERVE.md) tijdelijk een CV, template, slug,
+      host, downloadbeleid en PDF-cache. Open de browser met `--open`.
+- [x] **RM-059** Voeg live reload toe aan `myresume serve --watch`. Ververs de geopende
       pagina in de browser automatisch zodra de server een wijziging in het
       CV, de template of bijbehorende bestanden succesvol heeft verwerkt.
 - [x] **RM-060** Met [site](SITE.md) één CV als statische website exporteren, inclusief
@@ -320,9 +335,9 @@ met de URL een online gepubliceerd CV kan lezen.
 - [ ] **RM-070** Voor `myresume serve` een endpoint verkennen dat op basis van een
       GitHub-gebruikersnaam in de Gists van die gebruiker naar een CV in
       JSON of YAML zoekt en dit als HTML weergeeft, zoals bij jsonresume.org.
-- [ ] **RM-071** Automatisch een slug kunnen genereren voor de URL van een CV dat
-      via `myresume serve` wordt gepubliceerd.
-- [ ] **RM-072** Op de geserveerde HTML-pagina optioneel een knop ‘Download PDF’
+- [x] **RM-071** [Het publicatieveld `path` hernoemen naar `slug`](../openspec/changes/rename-publication-path-to-slug/proposal.md).
+      Behoud bestaande URL’s en blijf configuraties met `path` ondersteunen.
+- [x] **RM-072** Op de geserveerde HTML-pagina optioneel een knop ‘Download PDF’
       tonen die de bestaande `/download`-route van dat CV aanroept.
 - [ ] **RM-073** Publicatie via een subdomein van `is-a.dev` verkennen.
 - [ ] **RM-074** Integratie met Heroku en andere clouddiensten verkennen om CV's
@@ -357,10 +372,10 @@ met de URL een online gepubliceerd CV kan lezen.
 
 ## Langere termijn zonder geplande fase
 
-- [ ] **RM-089** In de terminal foutmeldingen in rood en waarschuwingen in oranje
+- [x] **RM-089** In de terminal foutmeldingen in rood en waarschuwingen in oranje
       of geel weergeven. Houd beide ook zonder kleur herkenbaar.
 
-- [ ] **RM-103** Geef na meer CLI-opdrachten een korte tip die past bij het
+- [x] **RM-103** Geef na meer CLI-opdrachten een korte tip die past bij het
       resultaat. Toon waar mogelijk een direct bruikbaar vervolgcommando,
       bijvoorbeeld `myresume build` na een geslaagde `myresume validate`.
 
@@ -383,12 +398,7 @@ met de URL een online gepubliceerd CV kan lezen.
 - [ ] **RM-095** Verkennen of bureaus meerdere persoonlijke werkmappen centraal kunnen
       beheren en publiceren. Dit idee valt buiten de MVP.
 
-## Ontwerpvragen voor de volgende verkenning
-
-1. **RM-097** Hoe kunnen templates naast de [lokale afbeeldingen en CSS](TEMPLATES.md) ook fonts insluiten?
-2. **RM-098** Welke extra configuratieopties heeft `myresume serve` nodig naast
-   `--config`, `--port` en `--watch`? Denk aan het tijdelijk kiezen van
-   een CV, publicatiepad en template zonder `config.yaml` te wijzigen.
+## Ontwerp
 
 Houd het ophalen van bestanden, inlezen van CV-data, renderen en publiceren
 van elkaar gescheiden. Begin met lokale bestanden en voeg Git en externe

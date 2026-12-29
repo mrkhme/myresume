@@ -2,8 +2,9 @@
 
 [![CI](https://github.com/mrkhme/myresume/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mrkhme/myresume/actions/workflows/ci.yml)
 
-Met myresume beheer je CV's in YAML of JSON. Controleer een CV, maak
-Markdown, HTML en PDF of publiceer meerdere versies tegelijk op een lokale server.
+Met myresume beheer je CV's in YAML of JSON. Controleer een CV en exporteer
+het als TXT, Markdown, HTML, PDF of DOCX. Je kunt ook meerdere versies
+tegelijk publiceren op een lokale server.
 
 ## Eerste installatie zonder Go
 
@@ -78,8 +79,15 @@ GOBIN="$HOME/.local/bin" go install github.com/mrkhme/myresume/cmd/myresume@main
 
 ## Een werkmap beginnen
 
-Kies één van deze opdrachten. Geef altijd een doelmap op. Gebruik een
-aparte persoonlijke map buiten de broncode van de applicatie.
+Start in een persoonlijke map buiten de broncode. Met `myresume init`
+deel je `~/.myresume/config.yaml` en `~/.myresume/templates/` met andere
+CV-mappen. Je CV en de uitvoer blijven standaard in de huidige map.
+Bij een nieuwe bron verschijnt een HTML-voorbeeld en met Chromium ook PDF.
+Gebruik voor `resume.default` bij initialisatie een pad binnen de huidige map.
+Templates blijven ingebouwd totdat je ze zelf kopieert.
+
+Geef een doelmap op voor een zelfstandige werkmap met eigen instellingen.
+Staat er al een lokale `config.yaml`, gebruik dan `myresume init .`.
 
 ```sh
 myresume init ./my-cv
@@ -130,8 +138,8 @@ De controle gebruikt dezelfde instellingen en omgevingsvariabelen als
 
 De controle werkt offline, schrijft niets en start geen browser of server.
 Hij test geen schrijfrechten en maakt geen proef-PDF. Zonder intacte
-Chromium-installatie kiest automatische uitvoer alleen HTML. Voer
-`myresume setup` uit om PDF in te schakelen. Alleen een expliciete
+Chromium-installatie leveren HTML- en Markdown-templates automatisch
+alleen HTML op. Voer `myresume setup` uit om PDF in te schakelen. Alleen een expliciete
 PDF-keuze maakt ontbrekend Chromium een fout. Bij een fout krijg je
 exitcode 1, een melding op stderr en `Skipped` bij afhankelijke controles.
 Het rapport blijft ook met `--quiet` op stdout staan.
@@ -140,9 +148,13 @@ Het rapport blijft ook met `--quiet` op stdout staan.
 
 Als stdout en stderr beide naar een terminal gaan, scheiden witregels de
 groepen. De tip staat dan apart. Windows Terminal en Unix-terminals met een
-UTF-8-locale krijgen ook symbolen. Met `--no-color` blijven de witregels
-staan en verdwijnen de symbolen. Bij `--quiet` of omleiding van één kanaal
-vervallen de extra witregels en symbolen.
+UTF-8-locale krijgen ook symbolen. In terminals met kleurondersteuning
+zijn fouten rood en waarschuwingen geel. De hulpregel na een fout en de
+kolomnamen van `doctor` houden de gewone terminalkleur.
+
+Met een niet-lege omgevingsvariabele `NO_COLOR` verdwijnen alleen de kleuren.
+Met `--no-color` of `TERM=dumb` verdwijnen ook de symbolen. Bij `--quiet`
+of omleiding van één kanaal vervallen bovendien de extra witregels.
 
 `init`, `build` en `serve` tonen hun overzicht op stderr. Zo kun je de
 gewone uitvoer op stdout apart verwerken. Met `--quiet` (`-q`) zie je
@@ -152,9 +164,18 @@ Controleer lokale paden voordat je een log deelt.
 
 Alleen als stdout en stderr beide naar een terminal gaan, kan na succes
 één tip verschijnen. Bijvoorbeeld na `validate`, `template init` of `setup`
-krijg je een passende buildopdracht. Bij automatische uitvoer zonder PDF
-krijgt installatieadvies voorrang. Gelijkwaardige tips kunnen wisselen.
+krijg je een passende buildopdracht. Als bij automatische uitvoer PDF
+wegvalt door ontbrekend Chromium, krijgt installatieadvies voorrang.
+Gelijkwaardige tips kunnen wisselen.
 Bij fouten, hulp, versie-informatie en `--quiet` verschijnen geen tips.
+
+Na `build add website --template modern --format html -c cv/config.yaml`
+staat op stderr de tip `Run myresume build --name website -c cv/config.yaml`.
+Na `build list` kun je een tip krijgen om één build of alle builds uit te
+voeren. Na `template list` past het formaat bij de getoonde template,
+bijvoorbeeld `myresume build --template modern-md --format md`.
+Na `validate --all` verwijst de tip naar `myresume build` of `myresume doctor`.
+Bij gevoelige waarden of onveilige shelltekens krijg je een algemene tip.
 
 ## Een CV controleren
 
@@ -176,7 +197,7 @@ eenmaal aan bod. Bij fouten zie je alle meldingen samen op stderr.
 Combineer `--all` niet met een bestandsargument.
 
 Zonder bestandsargument kiest `--config` (`-c`) de werkmapconfiguratie.
-Daarin wijst `resume.default` naar het CV, relatief aan het configuratiebestand.
+Daarin wijst `resume.default` naar het CV.
 Een expliciet bestandspad is relatief aan de huidige map en slaat de
 werkmapconfiguratie over.
 
@@ -217,7 +238,8 @@ vervang je die hele stam. Alle geselecteerde resultaten worden voorbereid
 voordat het eerste bestand wordt vervangen.
 
 Zonder configuratie of met `--template` of `--format` voer je één losse build
-uit. Laat je daarbij het formaat weg, dan krijg je HTML en bij een intacte
+uit. Laat je daarbij het formaat weg, dan krijg je bij een teksttemplate
+alleen TXT. HTML- en Markdown-templates leveren dan HTML en bij een intacte
 Chromium-installatie ook PDF. Combineer deze vlaggen niet met `--name`.
 De build van `init` legt de beschikbare formaten vast. Voeg na een latere
 installatie van Chromium zelf `pdf` toe aan `formats`.
@@ -241,6 +263,20 @@ in beide gevallen in `style.css`.
 Met `myresume site --output website` exporteer je één CV naar een nieuwe
 map met `index.html` en de lokale bestanden die het template via de
 hulpfuncties gebruikt. Zie [statische export](docs/SITE.md).
+
+### Platte tekst exporteren
+
+Met `unicode` krijg je `resume-unicode.txt` met kaders zoals ┌─┐.
+`ascii` gebruikt +, - en | voor de kaders. Beide bewaren je tekst in UTF-8
+en gebruiken maximaal 80 kolommen. Bekijk de uitvoer met een lettertype
+met vaste tekenbreedte. Alleen PDF vereist Chromium.
+
+```sh
+myresume build --template unicode
+myresume build --template ascii --format txt,html,pdf,md
+myresume build add retro --template ascii --format txt,md,html --filename cv
+myresume build --name retro
+```
 
 ### Markdown exporteren
 
@@ -266,7 +302,8 @@ myresume build --name tekst
 Met `--filename profiel` bij het toevoegen wordt dit `profiel.md`.
 Voor beide beheeropdrachten moet de configuratie al bestaan.
 Met een HTML-template
-zoals `modern` geeft `md` een fout. Gebruik voor `site` en `serve` HTML-templates.
+zoals `modern` geeft `md` een fout. Gebruik voor `site` een HTML-template.
+Voor `serve` kun je HTML- en teksttemplates kiezen.
 
 Gebruik je nog een `.md` als CV-bron? Bewaar het origineel, neem de YAML-kop
 zonder scheidingsregels over in `cv.yaml` en zet de tekst onder `summary`.
@@ -289,6 +326,13 @@ kun je de build `word` in de startconfiguratie activeren en
 `myresume build --name word` uitvoeren. Zie [Word-templates](docs/TEMPLATES.md#word-templates).
 
 ## Configuratie
+
+De CLI kiest één bestand. Eerst komt `--config` (`-c`), daarna
+`./config.yaml` en dan `~/.myresume/config.yaml`. Ontbreken beide
+automatisch gezochte bestanden, dan gelden de ingebouwde waarden.
+Een fout in het gekozen bestand stopt de opdracht. Instellingen worden
+niet samengevoegd. Voor `build list` en `build add` is een lokaal of
+expliciet gekozen bestand nodig.
 
 Met alleen `resume.yaml` werken `validate`, `build` en `serve`. Elk
 configuratiebestand vereist een niet-lege lijst `builds`. Verwijder bij een
@@ -321,7 +365,7 @@ server:
   port: 8080
   cache: true
 publications:
-  - path: /
+  - slug: /
     resume: resume.yaml
     template: modern
 ```
@@ -334,30 +378,59 @@ Vervang de hele lijst `publications` in de configuratie door het volgende blok.
 
 ```yaml
 publications:
-  - path: /developer
+  - slug: /developer
     resume: resumes/dev.yaml
     template: modern
-  - path: /public
+  - slug: /public
     resume: resumes/public.yaml
+    download: false
 ```
 
-Met bijvoorbeeld `expires: "2027-03-31"` naast `path` blijft de publicatie
+Vul bij `slug` het volledige URL-pad in, inclusief de eerste slash.
+Bestaande configuraties met `path` blijven werken. Je kunt de sleutel
+hernoemen naar `slug` zonder het adres te wijzigen. Gebruik per publicatie
+één van beide namen. Houd `path` aan zolang je ook oudere versies gebruikt.
+
+Met bijvoorbeeld `expires: "2027-03-31"` naast `slug` blijft de publicatie
 tot en met die dag beschikbaar in UTC. Daarna geven de pagina en de
 PDF-download beide een 404.
 
-Start `myresume serve` en open [het eerste CV](http://127.0.0.1:8080/developer)
-of [het tweede CV](http://127.0.0.1:8080/public). Voeg `/download` toe voor
-de PDF. De server leest wijzigingen na een herstart of tijdens het draaien
-met `myresume serve --watch`. Met `--port 9000` kies je tijdelijk een andere
-poort. Iedereen die de server kan bereiken kan de publicaties bekijken.
-Zie [servergedrag en caching](docs/SERVE.md).
+Start `myresume serve --open --watch`. Met `--open` opent de standaardbrowser
+eenmaal de actieve homepage of anders het eerste actieve CV in de lijst.
+In dit voorbeeld is dat [de ontwikkelaarsversie](http://127.0.0.1:8080/developer). Open ook
+[het tweede CV](http://127.0.0.1:8080/public). Wijzig je één CV, dan
+ververst met `--watch` alleen de bijbehorende HTML-pagina. Hiervoor moet
+JavaScript aanstaan. Beide opties werken ook los van elkaar.
+
+De browser gebruikt het luisteradres en de poort van de server. Bij
+`0.0.0.0` of `::` gebruikt hij het lokale adres `127.0.0.1` of `[::1]`.
+Zonder actieve pagina of als openen mislukt, blijft de server draaien.
+
+Bekijk tijdelijk één bestand zonder de configuratie te wijzigen.
+
+```sh
+myresume serve resumes/dev.yaml --host 127.0.0.1 --port 9000 --download=false --open
+```
+
+Dit maakt één nieuwe publicatie op `/` zonder einddatum. Iedereen die de
+server kan bereiken kan het CV bekijken. Lees meer over
+[tijdelijke instellingen en toegang](docs/SERVE.md).
 
 Na het starten zie je het luisteradres, de configuratie, het aantal
 publicaties en per pad de template en geldigheid. Ook zie je of de PDF-cache
-en bewaking aanstaan. Met Chromium maakt de server een PDF bij de eerste
-aanvraag. Voeg `/download` toe aan het publicatiepad. Voor `/` wordt dat
-`/download` en voor `/developer` wordt dat `/developer/download`. Zonder
-Chromium blijft HTML beschikbaar. UUID's worden in meldingen afgeschermd.
+en bewaking aanstaan. UUID's worden in meldingen afgeschermd.
+
+PDF-downloads staan standaard aan. Met Chromium verschijnt op HTML-pagina’s rechtsonder
+**Download PDF**. De server maakt de PDF pas bij de eerste aanvraag, voor
+`/developer` via `/developer/download` en voor de homepage via `/download`.
+Zonder Chromium blijven HTML en tekst beschikbaar en geeft de downloadroute 503.
+Herstart de server na `myresume setup` om de knop te zien.
+
+In het voorbeeld verbergt `download: false` de knop op `/public` en geeft
+`/public/download` een 404. Met `server.download` kies je de standaard voor
+alle publicaties. Een expliciete `download` per publicatie heeft voorrang.
+`MYRESUME_SERVER_DOWNLOAD` overschrijft beide instellingen. De vlag
+`--download` of `--download=false` heeft de hoogste voorrang.
 
 Met `--watch` meldt de server toevoegingen, wijzigingen, verwijderingen,
 gewiste PDF-cache, uitval en herstel zodra de situatie verandert.
@@ -368,10 +441,12 @@ De lezer kiest per instelling eerst een expliciete CLI-waarde, daarna
 een omgevingsvariabele zoals `MYRESUME_TEMPLATES_DEFAULT`, de publicatie,
 de werkmap en ten slotte de standaardwaarde. `MYRESUME_OUTPUT_FORMATS` vervalt.
 De template van een benoemde build staat vast. Relatieve bestandspaden in de YAML beginnen
-bij de configuratiemap. Relatieve CLI- en omgevingspaden beginnen bij de
+bij de configuratiemap. Bij automatisch gekozen gebruikersinstellingen geldt
+dat alleen voor templates. CV's, publicatiebronnen en uitvoer beginnen dan
+bij de huidige map. Relatieve CLI- en omgevingspaden beginnen bij de
 map waar je de opdracht start.
 
-`init` gebruikt altijd de vaste startstructuur en leest bestaande configuratie
+`init <map>` gebruikt de vaste startstructuur en leest bestaande configuratie
 niet in. Hulp en versie-informatie blijven ook bij ongeldige YAML beschikbaar.
 
 ## Gebruiken en bijwerken

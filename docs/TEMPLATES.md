@@ -14,6 +14,27 @@ Gebruik alleen vertrouwde templates. Ze hebben toegang tot het volledige CV en
 kunnen scripts en verwijzingen naar externe bronnen bevatten. Het ingebouwde
 template gebruikt inline CSS. De opdracht haalt geen externe bestanden op.
 
+## Platte tekst
+
+```sh
+myresume build --template unicode
+myresume build --template ascii --format txt,html,pdf,md
+```
+
+Met `unicode` krijg je kaders van lijnen zoals `┌─┐`. Met `ascii` bestaan de
+kaders uit `+`, `-` en `|`. Beide bewaren de CV-tekst in UTF-8. Gebruik een
+lettertype met vaste tekenbreedte en een venster van minstens 80 kolommen.
+Bij brede tekens en emoji kan de uitlijning per terminal verschillen.
+
+Zonder `--format` krijg je alleen het TXT-bestand. HTML toont dezelfde tekst
+in een `pre`-element, Markdown in een codeblok. Alleen PDF vereist Chromium.
+Een publicatie toont platte tekst, met de PDF op het aparte downloadadres
+als downloaden aanstaat. Voor `site` heb je een HTML-template nodig.
+
+De twee ingebouwde teksttemplates hebben geen bronbestand om met `--from`
+te kopiëren. Een lokale `unicode/index.html` heeft voorrang en ondersteunt
+dan alleen HTML en PDF.
+
 ## Een ingebouwde template aanpassen
 
 Maak met `--from` een zelfstandige kopie in `templates.directory`. De bron
@@ -26,6 +47,10 @@ myresume template init enkel --from modern --flat
 myresume template init tekst --from modern-md
 myresume template init beknopt --from modern-md --flat
 ```
+
+De CLI toont het volledige doelpad. Met de gedeelde startconfiguratie komt
+`ontwerp` in `~/.myresume/templates/ontwerp/`. Een eigen relatieve
+`templates.directory` begint naast het gekozen configuratiebestand.
 
 In `ontwerp/components/` kun je bijvoorbeeld `work.html` en `projects.html`
 apart bewerken. Gedeelde definities zoals `dates` staan in `shared.html`.
@@ -124,14 +149,42 @@ of het inlezen door de server in de pagina wordt opgenomen.
   template gebruikt dit voor `basics.image`, bijvoorbeeld `images/photo.png`.
 - `asset` leest een afbeelding relatief aan de templatemap. De ondersteunde
   rasterformaten zijn PNG, JPEG, GIF en WebP.
-- `style` leest een zelfstandig CSS-bestand relatief aan de templatemap.
-  Verwijzingen in CSS worden niet herschreven. Gebruik voor lokale fonts
-  bijvoorbeeld een data-URL in de CSS.
+- `style` leest een CSS-bestand binnen de templatemap en verwerkt lokale
+  `url(...)`-verwijzingen vanaf de map van dat CSS-bestand.
 
-Absolute lokale paden werken ook. De helpers halen geen netwerkbronnen op.
+Voor `image` en `asset` werken ook absolute lokale paden. De helpers halen geen netwerkbronnen op.
 Controleer vóór publicatie ook het CV en de gebruikte bestanden. Een lokaal
 afbeeldingspad kan naar een foto buiten de werkmap wijzen. Gebruik voor de
 stylesheet een vaste bestandsnaam uit het vertrouwde template.
+
+### Lettertypen en achtergronden
+
+Laad bijvoorbeeld `<link rel="stylesheet" href="{{style "css/style.css"}}">`
+in `index.html` en eventueel ook in `print.html`. Met deze CSS staan
+`fonts/` en `images/` naast `css/` in de templatemap.
+
+```css
+@font-face {
+  font-family: Inter;
+  src: url('../fonts/Inter.woff2') format('woff2');
+}
+body { font-family: Inter, sans-serif; }
+header { background-image: url("../images/header foto.png"); }
+@media print { header { print-color-adjust: exact; } }
+```
+
+Gebruik WOFF2, WOFF, TTF of OTF voor lettertypen en PNG, JPEG, GIF of WebP
+voor afbeeldingen. HTML, de server en de PDF-invoer sluiten deze bestanden
+in als data-URL’s. `myresume site` schrijft alleen gebruikte webbestanden
+naar `assets/`. Een verwijzing zoals `url(1.woff2)` in `assets/2.css`
+blijft werken als je de hele site verplaatst.
+
+Controleer bij de overstap bestaande stylesheets. Ontbrekende bestanden,
+ongeldige bestandstypen, absolute en externe URL’s en verwijzingen buiten
+de template geven nu een fout. Zet de bestanden binnen de template en
+vervang `@import` door samengevoegde CSS of aparte links via `style`.
+Bestaande data-URL’s en fragmenten zoals `url(#filter)` blijven intact.
+Inline CSS wordt niet verwerkt.
 
 ## Van Markdown-invoer naar YAML
 
@@ -154,7 +207,7 @@ builds:
 resume:
   default: cv.yaml
 publications:
-  - path: /cv
+  - slug: /cv
     resume: cv.yaml
     template: zakelijk
 ```
@@ -228,7 +281,7 @@ myresume build --template modern-docx --format docx
 Bewerk `templates/brief/index.docx` in Word. Een kopie met `--from`
 bevat het oorspronkelijke Word-bestand. Laat `--type` dan weg.
 Bij DOCX heeft `--flat` geen effect. Gebruik uitsluitend het expliciete
-formaat `docx`. Voor `serve` en `site` blijft HTML vereist.
+formaat `docx`. Je kunt Word-templates niet gebruiken met `serve` of `site`.
 
 Modern zet de naam links en gebruikt blauwe koppen. Classic centreert de
 naam en gebruikt zwarte lijnen. Beide tonen naam, functietitel, contactgegevens,
