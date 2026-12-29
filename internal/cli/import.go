@@ -31,5 +31,6 @@ func importCommand(f *feedback) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVarP(&target, "output", "o", "", "New .yaml or .yml file (required)")
+	cmd.Flags().BoolVar(&opts.OCR, "ocr", false, "Read scanned PDF pages locally using Poppler and Tesseract (nld+eng)")
 	return cmd
 }

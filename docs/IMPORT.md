@@ -1,4 +1,30 @@
-# Oud binair Word-formaat
+# Scans en oudere Word-bestanden importeren
+
+## PDF met scanpagina's
+
+Installeer Poppler met `pdftoppm`, Tesseract en de taalgegevens `nld` en `eng`.
+Controleer met `tesseract --list-langs` of beide talen beschikbaar zijn.
+De programma's moeten vindbaar zijn via PATH. myresume downloadt ze niet.
+
+```sh
+myresume import scan.pdf --ocr -o scan.yaml
+myresume validate scan.yaml
+```
+
+Alleen pagina's zonder bruikbare tekstlaag gaan naar OCR. Controleer ook
+afbeeldingen op pagina's die al tekst bevatten. De importer leest geen
+handschrift en corrigeert geen bestaande tekstlaag. Zonder `--ocr` stopt
+de import bij de eerste benodigde scanpagina.
+
+Elke herkende scanpagina krijgt een controlepunt. Een woord met een
+Tesseract-score onder 80 zet de betreffende cel of regel apart. In een
+proef met Nederlandse en Engelse tekst op twee scanpagina's las Tesseract
+5.3.4 de namen en koppen met scores boven 90 en een streepje in een
+periode met 79,3. Dit is een voorlopige grens. Controleer ook datums die
+geen waarschuwing kregen. De limiet per pagina is 45 seconden met maximaal
+3000 pixels aan de langste zijde. Bij falen blijft het doel vrij.
+
+## Oud binair Word-formaat
 
 Sla het document op Windows en macOS eerst lokaal op als DOCX. Hetzelfde
 geldt voor Linux zonder isolatie, voor beveiligde bestanden en voor andere

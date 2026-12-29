@@ -21,6 +21,7 @@ type Block struct {
 }
 
 type Options struct {
+	OCR bool
 }
 
 func Import(ctx context.Context, path, target string, opts Options) (int, error) {
@@ -35,6 +36,9 @@ func Import(ctx context.Context, path, target string, opts Options) (int, error)
 		return 0, err
 	}
 	ext := strings.ToLower(filepath.Ext(path))
+	if opts.OCR && ext != ".pdf" {
+		return 0, errors.New("--ocr requires a PDF file")
+	}
 	info, err := os.Lstat(path)
 	if err != nil || !info.Mode().IsRegular() {
 		return 0, errors.New("expected a regular local input file")
@@ -44,7 +48,7 @@ func Import(ctx context.Context, path, target string, opts Options) (int, error)
 	case ".docx":
 		blocks, err = readDOCX(path)
 	case ".pdf":
-		blocks, err = readPDF(ctx, path, false)
+		blocks, err = readPDF(ctx, path, opts.OCR)
 	case ".doc":
 		blocks, err = readDOC(ctx, path)
 	default:

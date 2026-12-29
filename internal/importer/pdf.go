@@ -25,7 +25,7 @@ import (
 
 var errPDF = errors.New("invalid PDF or PDF resource limit exceeded")
 
-func readPDF(ctx context.Context, path string, _ bool) ([]Block, error) {
+func readPDF(ctx context.Context, path string, ocr bool) ([]Block, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, errPDF
@@ -43,7 +43,13 @@ func readPDF(ctx context.Context, path string, _ bool) ([]Block, error) {
 	var blocks []Block
 	for i, page := range pages {
 		if page == nil {
-			return nil, fmt.Errorf("PDF page %d requires OCR", i+1)
+			if !ocr {
+				return nil, fmt.Errorf("PDF page %d requires OCR (--ocr)", i+1)
+			}
+			page, err = scanPage(ctx, data, i+1)
+			if err != nil {
+				return nil, err
+			}
 		}
 		blocks = append(blocks, page...)
 	}

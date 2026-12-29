@@ -34,6 +34,15 @@ func TestImportCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 	args := []string{"import", "input.docx", "-o", "cv.yaml"}
+	for _, extra := range [][]string{{"--ocr"}} {
+		code, out, diag := invoke(append(args, extra...)...)
+		if code == 0 || out != "" || diag == "" || strings.Contains(diag, "private") {
+			t.Fatal(extra, out, diag)
+		}
+		if _, err := os.Stat("cv.yaml"); !os.IsNotExist(err) {
+			t.Fatal("unexpected output")
+		}
+	}
 	code, out, diag := invoke(args...)
 	if code != 0 || !strings.Contains(out, "review points: 1") || strings.Contains(out+diag, "private") {
 		t.Fatal(code, out, diag)
