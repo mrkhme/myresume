@@ -35,6 +35,7 @@ type route struct {
 	expiresAt time.Time
 	page      *publication
 	download  bool
+	disabled  bool
 	failure   string
 }
 type routes map[string]route
@@ -53,6 +54,7 @@ type Server struct {
 	now       func() time.Time
 	current   atomic.Pointer[routes]
 	pdf       func(context.Context, []byte) ([]byte, error)
+	available bool
 	logger    *log.Logger
 	Level     slog.Level
 	host      string
@@ -66,8 +68,8 @@ func (s *Server) logf(level slog.Level, format string, args ...any) {
 	}
 }
 
-func New(w config.Workspace, pdf func(context.Context, []byte) ([]byte, error), logger *log.Logger) (*Server, error) {
-	s := &Server{pdf: pdf, logger: logger, now: time.Now}
+func New(w config.Workspace, pdf func(context.Context, []byte) ([]byte, error), available bool, logger *log.Logger) (*Server, error) {
+	s := &Server{pdf: pdf, available: available, logger: logger, now: time.Now}
 	if err := s.update(w, false); err != nil {
 		return nil, err
 	}
@@ -102,10 +104,12 @@ func (s *Server) update(w config.Workspace, watching bool) error {
 				}
 				// Retry on the next poll without interrupting unrelated routes.
 				failure = err.Error()
+			} else if page.snapshot.Type == "html" {
+				page.snapshot.HTML = withControls(page.snapshot.HTML, p.Path, p.Download && s.available)
 			}
 		}
 		next[p.Path] = route{page: page, expiresAt: p.ExpiresAt, failure: failure}
-		next[download] = route{page: page, download: true, expiresAt: p.ExpiresAt}
+		next[download] = route{page: page, download: true, disabled: !p.Download, expiresAt: p.ExpiresAt}
 	}
 	s.current.Store(&next)
 	if watching {
@@ -150,7 +154,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	match, ok := (*current)[r.URL.Path]
-	if !ok || Expired(match.expiresAt, s.now()) {
+	if !ok || match.disabled || Expired(match.expiresAt, s.now()) {
 		http.NotFound(w, r)
 		return
 	}

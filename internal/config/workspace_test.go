@@ -50,7 +50,7 @@ func TestDefaults(t *testing.T) {
 	if w.Version != 1 || w.Resume.Default != cv || w.Templates.Default != "modern" ||
 		w.Templates.Directory != filepath.Join(dir, "templates") || w.Output.Directory != dir ||
 		w.Builds != nil || w.Server.Port != 8080 || w.Server.Host != "127.0.0.1" || !w.Server.Cache ||
-		!reflect.DeepEqual(w.Publications, []Publication{{Path: "/", Resume: cv, Template: "modern"}}) {
+		!w.Server.Download || !reflect.DeepEqual(w.Publications, []Publication{{Path: "/", Resume: cv, Template: "modern", Download: true}}) {
 		t.Fatalf("defaults: %+v", w)
 	}
 	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
@@ -84,16 +84,50 @@ func TestDefaultPublication(t *testing.T) {
 	path := writeConfig(t, dir, "builds: [{name: default, template: modern, formats: [html]}]\nresume: {default: cv.yaml}\ntemplates: {default: custom}")
 	w, err := Load(cwd, path, nil)
 	if err != nil || w.Output.Directory != dir || !reflect.DeepEqual(w.Publications, []Publication{
-		{Path: "/", Resume: filepath.Join(dir, "cv.yaml"), Template: "custom"},
+		{Path: "/", Resume: filepath.Join(dir, "cv.yaml"), Template: "custom", Download: true},
 	}) {
 		t.Fatalf("config: %+v %v", w, err)
 	}
 	t.Setenv("MYRESUME_RESUME_DEFAULT", "other.yaml")
 	w, err = Load(cwd, path, map[string]string{"templates.default": "modern-md"})
 	if err != nil || !reflect.DeepEqual(w.Publications, []Publication{
-		{Path: "/", Resume: filepath.Join(cwd, "other.yaml"), Template: "modern-md"},
+		{Path: "/", Resume: filepath.Join(cwd, "other.yaml"), Template: "modern-md", Download: true},
 	}) {
 		t.Fatalf("overrides: %+v %v", w, err)
+	}
+}
+
+func TestPublicationDownloads(t *testing.T) {
+	cleanEnv(t)
+	dir := t.TempDir()
+	const builds = "builds: [{name: default, template: modern, formats: [html]}]\n"
+	const disabled = "server: {download: false}\n"
+	const pages = "publications: [{slug: /, resume: a}, {slug: /b, resume: b, download: true}, {slug: /c, resume: c, download: false}]\n"
+	check := func(data string, server bool, downloads ...bool) {
+		t.Helper()
+		writeConfig(t, dir, builds+data)
+		w, err := Load(dir, "", nil)
+		if err != nil || w.Server.Download != server || len(w.Publications) != len(downloads) {
+			t.Fatal(w, err)
+		}
+		for i, want := range downloads {
+			if w.Publications[i].Download != want {
+				t.Fatalf("publication %d: want download=%t, got %+v", i, want, w.Publications[i])
+			}
+		}
+	}
+	check(disabled, false, false)
+	check(pages, true, true, true, false)
+	check(disabled+pages, false, false, true, false)
+	check(pages+disabled, false, false, true, false)
+	t.Setenv("MYRESUME_SERVER_DOWNLOAD", "true")
+	check(disabled+pages, true, true, true, true)
+	check(disabled, true, true)
+	t.Setenv("MYRESUME_SERVER_DOWNLOAD", "false")
+	check(pages, false, false, false, false)
+	t.Setenv("MYRESUME_SERVER_DOWNLOAD", "invalid")
+	if _, err := Load(dir, "", nil); err == nil || !strings.Contains(err.Error(), "server.download") {
+		t.Fatal(err)
 	}
 }
 
@@ -126,6 +160,12 @@ func TestInvalidConfig(t *testing.T) {
 		{"server: {prot: 80}", "server.prot"}, {"server: []", "server"},
 		{"server: {port: 0}", "server.port"}, {"server: {port: 65536}", "server.port"}, {"server: {port: '80'}", "server.port"},
 		{"server: {cache: 'false'}", "server.cache"}, {"server: {cache: null}", "server.cache"},
+		{"server: {download: 'false'}", "server.download"},
+		{"server: {download: 1}", "server.download"},
+		{"server: {download: null}", "server.download"},
+		{"publications: [{slug: /, resume: a, download: 'true'}]", "publications[0].download"},
+		{"publications: [{slug: /, resume: a, download: 0}]", "publications[0].download"},
+		{"publications: [{slug: /, resume: a, download: null}]", "publications[0].download"},
 		{"resume: {default: 1}", "resume.default"}, {"templates: {default: ''}", "templates.default"},
 		{"output: {formats: []}", "output.formats"}, {"output: {formats: [pdf, docx]}", "output.formats"},
 		{"publications: {}", "publications"}, {"publications: [{slug: /}]", "publications[0].resume"},

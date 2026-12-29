@@ -22,7 +22,7 @@ func TestMVP(t *testing.T) {
 	}
 	dir := t.TempDir()
 	t.Chdir(dir)
-	for _, key := range []string{"RESUME_DEFAULT", "OUTPUT_DIRECTORY", "OUTPUT_FORMATS", "TEMPLATES_DEFAULT", "TEMPLATES_DIRECTORY", "SERVER_CACHE"} {
+	for _, key := range []string{"RESUME_DEFAULT", "OUTPUT_DIRECTORY", "OUTPUT_FORMATS", "TEMPLATES_DEFAULT", "TEMPLATES_DIRECTORY", "SERVER_CACHE", "SERVER_DOWNLOAD"} {
 		t.Setenv("MYRESUME_"+key, "")
 	}
 	buildFile(t, "config.yaml", "builds: [{name: default, template: modern, formats: [html, pdf]}]\npublications:\n  - {slug: /dev, resume: dev.yaml}\n  - {slug: /public, resume: public.yaml, template: local}\n")
@@ -47,7 +47,7 @@ func TestMVP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler, err := server.New(w, chromium.PDF, log.Default())
+	handler, err := server.New(w, chromium.PDF, chromium.Available(), log.Default())
 	if err != nil {
 		t.Fatal(err)
 	}

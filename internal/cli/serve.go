@@ -23,7 +23,7 @@ func serveCommand(f *feedback) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "serve",
 		Short:   "Serve CVs and PDF downloads",
-		Long:    "Serve the default CV (resume.yaml) at http://127.0.0.1:8080/ unless publications are configured. Use publications: [] to disable all routes. Append /download for a PDF. Restart to pick up changes unless --watch is set. Host and port changes always require a restart.",
+		Long:    "Serve the default CV (resume.yaml) at http://127.0.0.1:8080/ unless publications are configured. Use publications: [] to disable all routes. With Chromium, append /download to the CV URL or use Download PDF on HTML pages. Downloads default to on. Set server.download globally or download per publication. Restart to pick up changes unless --watch is set. Host and port changes always require a restart.",
 		Example: "  myresume serve\n  myresume serve --watch --port 8081",
 		Args:    cobra.NoArgs,
 		RunE:    func(cmd *cobra.Command, _ []string) error { return runServe(cmd, f) },
@@ -58,7 +58,9 @@ func runServe(cmd *cobra.Command, f *feedback) error {
 		return err
 	}
 	logger := log.New(cmd.ErrOrStderr(), "", 0)
-	handler, err := server.New(w, chromium.PDF, logger)
+	available := chromium.Available()
+	watch, _ := cmd.Flags().GetBool("watch")
+	handler, err := server.New(w, chromium.PDF, available, logger)
 	if err != nil {
 		return err
 	}
@@ -76,10 +78,9 @@ func runServe(cmd *cobra.Command, f *feedback) error {
 		IdleTimeout:       time.Minute,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 	}
-	watch, _ := cmd.Flags().GetBool("watch")
 	handler.Level = f.level
 	if f.level < slog.LevelError {
-		f.serveStatus(w, address, watch, chromium.Available())
+		f.serveStatus(w, address, watch, available)
 		handler.LogDetails()
 		f.separate()
 	}
@@ -110,8 +111,7 @@ func (f *feedback) serveStatus(w config.Workspace, address string, watch, pdf bo
 		{},
 	}
 	now := time.Now()
-	active := 0
-	hasOpenEnd := false
+	var active, enabled, hasOpenEnd bool
 	for _, p := range w.Publications {
 		status := "active, no expiry"
 		if !p.ExpiresAt.IsZero() {
@@ -122,16 +122,21 @@ func (f *feedback) serveStatus(w config.Workspace, address string, watch, pdf bo
 		if server.Expired(p.ExpiresAt, now) {
 			status = "expired"
 		} else {
-			active++
-			if pdf {
+			active = true
+			if !p.Download {
+				status += ", PDF downloads disabled"
+			} else if pdf {
 				status += ", PDF " + server.DownloadPath(p.Path)
 			}
+			enabled = enabled || p.Download
 		}
 		rows = append(rows, [2]string{p.Path, p.Template + " (" + status + ")"})
 	}
 	downloads := "Available on demand. Append /download to the CV URL."
-	if active == 0 {
+	if !active {
 		downloads = "No active publications."
+	} else if !enabled {
+		downloads = "Disabled for all active publications."
 	} else if !pdf {
 		downloads = "Unavailable. HTML is available. Run myresume setup for PDF."
 	}

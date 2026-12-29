@@ -24,15 +24,17 @@ type Workspace struct {
 	Output     struct{ Directory string }
 	Builds     []Build
 	Server     struct {
-		Host  string
-		Port  int
-		Cache bool
+		Host     string
+		Port     int
+		Cache    bool
+		Download bool
 	}
 	Publications []Publication
 }
 
 type Publication struct {
 	Path, Resume, Template string
+	Download               bool
 	ExpiresAt              time.Time // Exclusive UTC boundary. Zero means no expiry.
 }
 
@@ -46,6 +48,7 @@ func rawDefaults() Workspace {
 	w.Server.Host = "127.0.0.1"
 	w.Server.Port = 8080
 	w.Server.Cache = true
+	w.Server.Download = true
 	return w
 }
 
@@ -59,7 +62,7 @@ func Defaults(dir string) Workspace {
 
 // UseDefaultPublication replaces the publication list with the effective defaults.
 func (w *Workspace) UseDefaultPublication() {
-	w.Publications = []Publication{{Path: "/", Resume: w.Resume.Default, Template: w.Templates.Default}}
+	w.Publications = []Publication{{Path: "/", Resume: w.Resume.Default, Template: w.Templates.Default, Download: w.Server.Download}}
 }
 
 func resolve(dir, name string) string {
@@ -140,6 +143,7 @@ func (w *Workspace) options() map[string]any {
 		"server.host":         &w.Server.Host,
 		"server.port":         &w.Server.Port,
 		"server.cache":        &w.Server.Cache,
+		"server.download":     &w.Server.Download,
 	}
 }
 
@@ -201,6 +205,9 @@ func (w *Workspace) resolveOptions(cwd, base string, overrides map[string]string
 		if p.Template == "" || v.IsSet("templates.default") {
 			p.Template = w.Templates.Default
 		}
+		if v.IsSet("server.download") {
+			p.Download = w.Server.Download
+		}
 	}
 	return nil
 }
@@ -222,15 +229,11 @@ func (w *Workspace) decode(data []byte) error {
 	fields := w.options()
 	for section, value := range root {
 		switch section {
-		case "builds":
+		case "builds", "publications":
 			continue
 		case "version":
 			if value != 1 {
 				return errors.New("version: expected integer 1")
-			}
-		case "publications":
-			if err := w.decodePublications(value); err != nil {
-				return err
 			}
 		case "resume", "templates", "output", "server":
 			entries, ok := value.(map[string]any)
@@ -245,6 +248,12 @@ func (w *Workspace) decode(data []byte) error {
 			}
 		default:
 			return fmt.Errorf("%s: unknown field", section)
+		}
+	}
+	// Publications inherit the server default regardless of YAML key order.
+	if value, ok := root["publications"]; ok {
+		if err := w.decodePublications(value); err != nil {
+			return err
 		}
 	}
 	return w.decodeBuilds(root["builds"])
@@ -273,8 +282,8 @@ func (w *Workspace) decodePublications(value any) error {
 		} else if !slug {
 			return fmt.Errorf("%s.slug: required", prefix)
 		}
-		var p Publication
-		dest := map[string]any{route: &p.Path, "resume": &p.Resume, "template": &p.Template}
+		p := Publication{Download: w.Server.Download}
+		dest := map[string]any{route: &p.Path, "resume": &p.Resume, "template": &p.Template, "download": &p.Download}
 		for key, val := range fields {
 			if key == "expires" {
 				date, _ := val.(string)

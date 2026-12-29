@@ -44,7 +44,7 @@ func TestServe(t *testing.T) {
 		}
 	}
 	code, out, diag := invoke("serve", "--help")
-	if code != 0 || !strings.Contains(out, "--port") || !strings.Contains(out, "--watch") || diag != "" {
+	if code != 0 || !strings.Contains(out, "--port") || !strings.Contains(out, "--watch") || !strings.Contains(out, "server.download") || diag != "" {
 		t.Errorf("%d %q %q", code, out, diag)
 	}
 }
@@ -54,14 +54,14 @@ func TestServeStatus(t *testing.T) {
 	w := config.Defaults(t.TempDir())
 	w.Server.Host = "0.0.0.0"
 	w.Publications = append(w.Publications,
-		config.Publication{Path: "/developer", Template: "local", ExpiresAt: time.Now().Add(48 * time.Hour)},
-		config.Publication{Path: private, Template: "modern"},
-		config.Publication{Path: "/old", Template: "modern", ExpiresAt: time.Now().Add(-time.Hour)},
+		config.Publication{Path: "/developer", Template: "local", Download: true, ExpiresAt: time.Now().Add(48 * time.Hour)},
+		config.Publication{Path: private, Template: "modern", Download: true},
+		config.Publication{Path: "/old", Template: "modern", Download: true, ExpiresAt: time.Now().Add(-time.Hour)},
 	)
 	var out strings.Builder
 	f := feedback{out: &out, level: slog.LevelDebug}
 	f.serveStatus(w, "0.0.0.0:8080", true, true)
-	for _, want := range []string{"all interfaces", "No file", "modern", "local", "active through", "expired", "Append /download", "on demand", "PDF /download", "/developer/download", "[private]", "PDF cache", "Watch", "every second", chromium.Version} {
+	for _, want := range []string{"all interfaces", "No file", "modern", "local", "active through", "expired", "Append /download", "on demand", "PDF /download", "/developer/download", "[private]/download", "PDF cache", "Watch", "every second", chromium.Version} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("missing %s: %s", want, out.String())
 		}
@@ -83,6 +83,29 @@ func TestServeStatus(t *testing.T) {
 		w.Publications = publications
 		f.serveStatus(w, "0.0.0.0:8080", true, true)
 		if !strings.Contains(out.String(), "No active publications") || strings.Contains(out.String(), "/download") {
+			t.Fatal(out.String())
+		}
+	}
+}
+
+func TestServeDownloadStatus(t *testing.T) {
+	w := config.Defaults(t.TempDir())
+	w.Publications = []config.Publication{
+		{Path: "/a", Template: "modern"},
+		{Path: "/b", Template: "modern", Download: true},
+		{Path: "/expired", Template: "modern", Download: true, ExpiresAt: time.Now().Add(-time.Hour)},
+	}
+	var out strings.Builder
+	f := feedback{out: &out}
+	f.serveStatus(w, "localhost:8080", false, true)
+	if !strings.Contains(out.String(), "PDF downloads disabled") || !strings.Contains(out.String(), "/b/download") || strings.Contains(out.String(), "/a/download") {
+		t.Fatal(out.String())
+	}
+	w.Publications[1].Download = false
+	for _, available := range []bool{true, false} {
+		out.Reset()
+		f.serveStatus(w, "localhost:8080", false, available)
+		if !strings.Contains(out.String(), "Disabled for all active publications") || strings.Contains(out.String(), "/download") || strings.Contains(out.String(), "myresume setup") {
 			t.Fatal(out.String())
 		}
 	}

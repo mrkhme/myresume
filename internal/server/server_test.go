@@ -36,7 +36,7 @@ func workspace(t *testing.T) config.Workspace {
 	for _, item := range []struct{ name, route string }{{"Alex", "/dev"}, {"Sam", "/0dbeaf2e-8e22-498d-ac22-d6b0464c5c37"}} {
 		cv := filepath.Join(dir, item.name+".yaml")
 		write(t, cv, "basics: {name: "+item.name+"}")
-		w.Publications = append(w.Publications, config.Publication{Path: item.route, Template: "modern", Resume: cv})
+		w.Publications = append(w.Publications, config.Publication{Path: item.route, Template: "modern", Resume: cv, Download: true})
 	}
 	return w
 }
@@ -50,7 +50,7 @@ func request(s *Server, method, route string) *httptest.ResponseRecorder {
 
 func start(t *testing.T, w config.Workspace, calls *atomic.Int32) *Server {
 	t.Helper()
-	s, err := New(w, func(_ context.Context, b []byte) ([]byte, error) { calls.Add(1); return b, nil }, log.New(io.Discard, "", 0))
+	s, err := New(w, func(_ context.Context, b []byte) ([]byte, error) { calls.Add(1); return b, nil }, true, log.New(io.Discard, "", 0))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,12 +157,48 @@ func TestRoutes(t *testing.T) {
 
 func TestInvalidRoutes(t *testing.T) {
 	w := workspace(t)
+	w.Publications[0].Download = false
 	for _, paths := range [][2]string{{"/", "/download"}, {"/dev/download", "/dev"}, {"/dev", "/dev"}, {"/a/../b", "/dev"}, {"/b/", "/dev"}, {"relative", "/dev"}, {"/path?query", "/dev"}} {
 		w.Publications[0].Path = paths[0]
 		w.Publications[1].Path = paths[1]
-		if _, err := New(w, nil, nil); err == nil {
+		if _, err := New(w, nil, false, nil); err == nil {
 			t.Errorf("accepted %v", paths)
 		}
+	}
+}
+
+func TestWatchDownloads(t *testing.T) {
+	w := workspace(t)
+	var calls atomic.Int32
+	s := start(t, w, &calls)
+	other := DownloadPath(w.Publications[1].Path)
+	for _, step := range []struct {
+		enabled bool
+		status  int
+		renders int32
+	}{{true, 200, 2}, {false, 404, 2}, {true, 200, 3}} {
+		w.Publications[0].Download = step.enabled
+		if err := s.update(w, true); err != nil {
+			t.Fatal(err)
+		}
+		r := request(s, "GET", "/dev")
+		if r.Code != 200 || !strings.Contains(r.Body.String(), "Alex") || strings.Contains(r.Body.String(), "Download PDF") != step.enabled {
+			t.Errorf("unexpected HTML with download=%t", step.enabled)
+		}
+		for _, method := range []string{"HEAD", "GET"} {
+			r := request(s, method, "/dev/download")
+			if r.Code != step.status || !step.enabled && (strings.Contains(r.Body.String(), "Alex") || r.Header().Get("Content-Disposition") != "") {
+				t.Errorf("%s download=%t: %d", method, step.enabled, r.Code)
+			}
+		}
+		if request(s, "GET", other).Code != 200 || calls.Load() != step.renders {
+			t.Fatalf("download=%t: expected unaffected second PDF and %d total renders, got %d", step.enabled, step.renders, calls.Load())
+		}
+	}
+	w.Publications[0].Download = false
+	write(t, w.Publications[0].Resume, "broken: [")
+	if err := s.update(w, true); err != nil || request(s, "GET", "/dev/download").Code != 404 {
+		t.Fatal("unavailable publication must keep its download disabled", err)
 	}
 }
 
@@ -209,7 +245,7 @@ func TestRetryDownload(t *testing.T) {
 			return nil, errors.New("run myresume setup")
 		}
 		return b, nil
-	}, log.New(&logs, "", 0))
+	}, false, log.New(&logs, "", 0))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -217,8 +253,8 @@ func TestRetryDownload(t *testing.T) {
 	if r.Code != 503 || strings.Contains(r.Body.String(), "setup") || !strings.Contains(logs.String(), "myresume setup") {
 		t.Error("missing renderer diagnostic")
 	}
-	if request(s, "GET", "/dev").Code != 200 {
-		t.Error("HTML unavailable")
+	if r := request(s, "GET", "/dev"); r.Code != 200 || strings.Contains(r.Body.String(), "Download PDF") {
+		t.Error("expected HTML without download link")
 	}
 	ready = true
 	if request(s, "GET", "/dev/download").Code != 200 {
@@ -242,7 +278,7 @@ func TestWatchDefaultPublication(t *testing.T) {
 	}
 	s, err := New(w, func(context.Context, []byte) ([]byte, error) {
 		return nil, errors.New("missing renderer")
-	}, log.New(io.Discard, "", 0))
+	}, false, log.New(io.Discard, "", 0))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -257,6 +293,7 @@ func TestWatchDefaultPublication(t *testing.T) {
 		data                  string
 		root, download, other int
 	}{
+		{"resume: {default: other.yaml}\nserver: {download: false}", 200, 404, 404},
 		{"publications: []", 404, 404, 404},
 		{"publications: [{slug: /other, resume: other.yaml}]", 404, 404, 200},
 		{"resume: {default: other.yaml}", 200, 503, 404},
@@ -391,8 +428,12 @@ func TestWatchComponents(t *testing.T) {
 		}
 		for _, path := range []string{"/dev", "/dev/download"} {
 			r := request(s, "GET", path)
-			if r.Code != status || (status == 200 && r.Body.String() != content) {
-				t.Fatalf("%s: got %d %q, want %d %q", path, r.Code, r.Body.String(), status, content)
+			want := content
+			if path == "/dev" {
+				want = string(withControls([]byte(content), path, true))
+			}
+			if r.Code != status || (status == 200 && r.Body.String() != want) {
+				t.Fatalf("%s: got %d %q, want %d %q", path, r.Code, r.Body.String(), status, want)
 			}
 		}
 		if request(s, "GET", other).Code != 200 || calls.Load() != wantCalls {
