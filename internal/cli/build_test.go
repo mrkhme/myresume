@@ -40,6 +40,21 @@ func checkPage(t *testing.T, path, want string) {
 	}
 }
 
+func TestInvalidCSSKeepsExistingBuild(t *testing.T) {
+	buildFixture(t)
+	buildFile(t, "resume.yaml", "basics: {name: Example}")
+	buildFile(t, "templates/own/index.html", `<link href="{{style "web.css"}}">`)
+	buildFile(t, "resume-own.html", "previous version")
+	for _, css := range []string{`@import "remote.css";`, "a{background:url(https://example.invalid/bg.png)}", "a{background:url(missing.gif)}"} {
+		buildFile(t, "templates/own/web.css", css)
+		code, out, diag := invoke("build", "--template", "own", "--format", "html")
+		if code == 0 || out != "" || !strings.Contains(diag, "web.css") {
+			t.Fatal(code, out, diag)
+		}
+		checkPage(t, "resume-own.html", "previous version")
+	}
+}
+
 func TestBuild(t *testing.T) {
 	buildFixture(t)
 	if code, out, _ := invoke("build", "--help"); code != 0 || !strings.Contains(out, "HTML only") {

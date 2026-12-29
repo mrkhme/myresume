@@ -134,7 +134,9 @@ func prepare(p config.Publication, directory string, cache bool) (*publication, 
 	page := &publication{source: p, directory: directory, cache: cache, snapshot: snapshot, files: make(map[string]fingerprint)}
 	page.elapsed = time.Since(start)
 	for _, name := range snapshot.Dependencies {
-		page.files[name] = identify(name)
+		if _, css := snapshot.CSSFiles[name]; !css {
+			page.files[name] = identify(name)
+		}
 	}
 	return page, nil
 }

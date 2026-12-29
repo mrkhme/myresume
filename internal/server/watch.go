@@ -35,6 +35,13 @@ func (p *publication) changed() bool {
 			return true
 		}
 	}
+	// A CSS dependency may have been replaced by a symlink since rendering.
+	for name, prev := range p.snapshot.CSSFiles {
+		data, err := render.ReadCSSFile(p.snapshot.TemplatePath, name)
+		if err != nil || sha256.Sum256(data) != prev {
+			return true
+		}
+	}
 	return false
 }
 

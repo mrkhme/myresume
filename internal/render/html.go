@@ -3,6 +3,7 @@ package render
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"html/template"
@@ -23,7 +24,8 @@ type Snapshot struct {
 	EmbeddedFiles               int
 	ComponentPaths              []string
 	Dependencies                []string
-	Assets                      map[string][]byte // populated only for static sites
+	CSSFiles                    map[string][sha256.Size]byte // Original bytes before URL rewriting.
+	Assets                      map[string][]byte            // populated only for static sites
 }
 
 // PrepareHTML renders only the screen template.
@@ -189,6 +191,9 @@ func (s *Snapshot) execute(name string, data []byte, sourcePath string, doc map[
 	var page bytes.Buffer
 	// Execution errors can contain values from the CV.
 	if err = t.Execute(&page, doc); err != nil {
+		if css, ok := errors.AsType[*stylesheetError](err); ok {
+			return nil, fmt.Errorf("template %s: %w", name, css.error)
+		}
 		return nil, fmt.Errorf("template %s: rendering failed", name)
 	}
 	return page.Bytes(), nil
