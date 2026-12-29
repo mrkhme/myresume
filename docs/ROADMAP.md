@@ -265,6 +265,12 @@ met de URL een online gepubliceerd CV kan lezen.
       per template, bijvoorbeeld via `myresume template formats`. Vermeld bij
       een ongeldige combinatie welke formaten de gekozen template ondersteunt.
       Gebruik hiervoor dezelfde regels als bij de validatie van builds.
+- [x] **RM-106** [CV's importeren](../README.md#een-bestaand-cv-importeren)
+      uit DOCX en PDF naar gevalideerde YAML. [DOC en OCR](IMPORT.md)
+      vereisen extra hulpmiddelen. Controleer twijfelgevallen in de
+      [editor](IMPORT-REVIEW.md) (RM-105) en vraag desgewenst
+      [OpenAI-suggesties](AI-IMPORT.md). De herkenning gebruikt de
+      documentstructuur rechtstreeks en is onafhankelijk van RM-049.
 - [ ] **RM-049** Word-documenten (`.docx`) naar Markdown (`.md`) kunnen omzetten,
       bijvoorbeeld met MarkItDown.
 - [ ] **RM-050** Word-documenten (`.docx`) naar PDF (`.pdf`) kunnen omzetten.

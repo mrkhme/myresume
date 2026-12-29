@@ -191,7 +191,7 @@ Hetzelfde werkt voor [PDF met een tekstlaag](docs/PDF-IMPORT.md).
 Bekijk de [herkende velden](docs/RECOGNITION.md) en vergelijk functies en
 datums met de bron. Validatie controleert de structuur. Onduidelijke tekst
 staat in afzonderlijke `# REVIEW: `-regels. Deze kunnen persoonsgegevens
-bevatten en verdwijnen bij omzetting naar JSON. Loop ze na in de editor
+bevatten en verdwijnen bij omzetting naar JSON. [Loop ze na in de editor](docs/IMPORT-REVIEW.md)
 voordat je de YAML deelt. De import overschrijft geen bestanden.
 
 Een DOCX mag maximaal 16 MiB groot zijn met maximaal 512 onderdelen en

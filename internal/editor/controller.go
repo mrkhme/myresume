@@ -50,6 +50,7 @@ func (c *controller) dirty() bool { return c.changed }
 
 type response struct {
 	Revision int    `json:"revision,omitempty"`
+	Review   []int  `json:"review,omitempty"`
 	Action   string `json:"action"`
 	Text     string `json:"text,omitempty"`
 	Name     string `json:"name,omitempty"`
@@ -109,6 +110,7 @@ func (c *controller) render(r *response, text, name string) error {
 			return err
 		}
 		r.HTML = string(page.HTML)
+		r.Review = reviewLines(text)
 	}
 	return nil
 }

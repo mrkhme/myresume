@@ -40,6 +40,7 @@ input {display:block; margin:12px 0; width:100%}
 </style>
 <header>
   <strong>myresume</strong><span id="file"></span><span id="state"></span>
+  <button id="review" hidden>Next review</button>
   <button id="pdf">Export PDF</button><button class="primary" id="save">Save</button>
 </header>
 <main>
@@ -56,7 +57,8 @@ input {display:block; margin:12px 0; width:100%}
   const el = id => document.getElementById(id)
   const source = el('source'), colors = el('colors'), frame = document.querySelector('iframe')
   const dialog = document.querySelector('dialog'), status = el('status')
-  let timer, changed = false, saving = false, revision = 0
+  const review = el('review')
+  let timer, changed = false, saving = false, revision = 0, reviewLines = []
   function post(action, name) {
     const text = ['preview','save','pdf'].includes(action) ? source.value : undefined
     const raw = '__SESSION__' + JSON.stringify({action, text, name, revision})
@@ -86,8 +88,22 @@ input {display:block; margin:12px 0; width:100%}
     sync()
   }
   source.onscroll = sync
+  review.onclick = () => {
+    if (!reviewLines.length) return
+    const current = source.selectionEnd === 0 ? 0 : source.value.slice(0, source.selectionStart).split('\n').length
+    const next = reviewLines.find(line => line > current) || reviewLines[0]
+    const lines = source.value.split('\n')
+    const start = lines.slice(0, next - 1).join('\n').length + (next > 1 ? 1 : 0)
+    source.focus()
+    source.setSelectionRange(start, start + lines[next - 1].length)
+    source.scrollTop = (next - 1) * parseFloat(getComputedStyle(source).lineHeight) - source.clientHeight / 2
+    source.scrollLeft = 0
+    sync()
+  }
   source.oninput = () => {
     revision++
+    review.hidden = true
+    reviewLines = []
     if (!changed) post('dirty')
     changed = true
     el('state').textContent = 'Unsaved'
@@ -129,6 +145,9 @@ input {display:block; margin:12px 0; width:100%}
       post('preview')
     } else if (r.action === 'preview') {
       if ((r.revision || 0) !== revision) return
+      reviewLines = r.review || []
+      review.hidden = !reviewLines.length
+      review.textContent = 'Next review (' + reviewLines.length + ')'
       status.classList.toggle('invalid', !!r.error)
       status.textContent = r.error || 'Valid CV'
       if (!r.error) frame.srcdoc = r.html || ''
