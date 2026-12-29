@@ -21,7 +21,8 @@ type Block struct {
 }
 
 type Options struct {
-	OCR bool
+	OCR     bool
+	Suggest func(context.Context, []string) []string
 }
 
 func Import(ctx context.Context, path, target string, opts Options) (int, error) {
@@ -58,6 +59,9 @@ func Import(ctx context.Context, path, target string, opts Options) (int, error)
 		return 0, err
 	}
 	doc, notes := recognize(blocks)
+	if opts.Suggest != nil && len(notes) > 0 && len(doc) > 0 && resume.Validate(doc) == nil {
+		notes = opts.Suggest(ctx, notes)
+	}
 	data, err := encode(doc, notes)
 	if err != nil {
 		return 0, err

@@ -360,6 +360,7 @@ met de URL een online gepubliceerd CV kan lezen.
 - [ ] **RM-084** Het master-CV intact laten en feitelijke claims herleidbaar maken.
       Ontbrekende ervaring of kwalificaties mogen niet worden verzonnen.
 - [ ] **RM-085** Meerdere AI-providers en lokale modellen ondersteunen.
+      De CV-import ondersteunt al OpenAI als eerste externe provider.
 - [ ] **RM-086** In `config.yaml` optioneel een AI-provider, model en API-sleutel kunnen
       instellen. De sleutel ook uit een omgevingsvariabele kunnen lezen.
 - [ ] **RM-087** Op basis van een beschrijving een CV-template laten genereren door

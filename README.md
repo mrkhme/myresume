@@ -199,7 +199,8 @@ Een DOCX mag maximaal 16 MiB groot zijn met maximaal 512 onderdelen en
 aantal elementen op 200.000. Hij volgt geen externe relaties.
 
 Voor [scans en oudere Word-bestanden](docs/IMPORT.md) zijn extra lokale
-hulpmiddelen nodig.
+hulpmiddelen nodig. [OpenAI-suggesties](docs/AI-IMPORT.md) zijn optioneel.
+Alleen met `--ai --allow-remote-ai` worden twijfelpassages extern verwerkt.
 
 ## Een YAML-CV bewerken
 

@@ -2,13 +2,20 @@ package cli
 
 import (
 	"archive/zip"
+	"io"
+	"net/http"
 	"os"
 	"strings"
 	"testing"
 )
 
+type fakeOpenAI func(*http.Request) (*http.Response, error)
+
+func (send fakeOpenAI) RoundTrip(req *http.Request) (*http.Response, error) { return send(req) }
+
 func TestImportCommand(t *testing.T) {
 	t.Chdir(t.TempDir())
+	t.Setenv("OPENAI_API_KEY", "")
 	t.Setenv("PATH", t.TempDir())
 	f, err := os.Create("input.docx")
 	if err != nil {
@@ -34,7 +41,7 @@ func TestImportCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 	args := []string{"import", "input.docx", "-o", "cv.yaml"}
-	for _, extra := range [][]string{{"--ocr"}} {
+	for _, extra := range [][]string{{"--ai"}, {"--allow-remote-ai"}, {"--ai-provider", "openai"}, {"--ai", "--allow-remote-ai", "--ai-provider", "unknown"}, {"--ai", "--allow-remote-ai"}, {"--ocr"}} {
 		code, out, diag := invoke(append(args, extra...)...)
 		if code == 0 || out != "" || diag == "" || strings.Contains(diag, "private") {
 			t.Fatal(extra, out, diag)
@@ -61,5 +68,25 @@ func TestImportCommand(t *testing.T) {
 	}
 	if code, out, diag := invoke("import", "old.doc", "-o", "old.yaml"); code == 0 || out != "" || strings.Contains(diag, "private") || !strings.Contains(diag, "DOCX") {
 		t.Fatal(out, diag)
+	}
+	t.Setenv("OPENAI_API_KEY", "fake-secret")
+	original := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = original })
+	calls := 0
+	http.DefaultTransport = fakeOpenAI(func(req *http.Request) (*http.Response, error) {
+		calls++
+		body, err := io.ReadAll(req.Body)
+		if err != nil || strings.Contains(string(body), "private") || !strings.Contains(string(body), "uncertain") {
+			t.Fatal("unexpected AI input")
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"{\"suggestions\":[{\"id\":1,\"field\":\"education\"}]}"}]}]}`))}, nil
+	})
+	if code, _, _ := invoke("import", "input.docx", "-o", "denied.yaml", "--ai"); code == 0 || calls != 0 {
+		t.Fatal("missing consent")
+	}
+	code, out, diag = invoke("import", "input.docx", "-o", "suggest.yaml", "--ai", "--allow-remote-ai")
+	data, err := os.ReadFile("suggest.yaml")
+	if err != nil || code != 0 || calls != 1 || !strings.Contains(string(data), "# REVIEW: [AI: education]") || strings.Contains(out+diag, "fake-secret") {
+		t.Fatal(code, err, calls, out, diag)
 	}
 }
